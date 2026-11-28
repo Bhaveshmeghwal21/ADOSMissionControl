@@ -35,7 +35,6 @@ export default defineConfig({
       'src/**/__tests__/**/*.test.ts',
       'src/**/__tests__/**/*.test.tsx',
     ],
-    exclude: ['**/*.node-test.ts'],
     setupFiles: ['tests/setup.ts'],
     coverage: {
       provider: 'v8',

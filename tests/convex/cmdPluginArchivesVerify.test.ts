@@ -83,7 +83,7 @@ describe("verifyArchive source contract", () => {
   it("declares every documented rejection path", async () => {
     const text = await readFile(VERIFIER_PATH, "utf8");
     const REJECTIONS = [
-      "Not authenticated",
+      "requireUser(ctx)",
       "storage object not owned by caller",
       "storage object not found",
       "archive too large",

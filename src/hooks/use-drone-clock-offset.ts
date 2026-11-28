@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVideoStore } from "@/stores/video-store";
 import { AgentClient } from "@/lib/agent/client";
 import { isDemoMode } from "@/lib/utils";
@@ -87,8 +87,8 @@ export function useDroneClockOffset(): void {
         const t2 = Date.now();
         if (cancelled || !resp || typeof resp.time_ns !== "number") {
           if (!cancelled && resp == null) {
-            // Endpoint missing — older agent. Surface null so the
-            // popover row hides itself rather than showing stale data.
+            // The read failed (unreachable or timed out). Surface null so
+            // the popover row hides itself rather than showing stale data.
             setClockOffset({
               clockOffsetMs: null,
               clockOffsetUncertaintyMs: null,

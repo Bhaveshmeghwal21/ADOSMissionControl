@@ -10,6 +10,7 @@ jobs:
   unit:
     name: Unit & Store Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -25,18 +26,17 @@ jobs:
       # lint:ci, not lint. Bare `eslint` reports warnings and exits 0, so
       # every advisory finding was invisible to this gate — including six
       # react-hooks CORRECTNESS rules, which is not style. `--max-warnings`
-      # turns the current level into a ceiling: 157 measured on this tree
-      # (src 156, convex 1, electron 0, tools 0; 0 errors). It is a ratchet.
-      # Lower it as warnings are fixed, never raise it to make a build pass —
-      # raising it is how the number got to 157.
+      # in package.json turns the current level into a ceiling: 106 measured
+      # on this tree (src 104, convex 1, tests 1, electron 0, tools 0;
+      # 0 errors). It is a ratchet: lower it as warnings are fixed, never
+      # raise it to make a build pass. A react-hooks rule moves from warn to
+      # error in eslint.config.mjs once its own count reaches zero.
       - name: Lint
         run: npm run lint:ci
       - name: Type-check
         run: npm run typecheck
       - name: Run tests
         run: npm run test
-      - name: Run node:test runner
-        run: npm run test:node
       - name: Run coverage
         run: npm run test:coverage
       - name: Upload coverage
@@ -53,6 +53,7 @@ jobs:
   build:
     name: Production Build
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -68,10 +69,13 @@ jobs:
         run: npm run build
         env:
           NEXT_PUBLIC_CONVEX_URL: https://convex.altnautica.com
+          # next build typechecks the app, which needs more than Node's default heap.
+          NODE_OPTIONS: --max-old-space-size=6144
 
   security:
     name: Dependency Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -92,6 +96,7 @@ jobs:
   bench:
     name: Benchmarks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

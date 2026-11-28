@@ -14,8 +14,8 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
 import { SelfHealSection } from "@/components/command/settings/SelfHealSection";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialCapabilities = useAgentCapabilitiesStore.getState();
 const initialConnection = useAgentConnectionStore.getState();

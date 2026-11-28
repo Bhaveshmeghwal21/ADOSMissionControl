@@ -12,32 +12,18 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useRingStamp } from "@/hooks/use-telemetry-latest";
 import { Mountain, Battery, TrendingUp, Activity, Radio } from "lucide-react";
 import { TimeSeriesChart } from "@/components/shared/TimeSeriesChart";
 import { MultiSeriesChart } from "@/components/shared/MultiSeriesChart";
 import type { PositionData, BatteryData, VibrationData, RcData } from "@/lib/types";
-import type { RingBuffer } from "@/lib/ring-buffer";
-
-type TelemetryState = ReturnType<typeof useTelemetryStore.getState>;
-
-/**
- * A value that changes only when the selected ring gains a sample. Charts
- * key their series on it, so a sample on one channel rebuilds that chart
- * alone instead of every chart on every telemetry push.
- */
-function useRingStamp(select: (s: TelemetryState) => RingBuffer<{ timestamp: number }>): string {
-  return useTelemetryStore((s) => {
-    const ring = select(s);
-    return `${ring.length}:${ring.latest()?.timestamp ?? 0}`;
-  });
-}
 
 // ── Altitude chart ──────────────────────────────────────────────
 
 function AltitudeChart() {
   const tq = useTranslations("logs.quickGraphs");
   const positionRing = useTelemetryStore((s) => s.position);
-  const stamp = useRingStamp((s) => s.position);
+  const stamp = useRingStamp("position");
 
   const data = useMemo(() => {
     void stamp; // the ring mutates in place; the stamp is the trigger
@@ -63,7 +49,7 @@ function AltitudeChart() {
 function BatteryChart() {
   const tq = useTranslations("logs.quickGraphs");
   const batteryRing = useTelemetryStore((s) => s.battery);
-  const stamp = useRingStamp((s) => s.battery);
+  const stamp = useRingStamp("battery");
 
   const { voltageData, currentData } = useMemo(() => {
     void stamp; // the ring mutates in place; the stamp is the trigger
@@ -101,7 +87,7 @@ function BatteryChart() {
 function ClimbRateChart() {
   const tq = useTranslations("logs.quickGraphs");
   const positionRing = useTelemetryStore((s) => s.position);
-  const stamp = useRingStamp((s) => s.position);
+  const stamp = useRingStamp("position");
 
   const data = useMemo(() => {
     void stamp; // the ring mutates in place; the stamp is the trigger
@@ -126,7 +112,7 @@ function ClimbRateChart() {
 
 function VibrationChart() {
   const vibrationRing = useTelemetryStore((s) => s.vibration);
-  const stamp = useRingStamp((s) => s.vibration);
+  const stamp = useRingStamp("vibration");
 
   const { xData, yData, zData } = useMemo(() => {
     void stamp; // the ring mutates in place; the stamp is the trigger
@@ -168,7 +154,7 @@ function VibrationChart() {
 function RcInputChart() {
   const tq = useTranslations("logs.quickGraphs");
   const rcRing = useTelemetryStore((s) => s.rc);
-  const stamp = useRingStamp((s) => s.rc);
+  const stamp = useRingStamp("rc");
 
   const { ch1, ch2, ch3, ch4 } = useMemo(() => {
     void stamp; // the ring mutates in place; the stamp is the trigger

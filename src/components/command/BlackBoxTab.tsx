@@ -7,8 +7,8 @@
  * the rendered node's on-device store through its `client.logging` — a
  * session picker, a keyset-paged filtered log table, time-aligned telemetry
  * charts, a health/sync badge, and a streamed export. Degrades gracefully on
- * older agents (no durable store) and in cloud mode (LAN store not
- * reachable).
+ * a node whose Black Box store is off (the default) and in cloud mode (LAN
+ * store not reachable).
  * @license GPL-3.0-only
  */
 
@@ -33,7 +33,7 @@ import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder
 import { useToast } from "@/components/ui/toast";
 import { Select } from "@/components/ui/select";
 import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useBlackBoxStore } from "@/stores/blackbox-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import { useNodeDirectAgent } from "./settings/use-node-direct-agent";
@@ -129,6 +129,7 @@ export function BlackBoxTab({
   const stats = useBlackBoxStore((s) => s.stats);
   const health = useBlackBoxStore((s) => s.health);
   const available = useBlackBoxStore((s) => s.available);
+  const storeOff = useBlackBoxStore((s) => s.storeOff);
   const loadingRows = useBlackBoxStore((s) => s.loadingRows);
   const loadingMore = useBlackBoxStore((s) => s.loadingMore);
   const exporting = useBlackBoxStore((s) => s.exporting);
@@ -246,8 +247,8 @@ export function BlackBoxTab({
   // node's data or a verdict about this one's store. Only while a connection
   // is actually coming; an unreachable node says so instead.
   const connecting = !unreachable && ((!direct && !relayClient) || attachedClient !== client);
-  // Cloud mode + no LAN reader, or an older agent without a durable store:
-  // show a clear empty state instead of an inert blank surface.
+  // Cloud mode + no LAN reader, a node whose Black Box store is off, or a
+  // store that did not answer: say which instead of an inert blank surface.
   const showUnavailable = unreachable || (!connecting && !available && !loadingRows);
 
   return (
@@ -259,24 +260,34 @@ export function BlackBoxTab({
           {t("title")}
         </span>
 
-        {health && (
+        {storeOff ? (
           <span
-            className={cn(
-              "flex items-center gap-1 px-2 py-0.5 rounded text-[10px]",
-              healthy
-                ? "text-status-success bg-status-success/10"
-                : "text-status-warning bg-status-warning/10",
-            )}
+            className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] text-text-tertiary bg-bg-tertiary"
             title={t("storeHealthHint")}
           >
-            {healthy ? <CircleCheck size={10} /> : <CircleAlert size={10} />}
-            {healthy ? t("storeHealthy") : t("storeDegraded")}
-            {sourceLabel && sourceLabel !== "logd" && (
-              <span className="opacity-70">({sourceLabel})</span>
-            )}
+            <CircleAlert size={10} />
+            {t("storeOffBadge")}
           </span>
+        ) : (
+          health && (
+            <span
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 rounded text-[10px]",
+                healthy
+                  ? "text-status-success bg-status-success/10"
+                  : "text-status-warning bg-status-warning/10",
+              )}
+              title={t("storeHealthHint")}
+            >
+              {healthy ? <CircleCheck size={10} /> : <CircleAlert size={10} />}
+              {healthy ? t("storeHealthy") : t("storeDegraded")}
+              {sourceLabel && sourceLabel !== "logd" && (
+                <span className="opacity-70">({sourceLabel})</span>
+              )}
+            </span>
+          )
         )}
-        {stats && (
+        {stats && !storeOff && (
           <span className="text-[10px] font-mono text-text-tertiary">
             {fmtBytes(stats.db.size_bytes)} ·{" "}
             {(stats.db.row_counts.logs ?? 0).toLocaleString()} {t("logsShort")}
@@ -358,11 +369,15 @@ export function BlackBoxTab({
                 ? t("unreachable")
                 : !client || cloudMode
                   ? t("cloudUnavailable")
-                  : t("unavailable")}
+                  : storeOff
+                    ? t("storeOff")
+                    : t("noAnswer")}
             </span>
-            <span className="text-xs text-text-tertiary max-w-md">
-              {t("unavailableHint")}
-            </span>
+            {!unreachable && client && !cloudMode && storeOff && (
+              <span className="text-xs text-text-tertiary max-w-md">
+                {t("storeOffHint")}
+              </span>
+            )}
           </div>
         ) : (
           <>

@@ -9,7 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "../../../helpers/intl-wrapper";
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ connected: false, mqttConnected: false }),
 }));

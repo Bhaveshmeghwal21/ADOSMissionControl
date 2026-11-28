@@ -21,7 +21,7 @@ describe("normalizeRadio receive-side metrics", () => {
     expect(radio!.rxSilentSeconds).toBe(0.3);
   });
 
-  it("defaults the new RX fields to null when absent (older agents)", () => {
+  it("defaults the new RX fields to null when absent (not reported)", () => {
     const radio = normalizeRadio({ state: "connected" });
     expect(radio).not.toBeNull();
     expect(radio!.snrDb).toBeNull();
@@ -56,7 +56,7 @@ describe("normalizeRadio video-tx liveness", () => {
     expect(radio!.txVideoRecvqBytes).toBe(4195072);
   });
 
-  it("defaults the video-tx fields to null when absent (older agents)", () => {
+  it("defaults the video-tx fields to null when absent (not reported)", () => {
     const radio = normalizeRadio({ state: "connected" });
     expect(radio!.txVideoStalled).toBeNull();
     expect(radio!.txVideoStallKills).toBeNull();
@@ -91,7 +91,7 @@ describe("normalizeRadio channel rendezvous + hop state", () => {
     expect(radio!.hopState).toBe("locked");
   });
 
-  it("defaults the rendezvous fields to null when absent (older agents)", () => {
+  it("defaults the rendezvous fields to null when absent (not reported)", () => {
     const radio = normalizeRadio({ state: "connected" });
     expect(radio!.homeChannel).toBeNull();
     expect(radio!.band).toBeNull();
@@ -135,7 +135,7 @@ describe("normalizeRadio ground receive acquisition", () => {
     expect(radio!.validRxPacketsPerS).toBe(480);
   });
 
-  it("defaults the acquisition fields to null when absent (older agents)", () => {
+  it("defaults the acquisition fields to null when absent (not reported)", () => {
     const radio = normalizeRadio({ state: "connected" });
     expect(radio!.acquireState).toBeNull();
     expect(radio!.channelLocked).toBeNull();
@@ -187,7 +187,7 @@ describe("normalizeRadio adapter injection status", () => {
     expect(radio!.adapterInjectionOk).toBe(false);
   });
 
-  it("defaults the adapter fields to null when absent (older agents)", () => {
+  it("defaults the adapter fields to null when absent (not reported)", () => {
     const radio = normalizeRadio({ state: "connected" });
     expect(radio!.adapterChipset).toBeNull();
     expect(radio!.adapterInjectionOk).toBeNull();
@@ -235,7 +235,7 @@ describe("normalizeRadio link diagnosis", () => {
     expect(radio!.linkDiag).toBeNull();
   });
 
-  it("defaults the diagnosis fields to null when absent (older agents)", () => {
+  it("defaults the diagnosis fields to null when absent (not reported)", () => {
     const radio = normalizeRadio({ state: "connected" });
     expect(radio!.linkDiag).toBeNull();
     expect(radio!.packetsAll).toBeNull();
@@ -303,7 +303,7 @@ describe("normalizeRadio PHY-muted flag", () => {
     expect(radio!.phyMuted).toBe(false);
   });
 
-  it("defaults to null when absent (older agents)", () => {
+  it("defaults to null when absent (not reported)", () => {
     const radio = normalizeRadio({ state: "connected" });
     expect(radio!.phyMuted).toBeNull();
   });

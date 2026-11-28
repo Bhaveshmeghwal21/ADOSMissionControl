@@ -21,7 +21,7 @@ import {
 } from "@/stores/param-list-cache";
 import { loadParamMetadata, type ParamMetadata } from "@/lib/protocol/param-metadata";
 import type { ParameterValue } from "@/lib/protocol/types";
-import { ParamDownloadIncompleteError } from "@/lib/protocol/mavlink-adapter-params";
+import { ParamDownloadIncompleteError } from "@/lib/protocol/mavlink-adapter/params";
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 

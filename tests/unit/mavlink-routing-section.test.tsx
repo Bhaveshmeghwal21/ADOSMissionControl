@@ -18,7 +18,7 @@ import {
   parseEndpoints,
 } from "@/components/command/settings/MavlinkRoutingSection";
 import { parseBoundedInt } from "@/components/command/settings/ConfigFields";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnection = useAgentConnectionStore.getState();
 
@@ -209,20 +209,6 @@ describe("MavlinkRoutingSection signing block", () => {
     expect(screen.queryByText("null")).toBeNull();
   });
 
-  it("does not read an older agent's hard-coded zero counters as measured", async () => {
-    stubSigningClient({
-      counters: {
-        observed: undefined,
-        tx_signed_count: 0,
-        rx_signed_count: 0,
-        last_signed_rx_at: null,
-      },
-    });
-    renderSection();
-    await waitFor(() => expect(screen.getByText("Not measured")).toBeTruthy());
-    expect(screen.queryByText("0")).toBeNull();
-  });
-
   it("never reads signing through another node's connection", async () => {
     const { client } = stubSigningClient();
     useAgentConnectionStore.setState({ nodeDeviceId: "other-node" });
@@ -233,11 +219,11 @@ describe("MavlinkRoutingSection signing block", () => {
     expect(client.getSigningCapability).not.toHaveBeenCalled();
   });
 
-  it("reads 'not exposed' on an agent build without the routes", async () => {
+  it("reads a refused signing read as failed, never a fabricated state", async () => {
     stubSigningClient({ failWith: new Error("Agent API 404: Not Found") });
     renderSection();
     await waitFor(() =>
-      expect(screen.getByText("Not exposed by this agent version.")).toBeTruthy(),
+      expect(screen.getByText("Could not read the signing state.")).toBeTruthy(),
     );
   });
 

@@ -7,8 +7,8 @@
  */
 
 import type { VehicleInfo, CommandResult, ParameterValue, ProtocolCapabilities } from '../core';
-import type { MissionItem, LogEntry, LogDownloadProgressCallback, FtpDownloadProgressCallback, MissionUploadProgressCallback } from '../mission';
-import type { FtpDirEntry, CommandQueueSnapshot } from './base';
+import type { MissionItem, LogEntry, LogDownloadProgressCallback, MissionUploadProgressCallback } from '../mission';
+import type { CommandQueueSnapshot } from './base';
 import type { FirmwareHandler } from '../firmware';
 
 /** Stored-state and maintenance members of {@link DroneProtocol}. */
@@ -43,24 +43,6 @@ export interface DroneProtocolVehicleIo {
   cancelLogDownload(): void;
 
   /**
-   * Download a file from the vehicle over MAVLink FTP (read-only).
-   * Optional: only MAVLink transports implement it. Returns the raw file bytes.
-   */
-  downloadFileViaFtp?(path: string, onProgress?: FtpDownloadProgressCallback): Promise<Uint8Array>;
-
-  /**
-   * Upload `bytes` to `path` on the vehicle over MAVLink FTP (create/overwrite).
-   * Deliberate operator action (e.g. Lua script upload). Optional: MAVLink only.
-   */
-  uploadFileViaFtp?(path: string, bytes: Uint8Array, onProgress?: (written: number, total: number) => void): Promise<void>;
-
-  /** List a directory on the vehicle over MAVLink FTP. Optional: MAVLink only. */
-  listDirectoryViaFtp?(path: string): Promise<FtpDirEntry[]>;
-
-  /** Remove a file on the vehicle over MAVLink FTP. Optional: MAVLink only. */
-  removeFileViaFtp?(path: string): Promise<void>;
-
-  /**
    * The FC-served component metadata URI, once COMPONENT_METADATA has been
    * received (requested once at connect, PX4 only). Null until the frame
    * arrives, or if the vehicle never sends one. Optional: only MAVLink
@@ -91,13 +73,8 @@ export interface DroneProtocolVehicleIo {
 
   // ── Motor Test ──────────────────────────────────────────
   motorTest(motor: number, throttle: number, duration: number): Promise<CommandResult>;
-  /**
-   * Bench-test every motor output at once: `throttlesPct[i]` percent for
-   * output i in a single frame, idled by the adapter after `durationSeconds`.
-   * An all-zero vector is the stop and is accepted even while armed; any other
-   * vector needs a positive duration and a disarmed vehicle. MSP only.
-   */
-  setMotorTestOutputs?(throttlesPct: readonly number[], durationSeconds: number): Promise<CommandResult>;
+  /** Test a single actuator output (PX4). functionCode = ACTUATOR_OUTPUT_FUNCTION, value -1..1 (NaN=stop), timeoutS auto-restores. Disarmed-only. */
+  actuatorTest?(functionCode: number, value: number, timeoutS: number): Promise<CommandResult>;
 
   // ── Reboot ──────────────────────────────────────────────
   rebootToBootloader(): Promise<CommandResult>;

@@ -8,7 +8,7 @@
  */
 
 import type { StatusFull } from "../agent-api.generated";
-import type { BoardInfo, FcSource, HealthInfo } from "./status";
+import type { BoardInfo, FcSource } from "./status";
 
 // ── Consolidated ───────────────────────────────────────
 
@@ -144,7 +144,6 @@ export interface SnakeFcLiveness {
  * are present only while their `/run/ados` sidecar is fresh. */
 export interface LanStatusFull extends StatusFull, SnakeFcLiveness {
   board: BoardInfo;
-  health: HealthInfo;
   services: StatusFullServiceRow[];
   resources: StatusFullResources;
   video: StatusFullVideo;

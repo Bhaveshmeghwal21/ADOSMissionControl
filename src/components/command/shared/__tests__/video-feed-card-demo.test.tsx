@@ -17,7 +17,7 @@ vi.mock("@/hooks/use-drone-clock-offset", () => ({ useDroneClockOffset: () => {}
 
 import messages from "../../../../../locales/en.json";
 import { VideoFeedCard } from "../VideoFeedCard";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useVideoStreamsStore } from "@/stores/video-streams-store";
 

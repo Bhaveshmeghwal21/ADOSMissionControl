@@ -6,11 +6,10 @@
  * @license GPL-3.0-only
  */
 
-import type { CommandResult } from "@/lib/protocol/types";
-import type { DroneProtocolMspExtensions } from "@/lib/protocol/types/protocol/msp-extensions";
+import type { CommandResult, MspFacet } from "@/lib/protocol/types";
 import { decodeMspRxConfig, type BfRxConfig } from "@/lib/protocol/msp/decoders/config/rx";
 
-type RxMethods = Required<Pick<DroneProtocolMspExtensions, "getRxConfig" | "setRxConfig" | "getRxMap" | "setRxMap">>;
+type RxMethods = Pick<MspFacet, "getRxConfig" | "setRxConfig" | "getRxMap" | "setRxMap">;
 
 /** A 32-byte MSP_RX_CONFIG payload: CRSF provider, 1100..1900 sticks, 885..2115 µs. */
 function defaultRxPayload(): DataView {

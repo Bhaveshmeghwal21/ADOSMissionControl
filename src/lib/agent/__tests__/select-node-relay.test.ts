@@ -32,7 +32,7 @@ vi.hoisted(() => {
 });
 
 import { selectNode } from "../node-click-handler";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";

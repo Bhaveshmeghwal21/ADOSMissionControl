@@ -6,7 +6,7 @@ import type { DroneProtocol, UnifiedFlightMode } from "@/lib/protocol/types";
 import type { FirmwareHandler } from "@/lib/protocol/types/firmware";
 import { px4ModeToSlot, px4SlotToMode } from "@/lib/protocol/firmware/px4-flight-mode-slots";
 import { bitmaskToSet, setToBitmask } from "@/lib/rc-options";
-import { confirmArmedParamWrite } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite } from "@/lib/fc/param-write";
 import {
   MODE_SLOT_COUNT,
   defaultSlot,

@@ -222,14 +222,15 @@ export const useGeozoneStore = create<GeozoneStoreState>((set, get) => ({
 
   async loadFromFc(protocol) {
     if (get().loading) return
-    if (!protocol.downloadGeozones) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Geozones not supported by this firmware' })
       return
     }
     const droneId = get().droneId
     set({ loading: true, error: null })
     try {
-      const { zones, vertices: flatVerts } = await protocol.downloadGeozones()
+      const { zones, vertices: flatVerts } = await inav.downloadGeozones()
       const vertexMap = new Map<number, INavGeozoneVertex[]>()
       for (const v of flatVerts) {
         const arr = vertexMap.get(v.geozoneId) ?? []
@@ -244,7 +245,8 @@ export const useGeozoneStore = create<GeozoneStoreState>((set, get) => ({
 
   async uploadToFc(protocol) {
     if (get().loading) return
-    if (!protocol.uploadGeozones) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Geozones not supported by this firmware' })
       return
     }
@@ -276,7 +278,7 @@ export const useGeozoneStore = create<GeozoneStoreState>((set, get) => ({
       for (const verts of vertexMap.values()) {
         allVertices.push(...verts)
       }
-      const result = await protocol.uploadGeozones(zones, allVertices)
+      const result = await inav.uploadGeozones(zones, allVertices)
       set((st) => slices.patchFor(st, droneId, result.success
         ? { loading: false, dirty: false }
         : { loading: false, error: result.message }))

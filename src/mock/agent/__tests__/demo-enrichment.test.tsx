@@ -47,7 +47,7 @@ import { buildMeshGraph, type MeshNodeInput } from "@/lib/nodes/mesh-graph";
 import { buildRelayStreams } from "@/lib/nodes/relay-streams";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { normalizeCrsf, normalizeRadio } from "@/stores/agent-capabilities/normalizer";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { RcElrsLinkTab } from "@/components/command/nodes/RcElrsLinkTab";
 import type { CommandCloudStatus } from "@/stores/command-fleet-store";
 

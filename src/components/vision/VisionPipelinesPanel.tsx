@@ -28,7 +28,7 @@ import { detectionVersionNotice } from "@/lib/agent/vision-detections-ws";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 import {
   executionTarget,

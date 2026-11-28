@@ -1,6 +1,6 @@
 import { describe, bench } from 'vitest';
 import { MAVLinkParser, crc16, crc16Accumulate } from '@/lib/protocol/mavlink-parser';
-import { CRC_EXTRA } from '@/lib/protocol/mavlink-crc-extra';
+import { CRC_EXTRA } from '@/lib/protocol/mavlink-wire.generated';
 
 // Build a valid HEARTBEAT frame for benchmarking
 function buildHeartbeatFrame(): Uint8Array {

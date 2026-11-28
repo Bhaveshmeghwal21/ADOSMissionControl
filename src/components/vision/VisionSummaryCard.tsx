@@ -20,7 +20,7 @@ import { Eye } from "lucide-react";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
 interface VisionSummaryCardProps {
@@ -36,8 +36,10 @@ const EMPTY = "…";
  * a friendlier name and pass anything else through verbatim. */
 function backendLabel(backend: string | null | undefined): string | null {
   if (!backend) return null;
-  if (backend === "ort") return "ONNX Runtime";
+  if (backend === "onnx") return "ONNX Runtime (CPU)";
+  if (backend === "onnx-cuda") return "ONNX Runtime (CUDA)";
   if (backend === "rknn") return "RKNN NPU";
+  if (backend === "hailo") return "Hailo NPU";
   if (backend === "mock") return "Mock";
   return backend;
 }

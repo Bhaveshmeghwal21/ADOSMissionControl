@@ -53,7 +53,7 @@ vi.mock("@/components/command/shared/AgentStatusCard", () => ({
 import messages from "../../../../../locales/en.json";
 import { DroneOverview } from "../DroneOverview";
 import type { SurfaceContext } from "@/components/dashboard/node-detail/surface-types";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 
 const NODE_ID = "node:drone-b";

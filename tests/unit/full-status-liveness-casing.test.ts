@@ -57,25 +57,7 @@ describe("normalizeFullStatusLiveness", () => {
     expect(out.fc_link_hint).toBe("no_heartbeat");
   });
 
-  it("keeps snake_case when an agent already emits it (snake wins)", () => {
-    const raw = {
-      ...base,
-      transport_open: true,
-      mavlink_alive: true,
-      heartbeat_age_s: 0.4,
-      fc_source: "udp",
-      fc_link_hint: "none",
-      // a stale camelCase sibling must not override the snake value
-      mavlinkAlive: false,
-    } as unknown as StatusFull;
-
-    const out = normalizeFullStatusLiveness(raw);
-    expect(out.mavlink_alive).toBe(true);
-    expect(out.fc_source).toBe("udp");
-    expect(out.fc_link_hint).toBe("none");
-  });
-
-  it("leaves liveness undefined when neither casing is present (older agent)", () => {
+  it("leaves liveness undefined when the camelCase fields are absent", () => {
     const out = normalizeFullStatusLiveness({ ...base });
     expect(out.transport_open).toBeUndefined();
     expect(out.mavlink_alive).toBeUndefined();

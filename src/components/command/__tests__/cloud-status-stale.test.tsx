@@ -41,7 +41,7 @@ vi.mock("@/hooks/use-convex-skip-query", () => ({
 }));
 
 import { CloudStatusBridge } from "../CloudStatusBridge";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVideoStore } from "@/stores/video-store";
 
 const DEVICE = "dev-1";

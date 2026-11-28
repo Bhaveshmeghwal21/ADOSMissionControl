@@ -2,7 +2,7 @@ import { query, mutation } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import type { Infer } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireAdmin, requireUser } from "./lib/callerAuth";
 
 export const targetTypeValidator = v.union(
   v.literal("update"),
@@ -36,7 +36,7 @@ export async function listCommentsFor(
   args: CommentTarget,
   restrictedRoles: ReadonlySet<string>,
 ) {
-  const userId = await getAuthUserId(ctx);
+  const userId = await optionalUser(ctx);
   if (!userId) return [];
 
   const profile = await ctx.db
@@ -77,8 +77,7 @@ export async function createCommentFor(
   args: CommentTarget & { body: string },
   restrictedRoles: ReadonlySet<string>,
 ) {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await requireUser(ctx);
 
   const profile = await ctx.db
     .query("profiles")
@@ -121,16 +120,7 @@ export const create = mutation({
 export const remove = mutation({
   args: { id: v.id("comments") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
+    await requireAdmin(ctx);
 
     await ctx.db.patch(args.id, { deleted: true });
   },

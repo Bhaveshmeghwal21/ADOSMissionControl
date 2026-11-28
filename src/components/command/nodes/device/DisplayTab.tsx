@@ -21,7 +21,7 @@ import { LcdThemeToggle } from "@/components/hardware/LcdThemeToggle";
 import { LcdCameraSwitch } from "@/components/hardware/LcdCameraSwitch";
 import { LcdRecordingMonitor } from "@/components/hardware/LcdRecordingMonitor";
 import { PageIntro } from "@/components/hardware/PageIntro";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 export interface DisplayTabProps {
   /** The node this tab is rendered for. Forwarded to the cards that WRITE the

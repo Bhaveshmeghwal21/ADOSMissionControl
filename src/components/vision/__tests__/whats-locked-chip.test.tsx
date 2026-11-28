@@ -8,7 +8,7 @@ import messages from "../../../../locales/en.json";
 import { WhatsLockedChip } from "@/components/vision/WhatsLockedChip";
 import { parseFollowState } from "@/lib/hud/nav-types";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useSelectedTargetStore } from "@/stores/selected-target-store";
 import {
   streamKey,

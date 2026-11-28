@@ -29,6 +29,7 @@ import { loadRecordingFrames } from "@/lib/telemetry-recorder";
 import { buildSeries, EMPTY_SERIES, type SeriesData } from "@/lib/flight-analysis/series-builder";
 import type { FlightRecord } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
+import { CHART_GRID, CHART_TICK, CHART_TOOLTIP_STYLE, SERIES_COLORS } from "@/lib/theme/chart-palette";
 
 const CompareMapInner = dynamic(() => import("./CompareMapInner"), {
   ssr: false,
@@ -39,8 +40,8 @@ const CompareMapInner = dynamic(() => import("./CompareMapInner"), {
   ),
 });
 
-const COLOR_A = "#3a82ff";
-const COLOR_B = "#eab308";
+const COLOR_A = SERIES_COLORS[0];
+const COLOR_B = SERIES_COLORS[1];
 
 interface CompareModalProps {
   open: boolean;
@@ -312,17 +313,17 @@ function DualPanel({
       <div className="h-[140px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={merged} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-            <CartesianGrid stroke="#262626" strokeDasharray="3 3" />
+            <CartesianGrid stroke={CHART_GRID} strokeDasharray="3 3" />
             <XAxis
               dataKey="t"
               type="number"
               domain={["dataMin", "dataMax"]}
-              tick={{ fill: "#909090", fontSize: 9 }}
+              tick={{ fill: CHART_TICK, fontSize: 9 }}
               tickFormatter={(s) => `${Math.round(s)}s`}
             />
-            <YAxis tick={{ fill: "#909090", fontSize: 9 }} width={32} />
+            <YAxis tick={{ fill: CHART_TICK, fontSize: 9 }} width={32} />
             <Tooltip
-              contentStyle={{ background: "#000000", border: "1px solid #262626", fontSize: 10 }}
+              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 10 }}
               labelFormatter={(s) => `t=${(s as number).toFixed(1)}s`}
             />
             <Legend wrapperStyle={{ fontSize: 9 }} />

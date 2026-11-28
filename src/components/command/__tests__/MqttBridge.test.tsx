@@ -42,7 +42,7 @@ vi.mock("next-intl", () => ({
 }));
 
 import { MqttBridge, applyMqttStatusDoc } from "../MqttBridge";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useMqttControlGrantStore } from "@/stores/mqtt-control-grant-store";
 import { setMqttBrokerCredential } from "@/lib/mqtt-broker-credential";

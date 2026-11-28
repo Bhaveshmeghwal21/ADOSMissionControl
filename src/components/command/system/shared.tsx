@@ -12,7 +12,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Loader2, Cpu, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { PeripheralInfo } from "@/lib/agent/types";
 
 // ── Peripheral category config ──

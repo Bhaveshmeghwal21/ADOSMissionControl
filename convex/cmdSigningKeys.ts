@@ -19,7 +19,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 
 /** Everything about a stored key except the key. */
 interface SigningKeyMetadata {
@@ -55,7 +55,7 @@ function toMetadata(row: Doc<"cmd_signingKeys">): SigningKeyMetadata {
 export const getForDrone = query({
   args: { droneId: v.string() },
   handler: async (ctx, { droneId }): Promise<SigningKeyMetadata | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const row = await ctx.db
       .query("cmd_signingKeys")
@@ -71,8 +71,7 @@ export const getForDrone = query({
 export const removeKey = mutation({
   args: { droneId: v.string() },
   handler: async (ctx, { droneId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     const existing = await ctx.db
       .query("cmd_signingKeys")
       .withIndex("by_user_drone", (q) =>

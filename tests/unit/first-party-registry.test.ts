@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 
 import { DEMO_REGISTRY_ENTRIES } from "@/mock/first-party-registry";
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { toInstallSummary } from "@/components/plugins/transports/manifest-summary";
 import { deriveTrustSignals } from "@/lib/plugins/trust-signals";
 

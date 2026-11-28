@@ -26,6 +26,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { saveRecentConnection } from "@/lib/recent-connections";
 import { isElectron } from "@/lib/utils";
 import { resolveNodeId } from "@/lib/agent/node-id";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import { GITHUB_RELEASES_URL } from "@/components/onboarding/constants";
 
 export interface NetEndpointValue {
@@ -164,7 +165,7 @@ export function NetEndpointPanel({
     let transport: NetMavlinkTransport | null = null;
     let handedOff = false;
     try {
-      transport = new NetMavlinkTransport(proto);
+      transport = new NetMavlinkTransport(proto, protocolEnv.diagnostics);
       await transport.connect({
         proto,
         host: value.host.trim(),
@@ -192,7 +193,7 @@ export function NetEndpointPanel({
       }
 
       const { adapter, vehicleInfo, firmwareType } =
-        await connectWithDetection(transport);
+        await connectWithDetection(transport, protocolEnv);
       const droneId = resolveNodeId();
       const sysIdSuffix = vehicleInfo.systemId > 0 ? ` #${vehicleInfo.systemId}` : "";
       const droneName = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})${sysIdSuffix}`;

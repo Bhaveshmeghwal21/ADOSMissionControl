@@ -8,6 +8,7 @@
  * @license GPL-3.0-only
  */
 
+import type { ParamMetadata } from "./param-metadata";
 import { validateFlowOrientYaw } from "@/lib/sensors/flow-orient-yaw";
 
 const FIXED: Record<string, (value: number) => boolean> = {
@@ -20,4 +21,11 @@ const FIXED: Record<string, (value: number) => boolean> = {
 export function isParamValueRefused(name: string, value: number): boolean {
   const check = FIXED[name];
   return check !== undefined && !check(value);
+}
+
+/** Outside the documented range, or outside the parameter's fixed limits. */
+export function isValueOutOfRange(value: number, meta: ParamMetadata | undefined, name: string): boolean {
+  if (isParamValueRefused(name, value)) return true;
+  if (!meta?.range) return false;
+  return value < meta.range.min || value > meta.range.max;
 }

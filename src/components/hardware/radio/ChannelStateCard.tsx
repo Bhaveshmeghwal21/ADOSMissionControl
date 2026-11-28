@@ -8,7 +8,7 @@
  * and actually transmitting, the peer-rendezvous state (linked vs
  * searching vs no peer) and the hop supervisor state. Read-only: the
  * agent owns channel/band/reg-domain config. Renders only when the agent
- * reports at least one of these fields so older agents stay silent.
+ * reports at least one of these fields, so a radio with no reading stays silent.
  * @license GPL-3.0-only
  */
 
@@ -44,7 +44,7 @@ export interface ChannelStateCardProps {
   peerLink: RadioPeerLink | null;
   hopState: RadioHopState | null;
   // Ground receive acquirer mode + its boolean lock flag. Null on the
-  // transmit side and on older agents.
+  // transmit side and until reported.
   acquireState: RadioAcquireState | null;
   channelLocked: boolean | null;
 }
@@ -64,8 +64,8 @@ export function ChannelStateCard({
 }: ChannelStateCardProps) {
   const t = useTranslations("hardware.radio");
 
-  // Forward-compatible: an older agent reports none of these and the
-  // whole card stays hidden so the panel doesn't show a row of dashes.
+  // A radio that reports none of these hides the whole card, so the
+  // panel doesn't show a row of dashes.
   const hasAnything =
     homeChannel != null ||
     band != null ||

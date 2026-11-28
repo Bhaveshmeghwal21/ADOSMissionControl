@@ -11,7 +11,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IntlWrapper } from "../../../../tests/helpers/intl-wrapper";
 
 vi.mock("@/hooks/use-firmware-capabilities", () => ({
-  useFirmwareCapabilities: () => ({ supports: () => true, firmwareType: "ardupilot-copter" }),
+  useFirmwareCapabilities: () => ({ supports: () => true, hasFacet: () => true, firmwareType: "ardupilot-copter" }),
 }));
 vi.mock("@/hooks/use-fc-keyboard-shortcuts", () => ({ useFcKeyboardShortcuts: () => {} }));
 vi.mock("@/hooks/use-fleet-plugin-contributions", () => ({ useFleetPluginContributions: () => [] }));

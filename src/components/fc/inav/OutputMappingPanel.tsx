@@ -41,14 +41,14 @@ export function OutputMappingPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getOutputMapping || !protocol?.getTimerOutputModes) {
+    if (!protocol?.facets.inav) {
       setError("Output mapping not supported"); return;
     }
     setLoading(true); setError(null);
     try {
       const [map, modes] = await Promise.all([
-        protocol.getOutputMapping(),
-        protocol.getTimerOutputModes(),
+        protocol.facets.inav.getOutputMapping(),
+        protocol.facets.inav.getTimerOutputModes(),
       ]);
       setMapping(map); setTimerModes(modes);
       setHasLoaded(true); setDirty(false);
@@ -61,10 +61,10 @@ export function OutputMappingPanel() {
 
   const handleWrite = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.setTimerOutputMode) { setError("Timer mode write not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Timer mode write not supported"); return; }
     setLoading(true); setError(null);
     try {
-      const result = await protocol.setTimerOutputMode(timerModes);
+      const result = await protocol.facets.inav.setTimerOutputMode(timerModes);
       if (!result.success) { setError(result.message); return; }
       setDirty(false);
     } catch (err) {

@@ -12,7 +12,7 @@
 
 import { describe, it, expect } from "vitest";
 
-import { parseManifestYaml } from "../manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { toInstallSummary } from "../manifest-summary";
 
 const MANIFEST = `

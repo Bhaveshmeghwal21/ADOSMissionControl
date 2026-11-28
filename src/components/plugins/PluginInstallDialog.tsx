@@ -42,7 +42,7 @@ import { communityApi } from "@/lib/community-api";
 import { UNSIGNED_REFUSAL } from "@/lib/plugins/archive-signature";
 import { useSettingsStore } from "@/stores/settings-store";
 
-import { inspectArchive, parseManifestYaml } from "./transports/manifest-parse";
+import { inspectArchive, parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { toInstallSummary } from "./transports/manifest-summary";
 import { resolveLanTarget } from "./transports/resolve-lan-url";
 import type {

@@ -21,7 +21,7 @@ import {
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { getFreshness, useClockTick } from "@/lib/agent/freshness";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
@@ -94,7 +94,7 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
     (s) => selectDeviceCapabilities(s, nodeDeviceId)?.radio ?? null,
   );
   const wfbFailoverState = useAgentCapabilitiesStore(
-    (s) => selectDeviceCapabilities(s, nodeDeviceId)?.wfbFailoverState ?? "local",
+    (s) => selectDeviceCapabilities(s, nodeDeviceId)?.wfbFailoverState,
   );
   const receivedAt = useAgentCapabilitiesStore(
     (s) => selectDeviceCapabilities(s, nodeDeviceId)?.receivedAt ?? null,
@@ -158,7 +158,7 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
     txPowerDbm > BROWNOUT_TX_FLOOR_DBM;
 
   // WFB link-diagnosis verdict + received-frame counters. Null when the
-  // agent doesn't report them (older agents); the chip and the counter
+  // agent doesn't report them; the chip and the counter
   // rows only render when a real value arrives.
   const linkDiag = radio.linkDiag;
   const packetsAll = radio.packetsAll;
@@ -388,7 +388,7 @@ function StatRow({ label, value, valueClass, hint }: StatRowProps) {
 interface DronePairingTileProps {
   t: ReturnType<typeof useTranslations>;
   radio: RadioState;
-  wfbFailoverState: "local" | "cloud_relay" | "failed";
+  wfbFailoverState: "local" | "cloud_relay" | "failed" | undefined;
 }
 
 function DronePairingTile({

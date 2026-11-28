@@ -8,11 +8,12 @@
  */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { testProtocolEnv } from "../../../../tests/helpers/protocol-env";
 import { MAVLinkAdapter } from "../mavlink-adapter";
 import { buildFrame } from "../encoders/frame";
 import { decodeCameraInformation } from "../messages";
 import { handleCameraInformation } from "../handlers/debug-handlers";
-import { cmdImageStartCapture, cmdSetCameraZoom, type CommandContext } from "../mavlink-adapter-commands";
+import { cmdImageStartCapture, cmdSetCameraZoom, type CommandContext } from "../mavlink-adapter/commands";
 import type { CameraInformationCallback, CommandResult, Transport, TransportEventMap } from "../types";
 import { useSettingsStore } from "@/stores/settings-store";
 
@@ -197,7 +198,7 @@ const open: MAVLinkAdapter[] = [];
 
 async function connected(): Promise<{ adapter: MAVLinkAdapter; link: FakeTransport }> {
   const link = new FakeTransport();
-  const adapter = new MAVLinkAdapter();
+  const adapter = new MAVLinkAdapter(testProtocolEnv);
   open.push(adapter);
   const pending = adapter.connect(link);
   link.emit(heartbeat(2, 3, 1)); // quadrotor, ArduPilot

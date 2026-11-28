@@ -1,114 +1,100 @@
 /**
  * @module agent/agent-client/types
- * @description Response shapes for endpoints whose return types are
- * declared at the client surface (no separate canonical type module).
- * Re-exported through the legacy `@/lib/agent/client` barrel.
+ * @description GCS-side narrowings for the blocks the generated agent
+ * contract (`agent-api.generated.ts`) still leaves open (`unknown` or a bare
+ * record). Each type starts from the generated wire type and names only the
+ * open fields; every closed field comes from the contract.
  * @license GPL-3.0-only
  */
 
-export interface SigningCapability {
-  supported: boolean;
-  reason:
-    | "ok"
-    | "fc_not_connected"
-    | "firmware_not_supported"
-    | "firmware_px4_no_persistent_store"
-    | "msp_protocol"
-    | string;
-  firmware_name: string | null;
-  firmware_version: string | null;
-  signing_params_present: boolean;
-  /** True when the FC answers signed on a serial link other than its USB
-   * port, so the agent's own unsigned frames are dropped; false when not;
-   * null when there is no serial link to judge. Absent on older agents. */
-  agent_commands_unsigned_rejected_risk?: boolean | null;
+import type { VideoConfigView, VideoLatency } from "../agent-api.generated";
+
+/** One rung of the adaptive bitrate / FEC ladder. */
+export interface AdaptiveTier {
+  idx: number;
+  name: string;
+  bitrate_kbps: number;
+  fec_k: number;
+  fec_n: number;
 }
 
-/** `POST /api/mavlink/signing/enroll-fc`. ArduPilot never acknowledges
- * SETUP_SIGNING, so after sending the agent watches the FC for a few seconds:
- * `verified` is true only when a frame from the FC arrived signed with the new
- * key. `sent: true, verified: false` means the key went out but the FC was
- * not seen using it. */
-export interface SigningEnrollResult {
-  sent: boolean;
-  verified: boolean;
-  key_id: string;
-  enrolled_at: string;
-  /** True when the node stored the key to sign its own traffic. Absent on
-   * agents that predate agent signing. */
-  agent_holds_key?: boolean;
+/** The closed-loop video controller's state. */
+export interface VideoConfigAdaptive {
+  available: boolean;
+  enabled?: boolean;
+  auto?: boolean;
+  tier_idx?: number;
+  tier_name?: string;
+  bitrate_kbps?: number;
+  fec_k?: number;
+  fec_n?: number;
+  bad_streak?: number;
+  clean_streak?: number;
+  last_action_reason?: string;
+  tiers?: AdaptiveTier[];
 }
 
-/** `POST /api/mavlink/signing/disable-on-fc`. `verified` is true only when an
- * unsigned frame from the FC arrived after the empty key was sent. */
-export interface SigningDisableResult {
-  sent: boolean;
-  verified: boolean;
+/** Link-liveness fields the agent reports alongside the config, read from the
+ * radio's stats sidecar. Each is optional: the agent omits a counter it has no
+ * current reading for. */
+export interface VideoConfigLink {
+  /** Per-stream transmit/receive throughput counters. Flat counters while
+   * the link reports connected indicate a silently dead radio pipe. */
+  tx_bytes_per_s?: number | null;
+  valid_rx_packets_per_s?: number | null;
+  video_inbound_bytes_per_s?: number | null;
+  rx_silent_seconds?: number | null;
+  /** Single-node acquisition signal. Each agent reports only its own radio
+   * state: the channel it sits on, whether it has locked onto the peer, and
+   * where it is in the acquisition flow. There is no peer channel on this
+   * payload, so lock is the only cross-link truth. */
+  channel?: number | null;
+  channel_locked?: boolean | null;
+  acquire_state?: string | null;
 }
 
-/** `GET /api/mavlink/signing/counters`. An agent with no signed-frame observer
- * reports `observed: false` with every count null: the counts were not
- * measured, which is not the same as zero. An agent that predates the flag
- * sends no `observed` key and hard-coded zeros, so only `observed === true`
- * makes the counts meaningful. */
-export interface SigningCounters {
-  observed: boolean;
-  tx_signed_count: number | null;
-  rx_signed_count: number | null;
-  /** Unix seconds of the last signed frame received from the FC. */
-  last_signed_rx_at: number | null;
+/** One channel hop the hop supervisor took. */
+export interface HopEntry {
+  /** Unix seconds. */
+  at: number;
+  /** Channel before. */
+  from: number;
+  /** Channel after. */
+  to: number;
+  trigger: "periodic" | "reactive" | string;
+  ok: boolean;
 }
 
-/** One entry of `GET /api/video/cameras`. The agent sends `device_path`,
- * `type`, `label`, `width` and `height`; `name`, `hardware_role` and
- * `resolution` are carried only by the demo roster. */
-export interface CameraEntry {
-  device_path: string;
-  type: string;
-  /** Friendly label for the camera. */
-  label?: string | null;
-  width?: number | null;
-  height?: number | null;
-  name?: string;
-  hardware_role?: string;
-  resolution?: string | null;
+/** `GET /api/video/config` hopping block. */
+export interface HoppingState {
+  enabled: boolean;
+  band: string | null;
+  hop_period_seconds: number | null;
+  history: HopEntry[];
+  last_hop_at?: number;
+  /** Ground station only: which key the control plane authenticates under.
+   * Read through `normalizeHopKeyStatus`; absent on the drone side. */
+  key_status?: string | null;
 }
 
-export interface CameraListResponse {
-  cameras: CameraEntry[];
-  /** Role -> device path bindings. Keys are typically "primary" and
-   * "secondary"; values are device paths or null when unbound. */
-  assignments: Record<string, string | null | unknown>;
-}
+/** `GET /api/video/config` (and the `POST` answer) with its open `adaptive`,
+ * `link` and `hopping` blocks named. `radio` and `encoder` are absent when
+ * the agent could not load its config file; `configError` then names the
+ * fault instead of reporting defaults. */
+export type VideoConfig = Omit<VideoConfigView, "adaptive" | "link" | "hopping"> & {
+  adaptive: VideoConfigAdaptive;
+  link: VideoConfigLink | null;
+  hopping: HoppingState | null;
+};
 
-/** A ground-station recorder start / stop reply. Start carries
- * `{filename, started_at, path}`; stop carries `{filename, stopped_at,
- * duration_seconds, size_bytes, segments, interrupted_count}`. A capture whose
- * ffmpeg exited while wanted continued in a new segment file: `segments` lists
- * every file in order and `interrupted_count` how often that happened. A
- * refusal is a non-2xx (409 / 503 / 507) that the client throws, never a 2xx
- * body. */
-export interface RecordingControlResponse {
-  filename?: string;
-  path?: string;
-  started_at?: string | number;
-  stopped_at?: string | number;
-  duration_seconds?: number;
-  size_bytes?: number;
-  segments?: string[];
-  interrupted_count?: number;
-}
-
-export interface RecordingFileEntry {
-  filename: string;
-  size_bytes: number;
-  mtime: number;
-  duration_sec?: number | null;
-  started_at?: number | null;
-}
-
-export interface RecordingListResponse {
-  recording: boolean;
-  current_filename: string | null;
-  items: RecordingFileEntry[];
-}
+/** `GET /api/video/latency`, the drone-side SEI probe's publish latency, with
+ * its open reading fields named. */
+export type VideoLatencyReading = Omit<
+  VideoLatency,
+  "latency_ms" | "ewma_ms" | "samples" | "source"
+> & {
+  latency_ms: number | null;
+  ewma_ms?: number | null;
+  samples?: number | null;
+  source?: string | null;
+};

@@ -25,7 +25,7 @@ import {
   type ProxyListening,
 } from "@/lib/agent/agent-diagnostics";
 import { UnsignedRiskBanner } from "@/components/fc/security/signing/UnsignedRiskBanner";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const POLL_MS = 5_000;
 

@@ -8,7 +8,8 @@
  * @license GPL-3.0-only
  */
 
-import { GroundStationApiError, type GroundStationApi } from "@/lib/api/ground-station-api";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { type GroundStationApi } from "@/lib/api/ground-station-api";
 import type {
   FleetSlotRow,
   PairResult,
@@ -45,9 +46,9 @@ function refusal(
   code: string,
   message?: string,
   extra?: Record<string, unknown>,
-): GroundStationApiError {
+): AgentHttpError {
   const error = { code, ...(message ? { message } : {}), ...extra };
-  return new GroundStationApiError(status, JSON.stringify({ detail: { error } }));
+  return new AgentHttpError(status, JSON.stringify({ detail: { error } }));
 }
 
 /** Decoded byte length of a strict standard-alphabet base64 string, or null. */

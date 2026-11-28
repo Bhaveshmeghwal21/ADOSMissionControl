@@ -1,6 +1,6 @@
 /**
  * @module agent/agent-client/logging
- * @description Tier resolution, transport constants and query-string helpers.
+ * @description Proxy transport, constants and query-string helpers.
  * @license GPL-3.0-only
  */
 
@@ -8,9 +8,9 @@ import type { RequestContext } from "../transport";
 import { AGENT_FETCH_TIMEOUT_MS, timedFetch } from "../timeout";
 import type { QueryParams, LoggingSource } from "./types";
 
-// ── Tier resolution ───────────────────────────────────────────────────
+// ── Transport ─────────────────────────────────────────────────────────
 
-/** The agent REST port; the proxy bridge and the legacy route both live here. */
+/** The agent REST port; the observability proxy bridge lives here. */
 export const FASTAPI_PORT = 8080;
 export const PROXY_PREFIX = "/api/v2/observability";
 
@@ -33,61 +33,76 @@ export const EXPORT_IDLE_TIMEOUT_MS = AGENT_FETCH_TIMEOUT_MS * 10;
  * it answers, so its deadline sits well above the read default. */
 export const PUSH_TIMEOUT_MS = AGENT_FETCH_TIMEOUT_MS * 10;
 
-export type Tier = "proxy" | "legacy";
+/** The source every store answer is attributed to when the body carries none. */
+export const PROXY_SOURCE: LoggingSource = "proxy";
 
-export const TIER_ORDER: readonly Tier[] = ["proxy", "legacy"];
+/** Statuses that mean the store is not serving the request. */
+export const UNAVAILABLE_STATUSES = new Set([404, 501, 502, 503]);
 
-export const TIER_SOURCE: Record<Tier, LoggingSource> = {
-  proxy: "proxy",
-  legacy: "legacy",
-};
-
-/** HTTP statuses that mean "this tier cannot serve this surface" and so
- * justify cascading to the next tier. A 502 is included because the
- * FastAPI proxy returns it when the logd socket is down. */
-export const CASCADE_STATUSES = new Set([404, 501, 502, 503]);
-
-/** Statuses that are real errors for the request, not a missing surface:
- * never cascade on these, surface the error instead. */
+/** Statuses that are real errors for the request, not a missing store. */
 export function isHardError(status: number): boolean {
   return status === 400 || status === 401 || status === 403 || status === 429;
 }
 
-export class TierUnavailableError extends Error {
-  constructor(
-    readonly status: number | null,
-    message: string,
-  ) {
-    super(message);
-    this.name = "TierUnavailableError";
+/** Whether a non-OK body is the agent's own "store not serving" answer: the
+ * observability proxy replies `503 {"error":{"code":"service_unavailable"}}`
+ * when it cannot reach the store's socket. A relay or gateway failure
+ * (`{"detail": …}`) is not this answer, so it never reads as "store off". */
+export function isStoreOffBody(status: number, body: string): boolean {
+  if (status !== 503) return false;
+  try {
+    const parsed = JSON.parse(body) as { error?: { code?: unknown } } | null;
+    return parsed?.error?.code === "service_unavailable";
+  } catch {
+    return false;
   }
 }
 
-export class TierHardError extends Error {
+/** The store did not serve the request. `status` is the HTTP status when
+ * something answered, or null when nothing did (network error, unusable base
+ * URL). `storeOff` is set only when the agent itself said its store is not
+ * serving ({@link isStoreOffBody}). */
+export class LogdUnavailableError extends Error {
+  constructor(
+    readonly status: number | null,
+    message: string,
+    readonly storeOff = false,
+  ) {
+    super(message);
+    this.name = "LogdUnavailableError";
+  }
+}
+
+/** True when the agent answered and said its Black Box store (`ados-logd`)
+ * is not serving: the store is off (the default) or stopped. A network or
+ * relay failure is not this: the node may have a running store this GCS
+ * cannot reach. */
+export function isLogStoreOff(err: unknown): boolean {
+  return err instanceof LogdUnavailableError && err.storeOff;
+}
+
+export class LogdHardError extends Error {
   constructor(
     readonly status: number,
     message: string,
   ) {
     super(message);
-    this.name = "TierHardError";
+    this.name = "LogdHardError";
   }
 }
 
-/** Build the base origin for a tier from the agent's REST base URL. The
- * host is taken from `ctx.baseUrl` (which already carries the resolved
- * hostname/IP) and only the port + path prefix change per tier.
+/** Build the proxy origin from the agent's REST base URL. The host is taken
+ * from `ctx.baseUrl` (which already carries the resolved hostname/IP) and
+ * only the port + path prefix change.
  *
  * Under relay there is no port to swap: `ctx.baseUrl` is the ground
  * station's relay-proxy prefix, which already lands on the drone's own
  * `:8080`. Rebuilding an origin here would discard the prefix and dial the
  * GROUND STATION's own REST port, returning the ground station's own logs
  * labelled as the drone's. So the relay keeps the prefix verbatim and
- * appends the tier path — no `new URL()`, no port surgery. */
-export function tierBase(
-  ctx: RequestContext,
-  tier: Tier,
-): { origin: string; prefix: string } {
-  const prefix = tier === "proxy" ? `${PROXY_PREFIX}/v1` : "/api/logs";
+ * appends the proxy path — no `new URL()`, no port surgery. */
+export function proxyBase(ctx: RequestContext): { origin: string; prefix: string } {
+  const prefix = `${PROXY_PREFIX}/v1`;
   if (ctx.relay) {
     return { origin: ctx.baseUrl, prefix };
   }
@@ -158,28 +173,21 @@ export function buildQueryString(params: QueryParams): string {
   appendList(qs, "event_kind", params.event_kind);
   return qs.toString();
 }
-/** Issue one fetch against a tier and return the parsed JSON body, or
- * throw a TierUnavailable / TierHard error. Cloud (https) origins never
- * take the LAN path — they short-circuit as unavailable so the caller
- * degrades gracefully. */
-export async function fetchTier(
+/** Issue one fetch against the proxy and return the parsed JSON body, or
+ * throw a LogdUnavailable / LogdHard error. */
+export async function fetchProxy(
   ctx: RequestContext,
-  tier: Tier,
   path: string,
   query: string,
 ): Promise<unknown> {
   let origin: string;
   let prefix: string;
   try {
-    ({ origin, prefix } = tierBase(ctx, tier));
+    ({ origin, prefix } = proxyBase(ctx));
   } catch {
-    throw new TierUnavailableError(null, "unusable base url");
+    throw new LogdUnavailableError(null, "unusable base url");
   }
-  // Legacy only serves the logs path; map a generic `/query` onto it.
-  const url =
-    tier === "legacy"
-      ? `${origin}${prefix}${query ? `?${query}` : ""}`
-      : `${origin}${prefix}${path}${query ? `?${query}` : ""}`;
+  const url = `${origin}${prefix}${path}${query ? `?${query}` : ""}`;
 
   const headers: Record<string, string> = {};
   if (ctx.apiKey) headers["X-ADOS-Key"] = ctx.apiKey;
@@ -187,60 +195,48 @@ export async function fetchTier(
   let res: Response;
   try {
     // A deadline is mandatory: a half-open socket would otherwise hang
-    // this await forever, the catch would never run, and the tier
-    // cascade would never advance past a silently-dead tier. An abort
-    // surfaces here as a network-style error and cascades like any other.
-    // The relay client carries a longer default deadline than a LAN read
-    // (`ctx.defaultTimeoutMs`); without threading it, every relay logging
-    // read aborts at 6 s under a 10 s ground bound. `undefined` on the LAN
-    // client falls back to `AGENT_FETCH_TIMEOUT_MS` inside `timedFetch`.
+    // this await forever. The relay client carries a longer default
+    // deadline than a LAN read (`ctx.defaultTimeoutMs`); `undefined` on the
+    // LAN client falls back to `AGENT_FETCH_TIMEOUT_MS` inside `timedFetch`.
     res = await timedFetch(url, { headers }, ctx.defaultTimeoutMs);
   } catch (err) {
-    // Network error / DNS / mixed-content block / timeout — cascade.
-    throw new TierUnavailableError(
+    throw new LogdUnavailableError(
       null,
       err instanceof Error ? err.message : "network error",
     );
   }
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    if (isHardError(res.status)) {
-      throw new TierHardError(res.status, `${res.status}: ${detail}`);
+    if (!isHardError(res.status) && UNAVAILABLE_STATUSES.has(res.status)) {
+      throw new LogdUnavailableError(
+        res.status,
+        `${res.status}: ${detail}`,
+        isStoreOffBody(res.status, detail),
+      );
     }
-    if (CASCADE_STATUSES.has(res.status)) {
-      throw new TierUnavailableError(res.status, `${res.status}: ${detail}`);
-    }
-    // Any other status (5xx etc.) is treated as a hard error for this call.
-    throw new TierHardError(res.status, `${res.status}: ${detail}`);
+    throw new LogdHardError(res.status, `${res.status}: ${detail}`);
   }
   return (await res.json()) as unknown;
 }
 
-/** Run `path` across the tiers, returning the first success + the tier
- * that produced it. Every call tries the tiers in natural order: the
- * legacy route answers any path, so letting a tier that answered last time
- * jump the queue would stop the proxy from ever being retried after one
- * outage. */
-export async function resolveTier(
+/** Fetch `path` from the store. A refusal surfaces as a plain `Error` with
+ * its status text; a store that is not serving is a
+ * {@link LogdUnavailableError} reading `logd unavailable: …`, so callers can
+ * tell a store that is off ({@link isLogStoreOff}) from an unreachable node. */
+export async function queryProxy(
   ctx: RequestContext,
   path: string,
   query: string,
-): Promise<{ body: unknown; tier: Tier }> {
-  let lastErr: Error | null = null;
-  for (const tier of TIER_ORDER) {
-    try {
-      const body = await fetchTier(ctx, tier, path, query);
-      return { body, tier };
-    } catch (err) {
-      if (err instanceof TierHardError) {
-        // Real error — do not mask it behind a fallback.
-        throw new Error(err.message);
-      }
-      lastErr = err instanceof Error ? err : new Error(String(err));
-      // TierUnavailable — keep cascading.
-    }
+): Promise<unknown> {
+  try {
+    return await fetchProxy(ctx, path, query);
+  } catch (err) {
+    if (err instanceof LogdHardError) throw new Error(err.message);
+    const status = err instanceof LogdUnavailableError ? err.status : null;
+    throw new LogdUnavailableError(
+      status,
+      `logd unavailable: ${err instanceof Error ? err.message : String(err)}`,
+      isLogStoreOff(err),
+    );
   }
-  throw new Error(
-    `logd unavailable: ${lastErr ? lastErr.message : "no tier answered"}`,
-  );
 }

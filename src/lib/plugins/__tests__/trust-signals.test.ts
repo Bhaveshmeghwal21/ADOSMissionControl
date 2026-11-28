@@ -13,7 +13,7 @@
 import { describe, it, expect } from "vitest";
 
 import { toInstallSummary } from "@/components/plugins/transports/manifest-summary";
-import type { ParsedManifest } from "@/components/plugins/transports/manifest-types";
+import type { ParsedManifest } from "@/lib/plugins/manifest/manifest-types";
 
 /** A manifest that declares the first-party signer id inside the archive. */
 const parsed = {

@@ -85,13 +85,13 @@ describe("setTxPower", () => {
     expect(result.effective_dbm).toBeNull();
   });
 
-  it("throws a GroundStationApiError on non-2xx response", async () => {
+  it("throws an AgentHttpError on non-2xx response", async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response("driver rejected value", { status: 400 }),
     ) as unknown as typeof fetch;
 
     await expect(setTxPower(makeCtx(), 99)).rejects.toThrowError(
-      /Ground station API 400/,
+      /Agent API 400/,
     );
   });
 

@@ -6,7 +6,8 @@
  * @license GPL-3.0-only
  */
 
-import { GroundStationApiError, gsRequest, type RequestContext } from "./request";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { gsRequest, type RequestContext } from "./request";
 
 /** One registered slot's row in the hero route's reply. */
 export interface FleetHeroSlot {
@@ -56,7 +57,7 @@ export function setFleetHero(
  * the agent answered with its per-slot body, otherwise the error's message.
  */
 export function fleetHeroFailureReason(err: unknown): string {
-  if (err instanceof GroundStationApiError) {
+  if (err instanceof AgentHttpError) {
     try {
       const body = JSON.parse(err.body) as Partial<FleetHeroResult>;
       const row = body.slots?.find((s) => s.device_id === body.hero);

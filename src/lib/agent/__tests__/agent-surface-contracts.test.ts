@@ -18,7 +18,7 @@ import {
 } from "@/lib/agent/local-pair/dashboard-session";
 import { dashboardPinLockCopy } from "@/lib/agent/local-pair/dashboard-pin";
 import { detectionsAvailability } from "@/lib/agent/vision-detections-ws";
-import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket";
+import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
 import { DEMO_STATUS_EXTRAS } from "@/mock/agent/status-extras";
 
 const HOST = "http://192.168.1.50:8080";

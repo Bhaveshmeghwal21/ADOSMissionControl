@@ -17,7 +17,8 @@
 
 import { create } from "zustand";
 
-import { WS_TICKET_PROTOCOL, mintWsTicket } from "@/lib/api/ground-station/ws-ticket";
+import { WS_TICKET_PROTOCOL } from "@/lib/api/ground-station/ws-ticket";
+import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
 import type { RequestContext } from "@/lib/api/ground-station/request";
 import { openReconnectingSocket } from "@/lib/net/reconnecting-socket";
 import { noRcLeaveText } from "@/lib/cockpit/no-rc-text";

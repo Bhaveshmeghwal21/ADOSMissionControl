@@ -12,7 +12,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const RESTART_THRESHOLD = 5;
 
@@ -20,7 +20,7 @@ export function VideoRestartBanner() {
   const count = useAgentCapabilitiesStore((s) => s.videoRestartAttempts);
   const t = useTranslations("video.restartBanner");
 
-  if (count < RESTART_THRESHOLD) return null;
+  if (count === undefined || count < RESTART_THRESHOLD) return null;
 
   return (
     <div

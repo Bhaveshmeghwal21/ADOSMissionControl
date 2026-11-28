@@ -22,16 +22,14 @@
  *     supervisory-control loss; the ladder is a fact about the runtime, not a
  *     preference, so it is never offered as a control.
  *
- * Capability-gated by the page registry: offered while the node's config is
- * unknown or advertises the swarm block (demo mode always). A loaded document
- * without the block renders nothing here.
+ * Offered by the page registry on a drone; every agent config carries the
+ * `swarm` block (schema defaults).
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import { Waypoints } from "lucide-react";
 
-import { isDemoMode } from "@/lib/utils";
 import {
   SWARM_CONFIG_KEYS,
   SWARM_FORMATIONS,
@@ -44,7 +42,6 @@ import {
   type WriteConfirm,
 } from "./ConfigFields";
 import { SwarmFlockingFields } from "./SwarmFlockingFields";
-import { configMayAdvertise } from "./use-node-config";
 import { InfoNote, Section } from "./Section";
 
 interface SectionProps {
@@ -66,8 +63,6 @@ const PRECEDENCE_LEVELS = [
 
 export function SwarmSection({ config, readOnly, setValue }: SectionProps) {
   const t = useTranslations("nodeSettings.swarm");
-
-  if (!configMayAdvertise(config, "swarm") && !isDemoMode()) return null;
 
   const formationOptions = SWARM_FORMATIONS.map((value) => ({
     value,

@@ -47,8 +47,9 @@ export interface LinkHealthCardProps {
   fecLost: number | null;
   driver: string | null;
   iface: string | null;
-  // Receive-side link quality. Optional — older agents and the local
-  // LAN poll omit them, so each row only renders when a value arrives.
+  // Receive-side link quality. Optional — the local LAN poll omits them
+  // and the radio reports them only once it has a reading, so each row
+  // only renders when a value arrives.
   snrDb?: number | null;
   noiseDbm?: number | null;
   lossPercent?: number | null;
@@ -56,7 +57,7 @@ export interface LinkHealthCardProps {
   rxSilentSeconds?: number | null;
   // Per-stream video-tx liveness. When true, the agent's watchdog has
   // detected a wedged video transmitter and is restarting it; the count
-  // is how many times it has had to. Both null/absent on older agents
+  // is how many times it has had to. Both null/absent until reported
   // and on the receive side.
   txVideoStalled?: boolean | null;
   txVideoStallKills?: number | null;
@@ -65,39 +66,39 @@ export interface LinkHealthCardProps {
   // yet the video downlink isn't flowing.
   pairedNoVideo?: boolean;
   // Per-second valid WFB decode rate on the ground. Null on the transmit
-  // side and on older agents.
+  // side and until reported.
   validRxPacketsPerS?: number | null;
   // Count of destructive ground wfb_rx restarts the valid-packet
   // watchdog has fired. A climbing value means the receive link is
-  // thrashing. Null on the transmit side and on older agents.
+  // thrashing. Null on the transmit side and until reported.
   reacquireKills?: number | null;
   // Count of restarts the receive liveness watchdog fired because
   // wfb_rx was alive yet had stopped decoding (a process-silent stall,
-  // distinct from a decode thrash). Null on the transmit side and on
-  // older agents.
+  // distinct from a decode thrash). Null on the transmit side and until
+  // reported.
   rxZombieKills?: number | null;
   // Selected WFB radio adapter chipset (e.g. "RTL8812EU"). Null/absent
-  // on older agents.
+  // until reported.
   adapterChipset?: string | null;
   // True when the selected adapter entered monitor mode and can inject.
   // An explicit false means no injection-capable adapter was found and
-  // the agent refuses to transmit. Null/absent on older agents — no
+  // the agent refuses to transmit. Null/absent until reported — no
   // adapter warning renders in that case.
   adapterInjectionOk?: boolean | null;
   // True when the selected adapter enumerated on a slow (full-speed, 12 Mbps)
   // USB link instead of high-speed: the driver advances its tx_bytes counter
   // yet no usable RF leaves the antenna. `adapterUsbSpeedMbps` is the
-  // enumerated speed. Null/absent on older agents.
+  // enumerated speed. Null/absent until reported.
   adapterUsbDegraded?: boolean | null;
   adapterUsbSpeedMbps?: number | null;
   // Coarse radio-stack health rollup from the agent heartbeat: "ok" or
   // the reason the stack is not transmitting (no injection adapter,
   // unpaired, missing bind keys, or an incomplete radio stack). Null or
-  // absent on older agents — the row only renders when a value arrives.
+  // absent until reported — the row only renders when a value arrives.
   radioStackState?: RadioStackState | null;
   // WFB link-diagnosis verdict + received-frame counters. The verdict
   // chip and the two counter rows only render when the agent reports
-  // them; older agents omit these, so a missing value shows nothing (no
+  // them, so a missing value shows nothing (no
   // fabricated "healthy" verdict, no fabricated 0 counter).
   linkDiag?: RadioLinkDiag | null;
   packetsAll?: number | null;
@@ -105,7 +106,7 @@ export interface LinkHealthCardProps {
   // Live transmit config (what wfb_tx is actually sending). `fecK`/`fecN`
   // are the running Reed-Solomon ratio; `adaptiveBitrateEnabled` flags the
   // closed-loop controller and `recommendedTierName` is its current rung.
-  // Null/absent on older agents — the FEC-ratio row and link-mode pill only
+  // Null/absent until reported — the FEC-ratio row and link-mode pill only
   // render when reported.
   fecK?: number | null;
   fecN?: number | null;
@@ -158,7 +159,7 @@ export function LinkHealthCard({
 }: LinkHealthCardProps) {
   const t = useTranslations("hardware.radio");
   // Link-mode pill: "Adaptive · <rung>" when the controller is armed, else
-  // "Manual". Only shown when the agent reports the flag (older agents omit it).
+  // "Manual". Only shown when the agent reports the flag.
   const linkModeLabel =
     adaptiveBitrateEnabled == null
       ? null

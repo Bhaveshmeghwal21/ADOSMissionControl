@@ -30,7 +30,7 @@ import {
   cmdKillSwitch,
   cmdGuidedGoto,
   type CommandContext,
-} from "../mavlink-adapter-commands";
+} from "../mavlink-adapter/commands";
 import { CommandQueue } from "../command-queue";
 import type { CommandResult, FirmwareType } from "../types";
 

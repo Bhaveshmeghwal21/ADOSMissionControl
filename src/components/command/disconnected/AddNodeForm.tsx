@@ -132,6 +132,10 @@ export function AddNodeForm({ onPaired }: AddNodeFormProps) {
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      // An aborted probe never clears `probing`. Let a remount (React's
+      // development double mount, or a dialog reopened mid-probe) run the
+      // auto-probe again instead of leaving the field disabled for good.
+      autoProbed.current = false;
     };
   }, []);
 
@@ -163,14 +167,16 @@ export function AddNodeForm({ onPaired }: AddNodeFormProps) {
   const probeTarget = useCallback(
     async (raw: string) => {
       const trimmed = raw.trim();
-      if (!trimmed || probing) return;
+      // One probe at a time. The gate is the live controller, not the
+      // `probing` state a callback closed over: a probe aborted by unmount
+      // (React's development double mount included) must not block the next.
+      if (!trimmed || (abortRef.current && !abortRef.current.signal.aborted)) return;
 
       setProbeError(null);
       setCodeFailed(false);
       setLocalMissing(false);
       setProbe(null);
       setProbing(true);
-      abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
 
@@ -197,10 +203,15 @@ export function AddNodeForm({ onPaired }: AddNodeFormProps) {
         setLocalMissing(isLoopbackHost(trimmed));
         if (looksLikePairCode(trimmed)) setCodeFailed(true);
       } finally {
-        if (!ctrl.signal.aborted) setProbing(false);
+        // `probing` belongs to the newest probe. However this one ended, an
+        // abort included, it clears the flag unless a newer probe took over.
+        if (abortRef.current === ctrl) {
+          abortRef.current = null;
+          setProbing(false);
+        }
       }
     },
-    [claimAnonWithSession, convexAvailable, describeFailure, probing],
+    [claimAnonWithSession, convexAvailable, describeFailure],
   );
 
   // An agent the operator picked from a discovery list (here or on the

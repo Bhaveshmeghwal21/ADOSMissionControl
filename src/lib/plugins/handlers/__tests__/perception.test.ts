@@ -16,7 +16,7 @@ import {
   type BridgeHandlerContext,
 } from "@/lib/plugins/bridge";
 import { resolveRequiredCapability } from "@/lib/plugins/methods";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import {
   useVisionDetectionsStore,
   type VisionDetectionBatch,

@@ -31,7 +31,7 @@
 
 import { v } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import { requireOwnedDroneByDeviceId } from "./cmdDroneAccess";
 import type { Doc, Id } from "./_generated/dataModel";
 
@@ -54,8 +54,7 @@ export const createJob = mutation({
     requestedPermissions: v.array(v.string()),
   },
   handler: async (ctx, args): Promise<Id<"plugin_install_jobs">> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     // Verify ownership: drone + archive must both belong to caller.
     await requireOwnedDroneByDeviceId(ctx, args.deviceId);
@@ -254,8 +253,7 @@ export async function cancelInstallJob(
 export const cancelJob = mutation({
   args: { jobId: v.id("plugin_install_jobs") },
   handler: async (ctx, { jobId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
     await cancelInstallJob(ctx, userId, jobId);
   },
 });
@@ -268,7 +266,7 @@ export const cancelJob = mutation({
 export const listJobsForDevice = query({
   args: { deviceId: v.string() },
   handler: async (ctx, { deviceId }): Promise<Doc<"plugin_install_jobs">[]> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const rows = await ctx.db
       .query("plugin_install_jobs")
@@ -287,7 +285,7 @@ export const getJob = query({
     ctx,
     { jobId },
   ): Promise<Doc<"plugin_install_jobs"> | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const row = await ctx.db.get(jobId);
     if (!row || row.userId !== userId) return null;

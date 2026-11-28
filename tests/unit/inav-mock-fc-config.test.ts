@@ -402,11 +402,9 @@ describe("global variable status", () => {
 
 // ── FTP and the MAVLink-only surface ─────────────────────────
 
-describe("ftp download", () => {
-  it("refuses the way the real MSP adapter does", async () => {
-    await expect(makeCopter().downloadFileViaFtp()).rejects.toThrow(
-      "MAVLink FTP is not available over MSP",
-    );
+describe("ftp", () => {
+  it("carries no FTP facet, as the real MSP adapter", () => {
+    expect(makeCopter().facets.ftp).toBeUndefined();
   });
 });
 

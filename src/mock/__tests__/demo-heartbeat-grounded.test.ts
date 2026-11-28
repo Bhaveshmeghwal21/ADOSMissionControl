@@ -10,7 +10,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { MockProtocol } from "@/mock/mock-protocol";
 import { tickGroundedDrone } from "@/mock/engine-grounded";
 import { useNodeRegistryStore } from "@/stores/node-registry";
-import { useTelemetryStore } from "@/stores/telemetry-store";
 import { inAuto } from "@/lib/mission/mission-state";
 import { resolveNavSource } from "@/lib/hud/nav-source";
 import { preflightItems } from "@/lib/cockpit/preflight";
@@ -18,7 +17,6 @@ import { preflightItems } from "@/lib/cockpit/preflight";
 describe("demo heartbeat and grounded tick", () => {
   beforeEach(() => {
     useNodeRegistryStore.getState().clear();
-    useTelemetryStore.getState().clear?.();
   });
 
   it("puts the ArduCopter AUTO custom mode on the heartbeat", () => {
@@ -42,12 +40,17 @@ describe("demo heartbeat and grounded tick", () => {
     const p = new MockProtocol("ardupilot-copter");
     const sys: number[] = [];
     const agl: number[] = [];
+    const packs: number[] = [];
+    const sats: Array<number | undefined> = [];
     p.onSysStatus((s) => sys.push(s.batteryRemaining));
     p.onTerrain((t) => agl.push(t.currentHeight));
+    // Emitted on the protocol, so the drone-manager bridge feeds them to the
+    // drone's own telemetry record as it does a real vehicle's.
+    p.onBattery((b) => packs.push(b.remaining));
+    p.onGps((g) => sats.push(g.satellites));
     tickGroundedDrone("n1", p, 5, true, now + 1000);
-    const tel = useTelemetryStore.getState();
-    expect(tel.battery.latest()?.remaining).toBe(72);
-    expect(tel.gps.latest()?.satellites).toBe(14);
+    expect(packs).toEqual([72]);
+    expect(sats).toEqual([14]);
     expect(sys).toEqual([72]);
     expect(agl).toEqual([0]);
   });

@@ -55,7 +55,7 @@ function ctxFor(
   };
 }
 
-/** A loaded config advertising every optional feature block. */
+/** A loaded config carrying the feature blocks every agent config has. */
 function settingsCtxFor(profile: NodeProfile): SettingsPageContext {
   return {
     droneId: "node:d1",

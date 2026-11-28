@@ -14,6 +14,7 @@
  */
 
 import { describe, it, expect, afterEach, vi } from "vitest";
+import { testProtocolEnv } from "../../../../tests/helpers/protocol-env";
 import { MAVLinkAdapter } from "../mavlink-adapter";
 import { buildFrame } from "../encoders/frame";
 import type { ParameterValue, Transport, TransportEventMap } from "../types";
@@ -77,7 +78,7 @@ function paramValue(name: string, value: number, compId: number): Uint8Array {
 const open: MAVLinkAdapter[] = [];
 
 async function connected(autopilot: number): Promise<{ adapter: MAVLinkAdapter; link: FakeTransport }> {
-  const adapter = new MAVLinkAdapter();
+  const adapter = new MAVLinkAdapter(testProtocolEnv);
   open.push(adapter);
   const link = new FakeTransport();
   const pending = adapter.connect(link);

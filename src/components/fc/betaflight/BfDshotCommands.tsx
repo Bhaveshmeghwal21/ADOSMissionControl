@@ -37,7 +37,7 @@ export function BfDshotCommands({ connected }: { connected: boolean }) {
   const run = useCallback(
     async (commandType: number, motorIndex: number, cmds: number[]) => {
       const protocol = selectedProtocol;
-      if (!protocol?.sendDshotCommand) {
+      if (!protocol?.facets.msp) {
         toast(t("dshotUnavailable"), "error");
         return false;
       }
@@ -50,7 +50,7 @@ export function BfDshotCommands({ connected }: { connected: boolean }) {
         // DShot commands have no ESC acknowledgement; a result only says the
         // flight controller accepted the MSP request.
         for (const c of cmds) {
-          const result = await protocol.sendDshotCommand(commandType, motorIndex, [c]);
+          const result = await protocol.facets.msp.sendDshotCommand(commandType, motorIndex, [c]);
           if (!result.success) {
             toast(result.message || t("dshotRejected"), "error");
             return false;

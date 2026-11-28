@@ -21,7 +21,7 @@
  */
 
 import { ConvexError, v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser } from "./lib/callerAuth";
 import {
   internalMutation,
   mutation,
@@ -136,7 +136,7 @@ async function agentGrantHeld(
 
 /** Authenticated caller with the GCS grant for `pluginId`, or a typed failure. */
 async function requireGcsAccess(ctx: QueryCtx, pluginId: string): Promise<string> {
-  const userId = await getAuthUserId(ctx);
+  const userId = await optionalUser(ctx);
   if (!userId) fail("unauthenticated", "sign in to use plugin records");
   if (!isValidPluginId(pluginId)) fail("invalid_args", "pluginId must be a reverse-DNS id");
   if (!(await gcsGrantHeld(ctx, userId, pluginId))) {

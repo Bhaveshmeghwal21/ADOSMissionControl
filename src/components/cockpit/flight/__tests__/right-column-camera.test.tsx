@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
-import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
+import type { CameraFacet, CommandResult, DroneProtocol } from "@/lib/protocol/types";
 
 vi.mock("@/lib/agent/resolve-agent", () => ({
   resolveLocalAgentForDrone: () => ({ agentUrl: "http://agent.test", apiKey: "k" }),
@@ -33,7 +33,7 @@ vi.mock("@/hooks/use-ds4-dispatcher", () => ({ firePluginSkill: () => false }));
 import { RightColumn } from "../RightColumn";
 import { FlightGridContext } from "../flight-context";
 import { flightGrid } from "../flight-grid";
-import { useViewZoomStore } from "../view-zoom-store";
+import { useViewZoomStore } from "@/stores/view-zoom-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { VEHICLE_ZOOM_STEPS, useMavlinkCameraStore } from "@/stores/mavlink-camera-store";
 
@@ -49,7 +49,7 @@ beforeEach(() => {
   notify.mockReset();
   useViewZoomStore.setState({ byDrone: {} });
   useMavlinkCameraStore.setState({ byDrone: {}, zoomByDrone: {} });
-  const protocol = {
+  const camera: Partial<CameraFacet> = {
     imageStartCapture: async () => {
       sent.push("capture");
       return answer;
@@ -58,7 +58,8 @@ beforeEach(() => {
       sent.push(`zoom ${step}`);
       return answer;
     },
-  } as Partial<DroneProtocol> as DroneProtocol;
+  };
+  const protocol = { facets: { camera } } as unknown as DroneProtocol;
   useDroneManager.setState({ drones: new Map([["cam-drone", { protocol }]]) } as never);
   useMavlinkCameraStore.getState().setCamera("cam-drone", { capture: true, zoom: true });
   vi.stubGlobal(

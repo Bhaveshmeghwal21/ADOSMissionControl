@@ -6,7 +6,7 @@ import { setFixtureFleet } from "../../../../tests/helpers/fleet-drones";
 vi.mock("@/stores/node-registry/use-fleet-drones", async (importOriginal: () => Promise<typeof import("@/stores/node-registry/use-fleet-drones")>) =>
   (await import("../../../../tests/helpers/fleet-drones")).fleetDronesModuleMock(await importOriginal()),
 );
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { FleetDrone } from "@/lib/types";
 
 function row(node: string, surface: McpSurface): McpActivityRow {

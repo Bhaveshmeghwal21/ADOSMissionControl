@@ -3,10 +3,9 @@
  * @description Shared types used by the per-drone plugin install
  * dialog. Split out of `PluginInstallDialog.tsx` so the orchestrator
  * file stays under the 300 LOC soft ceiling. These shapes are imported
- * by transports, sections, and the registry-card grid; keep them
- * forward-compatible — older agents and manifests may omit any of the
- * rich content fields, and the modal falls back to the legacy short
- * summary.
+ * by transports, sections, and the registry-card grid. The rich content
+ * fields are optional in the manifest, so a manifest may omit any of them
+ * and the modal falls back to the short summary.
  *
  * @license GPL-3.0-only
  */

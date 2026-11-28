@@ -22,14 +22,15 @@ import { Select } from "@/components/ui/select";
 import type { SelectOption } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { directClientForNode } from "@/lib/agent/config-access";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { deriveMavlinkLink, heartbeatAgeLabel } from "@/lib/agent/mavlink-link";
 import { useFreshness } from "@/lib/agent/freshness";
 import { resolveLocalAgentForDrone } from "@/lib/agent/resolve-agent";
 import { describeFcSourceReadOnly } from "./fc-source-availability";
-import type { FcSource, MavlinkPort } from "@/lib/agent/types";
+import type { FcSource } from "@/lib/agent/types";
+import type { MavlinkPort } from "@/lib/agent/agent-api.generated";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import { AgentArmedRefusal, armedRefusalReason } from "@/lib/agent/agent-client/transport";
 

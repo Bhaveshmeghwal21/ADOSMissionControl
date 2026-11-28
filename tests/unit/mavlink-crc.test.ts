@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CRC_EXTRA, PAYLOAD_LENGTHS } from '@/lib/protocol/mavlink-crc-extra';
+import { CRC_EXTRA, PAYLOAD_LENGTHS } from '@/lib/protocol/mavlink-wire.generated';
 
 describe('CRC_EXTRA map', () => {
   it('has entry for HEARTBEAT (0)', () => {

@@ -16,9 +16,13 @@ function deferredProtocol() {
   let resolve: (rules: MotorMixerRule[]) => void = () => {}
   const motors = new Promise<MotorMixerRule[]>((r) => { resolve = r })
   const protocol = {
-    downloadMotorMixer: () => motors,
-    downloadServoMixer: async () => [],
-    getMixerConfig: async () => ({ maxSupportedMotors: 12, maxSupportedServos: 18 }),
+    facets: {
+      inav: {
+        downloadMotorMixer: () => motors,
+        downloadServoMixer: async () => [],
+        getMixerConfig: async () => ({ maxSupportedMotors: 12, maxSupportedServos: 18 }),
+      },
+    },
   } as unknown as DroneProtocol
   return { protocol, resolve }
 }

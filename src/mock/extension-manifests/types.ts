@@ -4,8 +4,8 @@
  * @license GPL-3.0-only
  */
 
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
-import type { ParsedManifest } from "@/components/plugins/transports/manifest-types";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
+import type { ParsedManifest } from "@/lib/plugins/manifest/manifest-types";
 
 /** An extension manifest the demo mirrors. */
 export interface DemoExtensionManifest {

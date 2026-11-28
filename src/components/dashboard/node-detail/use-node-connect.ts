@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isDemoMode } from "@/lib/utils";
 import { selectNode } from "@/lib/agent/node-click-handler";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 
 /** Fixed retry interval for a connect that did not reach the agent. */

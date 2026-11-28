@@ -52,7 +52,7 @@ vi.mock("@/lib/agent/node-click-handler", () => ({
   connectLocalNode: connectLocalNodeMock,
 }));
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: Object.assign(
     (sel: (s: unknown) => unknown) =>
       sel({

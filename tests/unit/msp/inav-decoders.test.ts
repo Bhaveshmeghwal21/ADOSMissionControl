@@ -355,26 +355,6 @@ describe('decodeCommonPgList', () => {
 describe('inavHandler capabilities', () => {
   const caps = inavHandler.getCapabilities()
 
-  it('supports safehomes', () => {
-    expect(caps.supportsSafehome).toBe(true)
-  })
-
-  it('supports geozones', () => {
-    expect(caps.supportsGeozone).toBe(true)
-  })
-
-  it('supports logic conditions', () => {
-    expect(caps.supportsLogicConditions).toBe(true)
-  })
-
-  it('supports multi-mission', () => {
-    expect(caps.supportsMultiMission).toBe(true)
-  })
-
-  it('supports the settings system', () => {
-    expect(caps.supportsSettings).toBe(true)
-  })
-
   it('does not support mavlink inspector', () => {
     expect(caps.supportsMavlinkInspector).toBe(false)
   })

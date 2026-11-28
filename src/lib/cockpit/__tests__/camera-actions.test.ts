@@ -13,7 +13,7 @@ import {
   type CameraDeps,
   type MavlinkCamera,
 } from "@/lib/cockpit/camera-actions";
-import { useViewZoomStore, type ViewZoom } from "@/components/cockpit/flight/view-zoom-store";
+import { useViewZoomStore, type ViewZoom } from "@/stores/view-zoom-store";
 import {
   VEHICLE_ZOOM_STEPS,
   nextVehicleZoom,
@@ -213,7 +213,7 @@ describe("photo", () => {
 describe("the live vehicle camera", () => {
   function cameraProtocol(result: CommandResult = { success: true, resultCode: 0, message: "" }) {
     const sent: string[] = [];
-    const protocol = {
+    const camera = {
       imageStartCapture: async () => {
         sent.push("capture");
         return result;
@@ -222,8 +222,9 @@ describe("the live vehicle camera", () => {
         sent.push(`zoom ${step}`);
         return result;
       },
-    } as Partial<DroneProtocol> as DroneProtocol;
-    return { protocol, sent };
+    };
+    const protocol = { facets: { camera } } as Partial<DroneProtocol> as DroneProtocol;
+    return { camera, protocol, sent };
   }
 
   function connect(protocol: DroneProtocol) {
@@ -257,8 +258,8 @@ describe("the live vehicle camera", () => {
   });
 
   it("sends only what the camera advertised, and reports a refusal with its reason", async () => {
-    const { protocol, sent } = cameraProtocol({ success: false, resultCode: 4, message: "Failed" });
-    const captureOnly = mavlinkCameraFor({ capture: true, zoom: false }, protocol);
+    const { camera, sent } = cameraProtocol({ success: false, resultCode: 4, message: "Failed" });
+    const captureOnly = mavlinkCameraFor({ capture: true, zoom: false }, camera);
     expect(captureOnly?.zoom).toBe(false);
     expect(await captureOnly?.zoomStep(1)).toMatchObject({ ok: false, answered: false });
     expect(await captureOnly?.capture()).toEqual({ ok: false, answered: true, reason: "Failed" });
@@ -266,15 +267,15 @@ describe("the live vehicle camera", () => {
   });
 
   it("tells an unanswered command from a refusal", async () => {
-    const { protocol } = cameraProtocol({ success: false, resultCode: -1, message: "Command 2000 timed out after 3000ms" });
-    const cam = mavlinkCameraFor({ capture: true, zoom: true }, protocol);
+    const { camera } = cameraProtocol({ success: false, resultCode: -1, message: "Command 2000 timed out after 3000ms" });
+    const cam = mavlinkCameraFor({ capture: true, zoom: true }, camera);
     expect(await cam?.capture()).toEqual({ ok: false, answered: false, reason: "Command 2000 timed out after 3000ms" });
   });
 
   it("counts IN_PROGRESS then a timeout as answered: no frame grab and no Photo saved", async () => {
     const late = "Command 2000 timed out after IN_PROGRESS";
-    const { protocol } = cameraProtocol({ success: false, resultCode: -1, message: late, acknowledged: true });
-    const cam = mavlinkCameraFor({ capture: true, zoom: false }, protocol);
+    const { camera } = cameraProtocol({ success: false, resultCode: -1, message: late, acknowledged: true });
+    const cam = mavlinkCameraFor({ capture: true, zoom: false }, camera);
     const { d, calls } = deps({ camera: cam });
     const r = await takePhoto("d1", d);
     expect(r).toEqual({ failed: late });
@@ -282,8 +283,8 @@ describe("the live vehicle camera", () => {
     expect(photoResultText(r)).not.toBe("Photo saved");
   });
 
-  it("is absent for a protocol without the camera commands", () => {
-    expect(mavlinkCameraFor({ capture: true, zoom: true }, {} as DroneProtocol)).toBeNull();
+  it("is absent for a link without the camera facet", () => {
+    expect(mavlinkCameraFor({ capture: true, zoom: true }, undefined)).toBeNull();
   });
 
   it("keeps the cycle's position per drone and drops it with the camera", () => {

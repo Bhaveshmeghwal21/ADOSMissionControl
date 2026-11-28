@@ -45,15 +45,17 @@ const DEFAULT_FRAME_HEIGHT = 480;
  * a version it does not speak; the GCS mirrors that contract. A batch whose `v`
  * is present but does NOT equal this is DROPPED rather than mis-mapped onto a
  * shape a newer version may have reshaped under us (never present
- * garbage as data). A batch with no `v` (an agent predating the field, or a
- * transport that omits it) maps normally, preserving back-compat. Sourced from
- * the generated contract registry so it never drifts from the agent's stamp. */
+ * garbage as data). Every batch carries `v`: the LAN stream and poll forward
+ * the engine's typed batch, and the cloud relay re-encodes it from the typed
+ * batch. The one body without `v` is the poll's stale reply
+ * (`{"detections": [], "stale": true}`), which maps to an empty batch that
+ * clears the overlay. Sourced from the generated contract registry so it
+ * never drifts from the agent's stamp. */
 const SUPPORTED_DETECTION_VERSION = CONTRACT_VERSIONS["vision.detection"];
 
 /** One detection as it arrives on the wire (contract field names). The box and
- * the richer percept fields are all optional so batches from an agent that
- * predates them — or a box-less percept (a mask/pose/depth-only reading) — map
- * cleanly. */
+ * the richer percept fields are optional on the contract (a box-less percept
+ * is a mask/pose/depth-only reading), so each maps when present. */
 interface WireDetection {
   bbox?: { x?: unknown; y?: unknown; width?: unknown; height?: unknown };
   class_label?: unknown;
@@ -72,9 +74,9 @@ interface WireDetection {
  * future agent may add `frame_width` / `frame_height`; both are read
  * optionally so the overlay can scale precisely when they are present. */
 export interface WireDetectionBatch {
-  /** Wire schema version the agent stamps on the batch (see
-   * {@link SUPPORTED_DETECTION_VERSION}). Optional so batches from an agent that
-   * predates it still map. */
+  /** Wire schema version the agent stamps on every batch (see
+   * {@link SUPPORTED_DETECTION_VERSION}). Absent only on the poll's stale
+   * reply. */
   v?: unknown;
   model_id?: unknown;
   camera_id?: unknown;
@@ -176,8 +178,8 @@ function mapDetection(raw: WireDetection): VisionDetection {
 export const VISION_NOT_RUNNING_COPY = "Vision not running";
 
 /** Operator copy for a node sending detection batches at a wire version this
- * GCS does not speak: an older agent must be updated, a newer one needs a
- * newer Mission Control. */
+ * GCS does not speak: a lower version means the agent needs updating, a
+ * higher one needs a newer Mission Control. */
 export function detectionVersionNotice(version: number): string {
   return version < SUPPORTED_DETECTION_VERSION
     ? `Agent too old for detections v${SUPPORTED_DETECTION_VERSION} — update the agent`
@@ -216,10 +218,10 @@ function fullFrameOf(
   return { tsMs: full.tsMs, detections: full.detections };
 }
 
-/** Whether the agent's detection poll says the engine is reachable. The
- * agent answers `available:false` when its engine socket cannot be read, so
- * "vision is off" never reads as "nothing detected"; `null` when an older
- * agent omits the flag. */
+/** Whether the agent's detection poll says the engine is reachable. Every
+ * poll reply carries `available`: false when the engine socket cannot be
+ * read, so "vision is off" never reads as "nothing detected". `null` for a
+ * body that is not a poll reply. */
 export function detectionsAvailability(raw: unknown): boolean | null {
   if (raw && typeof raw === "object" && "available" in raw) {
     return typeof raw.available === "boolean" ? raw.available : null;
@@ -235,7 +237,8 @@ export function mapWireBatch(
 ): Omit<VisionDetectionBatch, "receivedAt"> | null {
   // Drop a batch whose wire version is present but not the one we speak: a newer
   // version may reshape fields, so mapping it would silently produce garbage.
-  // An absent `v` predates the field and maps normally (back-compat).
+  // An absent `v` is the poll's stale reply: an empty batch, mapped so the
+  // overlay clears.
   if (raw.v !== undefined && raw.v !== SUPPORTED_DETECTION_VERSION) {
     return null;
   }

@@ -18,7 +18,8 @@ import type { TelemetryFrame } from "@/lib/telemetry-recorder";
 import { CHANNEL_REGISTRY } from "./custom-chart/channel-registry";
 import { TracePicker } from "./custom-chart/TracePicker";
 import { UPlotChart } from "./custom-chart/UPlotChart";
-import { PALETTE, type TraceConfig } from "./custom-chart/types";
+import type { TraceConfig } from "./custom-chart/types";
+import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 
 export interface CustomChartBuilderProps {
   frames: TelemetryFrame[];
@@ -37,7 +38,7 @@ export function CustomChartBuilder({ frames }: CustomChartBuilderProps) {
 
   const addTrace = useCallback(
     (channel: string, field: string) => {
-      const color = PALETTE[traces.length % PALETTE.length];
+      const color = SERIES_COLORS[traces.length % SERIES_COLORS.length];
       setTraces((prev) => [
         ...prev,
         { id: `${channel}.${field}.${Date.now()}`, channel, field, color },

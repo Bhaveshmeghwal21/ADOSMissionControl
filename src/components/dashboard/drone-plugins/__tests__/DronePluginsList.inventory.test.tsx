@@ -8,7 +8,8 @@
  * cards with the agent_webapp source tag.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { loadDemo } from "@/lib/demo/load";
 import { NextIntlClientProvider } from "next-intl";
 import { render, screen, waitFor } from "@testing-library/react";
 import messages from "../../../../../locales/en.json";
@@ -334,6 +335,10 @@ describe("DronePluginsList without a Convex answer", () => {
 
 describe("DronePluginsList failure reason", () => {
   const TAMPERED = "tampered: agent/py/x.py digest mismatch";
+
+  beforeAll(async () => {
+    await loadDemo("plugins");
+  });
 
   beforeEach(() => {
     convexRows = [];

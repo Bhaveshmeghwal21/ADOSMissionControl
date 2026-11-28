@@ -30,8 +30,8 @@ export function pollRelayTail(
   let sinceUs: number | null = null;
   let deliveredAtSince = new Set<string>();
   const rowKey = (row: LoggingRow) => `${row.ts_us}\u0000${row.source}\u0000${row.message}`;
-  // The store pages newest first; the legacy route's order is not part of
-  // its contract, so every page is put newest first here.
+  // The store pages newest first; every page is put newest first here too
+  // so the cursor logic never depends on server order.
   const newestFirst = (rows: LoggingRow[]) => [...rows].sort((a, b) => b.ts_us - a.ts_us);
 
   const pollOnce = async (): Promise<LoggingRow[]> => {
@@ -59,8 +59,7 @@ export function pollRelayTail(
         limit: RELAY_PAGE_ROWS,
         cursor,
       });
-      // Rows come newest first; the legacy tier ignores `from`, so the
-      // bound is enforced here as well.
+      // Rows come newest first; the `from` bound is enforced here as well.
       let reachedCursor = false;
       for (const row of newestFirst(page.data)) {
         if (row.ts_us < since) {

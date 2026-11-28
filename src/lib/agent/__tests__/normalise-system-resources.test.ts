@@ -124,16 +124,6 @@ describe("getSystemResources", () => {
 });
 
 describe("normaliseSystemResources", () => {
-  it("coerces string-valued numbers (NumberLike seam)", () => {
-    const res = normaliseSystemResources({
-      memory_available_mb: "1536",
-      swap_used_mb: "64",
-    } as Record<string, unknown>);
-
-    expect(res.memory_available_mb).toBe(1536);
-    expect(res.swap_used_mb).toBe(64);
-  });
-
   it("leaves an unreported utilisation reading absent instead of 0", () => {
     // A node that sent no resource block has told us nothing about its load.
     // Reporting 0 would render as an idle CPU and an empty disk.
@@ -160,17 +150,7 @@ describe("normaliseSystemResources", () => {
     expect(res.disk_used_gb).toBe(0);
   });
 
-  it("coerces string-valued utilisation readings", () => {
-    const res = normaliseSystemResources({
-      cpu_percent: "12.5",
-      disk_total_gb: "32",
-    } as Record<string, unknown>);
-
-    expect(res.cpu_percent).toBeCloseTo(12.5);
-    expect(res.disk_total_gb).toBe(32);
-  });
-
-  it("treats an unparseable reading as absent, not as NaN", () => {
+  it("treats a non-numeric reading as absent, not as NaN", () => {
     const res = normaliseSystemResources({
       cpu_percent: "not-a-number",
     } as Record<string, unknown>);

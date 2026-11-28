@@ -25,7 +25,7 @@ export function DroneScriptsTab({ droneId }: { droneId?: string }) {
   const tk = useTranslations("dashboard.droneScriptsTab");
   void droneId; // the tab operates on the selected protocol (this node is selected)
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
-  const supportsFtp = !!selectedProtocol?.uploadFileViaFtp;
+  const supportsFtp = !!selectedProtocol?.facets.ftp;
   // Bumped when an applet is added so the file manager re-lists.
   const [reloadSignal, setReloadSignal] = useState(0);
 

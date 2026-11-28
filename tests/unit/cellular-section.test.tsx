@@ -17,7 +17,7 @@ import {
   capMbToGbString,
   parseCapGb,
 } from "@/components/command/settings/CellularSection";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnectionState = useAgentConnectionStore.getState();
 

@@ -63,7 +63,7 @@ describe("fetchVersionInfo caching", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("caches a 404 as a durable absence and stops re-asking", async () => {
+  it("does not cache a 404 either, so the next call asks again", async () => {
     const c = ctx();
     const fetchMock = vi
       .fn()
@@ -72,8 +72,7 @@ describe("fetchVersionInfo caching", () => {
 
     expect(await fetchVersionInfo(c)).toBeNull();
     expect(await fetchVersionInfo(c)).toBeNull();
-    // A pre-0.8.6 agent genuinely has no endpoint; one probe is enough.
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("serves a success from cache and re-fetches on force", async () => {

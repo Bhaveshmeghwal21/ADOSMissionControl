@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createMspTelemetryState, dispatchMspTelemetry } from '@/lib/protocol/msp-adapter-telemetry';
-import { createCallbackStore } from '@/lib/protocol/mavlink-adapter-callbacks';
+import { createMspTelemetryState, dispatchMspTelemetry } from '@/lib/protocol/msp-adapter/telemetry';
+import { createCallbackStore } from '@/lib/protocol/mavlink-adapter/callbacks';
 import { MSP } from '@/lib/protocol/msp/msp-constants';
 import { INAV_MSP } from '@/lib/protocol/msp/msp-decoders-inav';
 import { deriveHudInstruments } from '@/lib/hud-readings';

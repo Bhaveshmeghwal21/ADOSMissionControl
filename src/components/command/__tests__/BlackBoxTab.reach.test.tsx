@@ -34,7 +34,7 @@ vi.mock("@/lib/agent/client", () => ({
 }));
 
 import { BlackBoxTab } from "../BlackBoxTab";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useBlackBoxStore } from "@/stores/blackbox-store";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";

@@ -222,6 +222,7 @@ describe("parseSwarmNeighbors", () => {
         fleet_id: null,
         slot: null,
         neighbors: [],
+        slots: [],
         counters: {
           beacons_tx: 0,
           beacons_rx: 0,
@@ -247,12 +248,10 @@ describe("parseSwarmNeighbors", () => {
     expect(parseSwarmNeighbors(doc, 0)?.slot).toBeNull();
   });
 
-  it("parses an old-agent body with no slots key as an empty array, not null", () => {
+  it("rejects a body with no slots list: the route always carries one", () => {
     const doc: Record<string, unknown> = { ...WIRE };
     delete doc.slots;
-    const snap = parseSwarmNeighbors(doc, 0);
-    expect(snap).not.toBeNull();
-    expect(snap?.slots).toEqual([]);
+    expect(parseSwarmNeighbors(doc, 0)).toBeNull();
   });
 
   it("skips a slot-registry entry with no usable slot and keeps device_id null when absent", () => {
@@ -298,7 +297,7 @@ describe("mergeSnapshots", () => {
     // A booting receiver answering with fleet_id null must not erase the
     // identity a healthy receiver in the same fleet just reported.
     const busDown = parseSwarmNeighbors(
-      { fleet_id: null, slot: null, neighbors: [] },
+      { fleet_id: null, slot: null, neighbors: [], slots: [] },
       0,
     );
     const healthy = parseSwarmNeighbors(WIRE, 0);
@@ -307,7 +306,7 @@ describe("mergeSnapshots", () => {
 
   it("reports a null identity when every receiver's bus is down", () => {
     const busDown = parseSwarmNeighbors(
-      { fleet_id: null, slot: null, neighbors: [] },
+      { fleet_id: null, slot: null, neighbors: [], slots: [] },
       0,
     );
     expect(mergeSnapshots([busDown!])?.snapshot.fleetId).toBeNull();

@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useRingStamp } from "@/hooks/use-telemetry-latest";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { freshOnly } from "@/lib/telemetry/freshness";
 import type { DroneProtocol } from "@/lib/protocol/types";
@@ -51,7 +52,7 @@ export interface MotorTestController {
 
 /** Send the all-idle frame; a failure here has nowhere further to go. */
 function sendIdle(protocol: DroneProtocol | null): void {
-  void protocol?.setMotorTestOutputs?.(ALL_IDLE, MOTOR_TEST_HOLD_S).catch(() => {});
+  void protocol?.facets.msp?.setMotorTestOutputs(ALL_IDLE, MOTOR_TEST_HOLD_S).catch(() => {});
 }
 
 export function useMotorTestController(): MotorTestController {
@@ -61,7 +62,7 @@ export function useMotorTestController(): MotorTestController {
   );
   const { isHardBlocked } = useArmedLock();
   const servoBuffer = useTelemetryStore((s) => s.servoOutput);
-  const telVersion = useTelemetryStore((s) => s._version);
+  const telVersion = useRingStamp("servoOutput");
 
   const [active, setActive] = useState(false);
   const [commanded, setCommanded] = useState<readonly number[]>(ALL_IDLE);
@@ -81,10 +82,10 @@ export function useMotorTestController(): MotorTestController {
 
   const send = useCallback(
     (next: readonly number[]) => {
-      if (!protocol?.setMotorTestOutputs) return;
+      if (!protocol?.facets.msp) return;
       commandedRef.current = next;
       setCommanded(next);
-      protocol.setMotorTestOutputs(next, MOTOR_TEST_HOLD_S).then(
+      protocol.facets.msp.setMotorTestOutputs(next, MOTOR_TEST_HOLD_S).then(
         (result) => {
           if (result.success) {
             setError(null);
@@ -153,7 +154,7 @@ export function useMotorTestController(): MotorTestController {
   );
 
   const enable = useCallback(() => {
-    if (isHardBlocked || !protocol?.setMotorTestOutputs) return false;
+    if (isHardBlocked || !protocol?.facets.msp) return false;
     activeRef.current = true;
     setActive(true);
     setError(null);
@@ -184,7 +185,7 @@ export function useMotorTestController(): MotorTestController {
   }, [protocol, reset]);
 
   return {
-    supported: !!protocol?.setMotorTestOutputs,
+    supported: !!protocol?.facets.msp,
     active,
     motorCount,
     commanded,

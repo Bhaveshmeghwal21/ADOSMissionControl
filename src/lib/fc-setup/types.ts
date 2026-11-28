@@ -58,17 +58,18 @@ export interface StepInput {
   unit: string | null;
   label_key: string;
   /** A picture per option (`setup-images/<key>.svg`), keyed by the option
-   *  value as text (`"1"`, `"elevon"`); empty when the options have none. */
+   *  value as text; empty when the options are words only. */
   images: Record<string, string>;
 }
 
 /** A flight-controller parameter a step will write (`step.args.params`, the
- *  ADOS safety profile's rows), with the value it writes and the value the FC
- *  holds now (`have`; null when the engine could not read it). */
+ *  ADOS safety profile's rows), with the value it writes and the FC's
+ *  current value (`have`, null when the FC has no such parameter or the
+ *  engine did not read it). */
 export interface ParamRow {
   name: string;
   value: SetupValue;
-  have?: number | null;
+  have: number | null;
 }
 
 /** One wizard step. `args` holds interpolation values for the text keys;

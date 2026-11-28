@@ -21,7 +21,7 @@ interface MockState {
 
 let mockState: MockState;
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: MockState) => unknown) => sel(mockState),
 }));
 

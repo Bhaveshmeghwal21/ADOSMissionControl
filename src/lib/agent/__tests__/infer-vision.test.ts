@@ -71,6 +71,17 @@ describe("inferCapabilities vision flag", () => {
     });
   });
 
+  it("reads an engine that did not answer as vision unavailable, not unknown", () => {
+    // The agent reports a null backend while its engine is stopped: the tab
+    // goes away instead of holding the last reading.
+    const caps = inferCapabilities(statusWithSoc("RK3588"), [], {
+      visionBackend: null,
+      visionActiveModel: null,
+    });
+    expect(caps!.visionAvailable).toBe(false);
+    expect(caps!.visionSummary).toBeUndefined();
+  });
+
   it("does not infer vision from a declared NPU when the surface is not advertised", () => {
     // The agent declares 6 TOPS but advertises no vision engine: an NPU is
     // not a running engine, so the flag stays undefined.

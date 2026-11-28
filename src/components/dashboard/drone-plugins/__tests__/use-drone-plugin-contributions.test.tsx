@@ -7,7 +7,7 @@
  *   - sort order: by manifest order asc, ties broken by pluginId
  */
 
-import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import { useSettingsStore } from "@/stores/settings-store";
 import { renderHook } from "@testing-library/react";
 
@@ -34,8 +34,12 @@ vi.mock("@/hooks/use-convex-skip-query", () => ({
 }));
 
 import { useDronePluginContributions } from "@/hooks/use-drone-plugin-contributions";
+import { loadDemo } from "@/lib/demo/load";
 
 describe("useDronePluginContributions", () => {
+  beforeAll(async () => {
+    await loadDemo("plugins");
+  });
 
   beforeEach(() => {
     useSettingsStore.setState({ demoMode: true });

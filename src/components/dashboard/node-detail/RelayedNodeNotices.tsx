@@ -31,7 +31,7 @@ import {
   slotRowFor,
   useFleetSlotsStore,
 } from "@/stores/ground-station/fleet-slots-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { GroundStationApi } from "@/lib/api/ground-station-api";
 import { fleetHeroFailureReason } from "@/lib/api/ground-station/fleet";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";

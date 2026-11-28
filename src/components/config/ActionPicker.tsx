@@ -5,6 +5,7 @@
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import { Select, type SelectOptionGroup } from "@/components/ui/select";
 import { DS4_ACTIONS } from "@/lib/input/ds4-bindings";
 import { useSkillRegistry } from "@/lib/skills";
 
@@ -20,38 +21,28 @@ const GROUP_LABEL: Record<string, string> = {
 export function ActionPicker({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
   const tq = useTranslations("configUi.controlsSettings");
   const registry = useSkillRegistry((s) => s.skills);
-  const skills = useMemo(() => [...registry.values()].filter((s) => s.source === "plugin"), [registry]);
+  const options = useMemo<SelectOptionGroup[]>(() => {
+    const skills = [...registry.values()].filter((s) => s.source === "plugin");
+    return Object.keys(GROUP_LABEL)
+      .map((g) => ({
+        label: GROUP_LABEL[g],
+        options:
+          g === "none"
+            ? [{ value: "none", label: tq("none") }]
+            : g === "skills"
+              ? skills.map((s) => ({ value: `skill:${s.id}`, label: s.id }))
+              : DS4_ACTIONS.filter((a) => a.group === g).map((a) => ({ value: a.id, label: a.label })),
+      }))
+      .filter((group) => group.options.length > 0);
+  }, [registry, tq]);
   return (
-    <select
+    <Select
       value={value}
       disabled={disabled}
-      onChange={(e) => onChange(e.target.value)}
-      className="min-h-12 w-full rounded border border-border-default bg-bg-secondary px-2 text-xs"
-      aria-label={tq("action")}
-    >
-      {Object.keys(GROUP_LABEL).map((g) =>
-        g === "none" ? (
-          <option key="none" value="none">
-            {tq("none")}
-          </option>
-        ) : g === "skills" ? (
-          <optgroup key={g} label={GROUP_LABEL[g]}>
-            {skills.map((s) => (
-              <option key={s.id} value={`skill:${s.id}`}>
-                {s.id}
-              </option>
-            ))}
-          </optgroup>
-        ) : (
-          <optgroup key={g} label={GROUP_LABEL[g]}>
-            {DS4_ACTIONS.filter((a) => a.group === g).map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.label}
-              </option>
-            ))}
-          </optgroup>
-        ),
-      )}
-    </select>
+      onChange={onChange}
+      options={options}
+      className="min-h-12 text-xs"
+      ariaLabel={tq("action")}
+    />
   );
 }

@@ -19,7 +19,7 @@ import type { FlashProgress } from "@/lib/protocol/firmware/types";
 
 // Mock the DFuSe descriptor readers so the flasher gets a deterministic layout
 // and transfer size without parsing real USB descriptors.
-vi.mock("@/lib/protocol/firmware/stm32-dfu-descriptors", () => ({
+vi.mock("@/lib/firmware/stm32-dfu-descriptors", () => ({
   getFlashLayout: vi.fn(async () => ({
     name: "Internal Flash",
     baseAddress: 0x08000000,
@@ -29,7 +29,7 @@ vi.mock("@/lib/protocol/firmware/stm32-dfu-descriptors", () => ({
   getTransferSize: vi.fn(async () => 2048),
 }));
 
-import { STM32DfuFlasher } from "@/lib/protocol/firmware/stm32-dfu";
+import { STM32DfuFlasher } from "@/lib/firmware/stm32-dfu";
 
 const DFU_DNLOAD = 0x01;
 const DFU_UPLOAD = 0x02;

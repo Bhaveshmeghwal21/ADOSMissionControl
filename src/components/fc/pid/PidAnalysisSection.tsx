@@ -15,7 +15,7 @@ import { PidMotorChart } from "./PidMotorChart";
 import { PidAiRecommendations } from "./PidAiRecommendations";
 import { PidLiveAnalysis } from "./PidLiveAnalysis";
 import { AiSuggestionsGate } from "../shared/AiSuggestionsGate";
-import { AXIS_COLORS } from "../chart-theme";
+import { AXIS_COLORS } from "@/lib/theme/chart-palette";
 import type { AnalysisMode } from "@/lib/analysis/types";
 
 interface PidAnalysisSectionProps {

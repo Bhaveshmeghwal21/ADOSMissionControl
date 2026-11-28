@@ -4,6 +4,7 @@
  * @license GPL-3.0-only
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
+import { testProtocolEnv } from "../../../../tests/helpers/protocol-env";
 import { MAVLinkAdapter } from "../mavlink-adapter";
 import { buildFrame } from "../encoders/frame";
 import type { MissionItem, Transport, TransportEventMap } from "../types";
@@ -66,7 +67,7 @@ const item = (seq: number): MissionItem => ({
 const open: MAVLinkAdapter[] = [];
 
 async function connected(): Promise<{ adapter: MAVLinkAdapter; link: FakeTransport }> {
-  const adapter = new MAVLinkAdapter();
+  const adapter = new MAVLinkAdapter(testProtocolEnv);
   open.push(adapter);
   const link = new FakeTransport();
   const pending = adapter.connect(link);

@@ -29,7 +29,7 @@ import { diversitySummary } from "@/lib/api/ground-station-api";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { LaneCard } from "./lane-ui";
 import { PhoneReceiversCard } from "./PhoneReceiversCard";
 import { RadioAdaptersView } from "./RadioAdaptersView";

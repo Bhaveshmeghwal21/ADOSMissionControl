@@ -17,7 +17,7 @@ import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
   capabilityPresence,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 
 const GS = "dev-gs";
 const DRONE = "dev-drone";

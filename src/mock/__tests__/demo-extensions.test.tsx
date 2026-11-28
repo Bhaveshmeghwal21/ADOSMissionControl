@@ -11,7 +11,7 @@ import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import {
   CAPTURE,
   FOLLOW_ME,

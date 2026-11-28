@@ -337,7 +337,7 @@ describe("buildGroundStationPatch", () => {
 });
 
 describe("buildHeartbeatExtras", () => {
-  it("returns safe defaults for an older agent that omits the extras", () => {
+  it("returns safe defaults when the heartbeat omits the extras", () => {
     const extras = buildHeartbeatExtras({ ...base });
     // An absent key is unknown, not the healthy steady state: the store keeps
     // what it had instead of reading the absence as "local" / zero restarts.

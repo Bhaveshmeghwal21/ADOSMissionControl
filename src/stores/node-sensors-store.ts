@@ -11,8 +11,8 @@
  */
 
 import { create } from "zustand";
-import type { BatteryHealth } from "@/lib/agent/schemas/battery";
-import { GroundStationApiError } from "@/lib/api/ground-station/request";
+import type { BatteryHealth } from "@/lib/agent/agent-api.generated";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import type {
   CaptureSessionSummary,
   ClockStatus,
@@ -130,7 +130,7 @@ export const useNodeSensorsStore = create<NodeSensorsState>()((set, get) => ({
       error:
         failed?.status !== "rejected"
           ? null
-          : failed.reason instanceof GroundStationApiError
+          : failed.reason instanceof AgentHttpError
             ? "refused"
             : "unreachable",
     });

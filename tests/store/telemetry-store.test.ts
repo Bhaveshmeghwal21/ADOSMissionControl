@@ -1,39 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { useTelemetryStore } from '@/stores/telemetry-store';
-import { RingBuffer } from '@/lib/ring-buffer';
 
 describe('telemetry-store', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    useTelemetryStore.setState({
-      _version: 0,
-      attitude: new RingBuffer(600),
-      position: new RingBuffer(300),
-      battery: new RingBuffer(120),
-      gps: new RingBuffer(300),
-      gps2: new RingBuffer(300),
-      vfr: new RingBuffer(600),
-      rc: new RingBuffer(600),
-      sysStatus: new RingBuffer(60),
-      radio: new RingBuffer(120),
-      ekf: new RingBuffer(60),
-      vibration: new RingBuffer(120),
-      servoOutput: new RingBuffer(300),
-      wind: new RingBuffer(60),
-      terrain: new RingBuffer(60),
-      localPosition: new RingBuffer(300),
-      debug: new RingBuffer(300),
-      gimbal: new RingBuffer(60),
-      obstacle: new RingBuffer(30),
-      scaledImu: new RingBuffer(120),
-      homePosition: new RingBuffer(12),
-      powerStatus: new RingBuffer(60),
-      distanceSensor: new RingBuffer(120),
-      fenceStatus: new RingBuffer(60),
-      estimatorStatus: new RingBuffer(60),
-      cameraTrigger: new RingBuffer(100),
-      navController: new RingBuffer(120),
-    });
+    // A fresh, empty record shown with no drone bound.
+    useTelemetryStore.getState().showDrone(null);
+    useTelemetryStore.setState({ _version: 0 });
   });
 
   afterEach(() => {
@@ -123,22 +96,5 @@ describe('telemetry-store', () => {
     expect(hp.isFull).toBe(true);
     // Oldest should be entry 8 (entries 0-7 overwritten)
     expect(hp.get(0)).toEqual({ lat: 8, lon: 8, alt: 8, timestamp: 8 });
-  });
-
-  it('pushBatch() adds multiple channels in one version bump', () => {
-    const versionBefore = useTelemetryStore.getState()._version;
-
-    useTelemetryStore.getState().pushBatch({
-      attitude: { roll: 0.1, pitch: 0.2, yaw: 0.3, rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0, timestamp: 0 } as any,
-      battery: { voltage: 12, current: 1, remaining: 90, timestamp: 0 } as any,
-    });
-
-    vi.advanceTimersByTime(16);
-
-    const state = useTelemetryStore.getState();
-    expect(state.attitude.length).toBe(1);
-    expect(state.battery.length).toBe(1);
-    // Only one version increment for the entire batch
-    expect(state._version).toBe(versionBefore + 1);
   });
 });

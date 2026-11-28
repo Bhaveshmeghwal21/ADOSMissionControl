@@ -3,13 +3,12 @@
  *
  * Every catch site in the ground-station store routes through this helper
  * so the UI sees a consistent shape regardless of whether the failure was
- * a thrown string, a native Error, a network failure, or a
- * GroundStationApiError carrying a JSON body.
+ * a thrown string, a native Error, a network failure, or an
+ * AgentHttpError carrying a JSON body.
  *
  * @license GPL-3.0-only
  */
 
-import { GroundStationApiError } from "@/lib/api/ground-station-api";
 import type { GroundStationRole } from "@/lib/api/ground-station/types";
 import { AgentArmedRefusal, AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { refusalText } from "@/lib/hud/refusal";
@@ -36,7 +35,7 @@ function parseBody(body: string): ErrorBody | null {
 /** The agent's machine-readable error code: `detail.error.code`, else the
  *  top-level `code` of a `{"detail","code"}` refusal body. */
 export function errorCode(err: unknown): string | null {
-  if (!(err instanceof GroundStationApiError || err instanceof AgentHttpError)) return null;
+  if (!(err instanceof AgentHttpError)) return null;
   const parsed = parseBody(err.body);
   const detail = parsed?.detail;
   if (detail && typeof detail === "object" && detail.error?.code) return detail.error.code;
@@ -44,7 +43,7 @@ export function errorCode(err: unknown): string | null {
 }
 
 export function errorMessage(err: unknown): { message: string; status: number | null } {
-  if (err instanceof GroundStationApiError || err instanceof AgentHttpError) {
+  if (err instanceof AgentHttpError) {
     const parsed = parseBody(err.body);
     // A 409 refusal names its code at the top level (`{"detail","code"}`):
     // the operator reads it through the shared refusal text.

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { normalizeCrsf } from "../normalizer";
 
 describe("normalizeCrsf absent / malformed block", () => {
-  it("maps an absent block to null (an older agent never emits crsf)", () => {
+  it("maps an absent block to null (the lane is down or its sidecar is stale)", () => {
     expect(normalizeCrsf(undefined)).toBeNull();
     expect(normalizeCrsf(null)).toBeNull();
   });

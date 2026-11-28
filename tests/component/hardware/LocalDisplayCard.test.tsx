@@ -42,7 +42,7 @@ const mockClient = {
  * uses the attached client ONLY when this matches the rendered node. */
 let attachedDeviceId: string | null = "gs-1";
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({
       agentUrl: "http://gs-node.local:8080",
@@ -58,7 +58,7 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 
 import { LocalDisplayCard } from "@/components/hardware/LocalDisplayCard";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const initial = useAgentCapabilitiesStore.getState();
 

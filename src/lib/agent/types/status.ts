@@ -6,18 +6,10 @@
 
 import type { RadioFleetApply } from "@/lib/hud/status-pill";
 
-/** Agent /api/version response. Capability flags are stable string keys
- * the GCS uses to gate features; an older agent simply omits the flag. */
-export interface AgentVersionInfo {
-  api_version: string;
-  agent_version: string;
-  capabilities: string[];
-}
-
 export interface BoardInfo {
   name: string;
   model: string;
-  /** HAL profile stem (`rock-5c-lite`). Absent on agents that predate it. */
+  /** HAL profile stem (`rock-5c-lite`). Absent when no board profile matched. */
   profile?: string;
   /** Absent on a node with no board sidecar (compute/workstation, or any
    *  board the HAL did not match). Never substitute 0 — a tier-0 board with
@@ -60,7 +52,7 @@ export type WfbModuleSource = "prebuilt" | "dkms" | "none";
  *  - `ok`: every install step passed
  *  - `degraded`: the agent runs but one or more steps did not complete
  *  - `failed`: the install did not complete; the agent may be impaired
- *  - `unknown`: the agent did not report a status (older agents)
+ *  - `unknown`: the agent did not report a status
  */
 export type InstallStatus = "ok" | "degraded" | "failed" | "unknown";
 
@@ -73,75 +65,57 @@ export type InstallStatus = "ok" | "degraded" | "failed" | "unknown";
  */
 export type FcSource = "auto" | "serial" | "udp" | "tcp";
 
-/** One enumerable serial device the agent's router can bind as the FC link. */
-export interface MavlinkPort {
-  /** Device path (e.g. `/dev/ttyACM0`). */
-  path: string;
-  /** Human-readable description from the OS (e.g. `Pixhawk · ArduPilot`). */
-  description: string;
-}
-
-/** Response from `GET /api/mavlink/ports`. */
-export interface MavlinkPortsResponse {
-  ports: MavlinkPort[];
-}
-
-/** Response from `GET /api/ping` — a server-stamped echo for control-plane RTT. */
-export interface PingResponse {
-  /** Server epoch milliseconds at the moment the agent answered. */
-  pong: number;
-}
-
 export interface AgentStatus {
   version: string;
   /** Agent process uptime. Absent when the producer did not carry it. */
   uptime_seconds?: number;
   board: BoardInfo;
   health: HealthInfo;
-  /** Gated FC truth: `transport_open && mavlink_alive`. Older agents set this
-   * to "transport open" only, so the GCS prefers the explicit `mavlink_alive`
-   * + `heartbeat_age_s` fields below when present. */
+  /** Gated FC truth: `transport_open && mavlink_alive`. The surfaces derive
+   * their state from the explicit `transport_open` + `mavlink_alive` +
+   * `heartbeat_age_s` fields below, which tell a silent port from a live link. */
   fc_connected: boolean;
   fc_port: string;
   fc_baud: number;
   /** True when the MAVLink transport (serial / udp / tcp) is open, regardless
    * of whether a HEARTBEAT has been decoded. With this true but
    * `mavlink_alive` false the agent has a port open but no live link. Absent
-   * on agents that predate the gated truth surface. */
+   * when the agent read no FC state (the cloud heartbeat then omits it). */
   transport_open?: boolean;
   /** True when a HEARTBEAT was decoded within the agent's freshness window.
-   * This is the real "FC is talking to us" signal. Absent on older agents. */
+   * This is the real "FC is talking to us" signal. Absent with
+   * `transport_open`. */
   mavlink_alive?: boolean;
   /** Seconds since the last decoded HEARTBEAT, or null when none has been
-   * seen. Absent on older agents. */
+   * seen. Absent with `transport_open`. */
   heartbeat_age_s?: number | null;
-  /** Which FC source the router resolved the link from. Absent on older
-   * agents (no source picker). */
+  /** Which FC source the router resolved the link from. Absent with
+   * `transport_open`. */
   fc_source?: FcSource;
   /** Diagnostic hint for why the link is not alive, so the GCS can render an
    * actionable remediation message. One of `"none"` | `"msp_detected"`
    * (an FC is on the port but speaking MSP, not MAVLink) | `"no_heartbeat"`
-   * (a port is open but no HEARTBEAT decoded). Absent on older agents. */
+   * (a port is open but no HEARTBEAT decoded). Absent when not reported. */
   fc_link_hint?: string;
   /** Which protocol family the agent identified on the FC serial link:
    * `"betaflight"` | `"inav"` once an MSP FC is recognised. Drives the GCS's
    * choice of protocol adapter (MSP for these, MAVLink otherwise). Absent on
-   * ArduPilot / PX4 / an unidentified FC / older agents. */
+   * ArduPilot / PX4 / an unidentified FC. */
   fc_variant?: string;
   /** Canonical FC firmware family the agent identified: `"ardupilot"` |
    * `"px4"` | `"betaflight"` | `"inav"` | `"unknown"`. Unlike `fc_variant`
    * this distinguishes the two MAVLink stacks (ArduPilot vs PX4) so the fleet /
-   * node surfaces can name them. Absent on older agents. */
+   * node surfaces can name them. Absent when not reported. */
   fc_firmware?: string;
   /** True when the FC link reads connected but GCS commands to the FC are
    * dropped: a telemetry-only source such as MAVLink over ExpressLRS. Absent
-   * on older agents. */
+   * when not reported. */
   fc_command_down_gated?: boolean;
   /** A fleet slot delivered to the drone and the radio restart it is owed
    * (LAN `radioFleetApply`, cloud `radio.fleetApply`); null when none was
-   * written, absent on older agents. */
+   * written, absent when not reported. */
   radio_fleet_apply?: RadioFleetApply | null;
-  /** Running kernel release (uname -r). Absent on older agents. */
+  /** Running kernel release (uname -r). Absent when not reported. */
   kernel_release?: string;
   /** How the WFB radio kernel module was provided on this board. */
   wfb_module_source?: WfbModuleSource;

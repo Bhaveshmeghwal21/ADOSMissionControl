@@ -40,7 +40,7 @@ import { ExportKeyModal } from "@/components/fc/security/ExportKeyModal";
 import { getRecord, getSigner, importAndStore } from "@/lib/protocol/signing-keystore";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { enrollSigningKey } from "@/lib/agent/agent-client/extras";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useSigningStore } from "@/stores/signing-store";
 import type { AgentClient } from "@/lib/agent/client";
 

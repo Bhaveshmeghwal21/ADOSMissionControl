@@ -26,7 +26,7 @@ import { useEffect, useRef } from "react";
 
 import { useDemoMode } from "@/hooks/use-demo-mode";
 import { streamDescriptorsFor } from "@/hooks/use-video-streams";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useSettingsStore } from "@/stores/settings-store";
 import {
   useVideoStreamsStore,

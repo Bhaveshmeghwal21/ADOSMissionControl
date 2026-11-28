@@ -27,7 +27,7 @@ import {
   heartbeatAgeLabel,
   mspFcLabel,
 } from "@/lib/agent/mavlink-link";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import {
   useAgentPeripheralsStore,
   type PeripheralScanOutcome,
@@ -189,7 +189,7 @@ export function HardwareStatusPanel() {
   const fcSilent = link.state === "silent";
   // An identified MSP FC (Betaflight/iNav) reads as connected, labelled by
   // firmware — reachable + drivable over the MSP proxy, never amber "no MAVLink".
-  const fcMspLabel = mspFcLabel(link.state, status?.fc_firmware, status?.fc_variant);
+  const fcMspLabel = mspFcLabel(link.state, status?.fc_firmware);
   const remediation = fcSilent ? fcLinkRemediation(status) : null;
   // Board pinout + calibration need a real live link, not just an open port,
   // and not a frozen snapshot of one.

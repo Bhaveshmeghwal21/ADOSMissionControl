@@ -61,7 +61,7 @@ vi.mock("@/stores/radio-network-health-store", () => ({
 
 import { GroundStationLinkCard } from "@/components/command/shared/GroundStationLinkCard";
 import { RadioNetworkHealthPanel } from "@/components/command/system/RadioNetworkHealthPanel";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
 
 const initialState = useAgentCapabilitiesStore.getState();

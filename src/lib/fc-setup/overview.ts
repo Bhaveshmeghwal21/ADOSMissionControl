@@ -1,16 +1,10 @@
-/**
- * @module fc-setup/overview
- * @description The Aircraft setup overview: the wizard's steps grouped into
- * component cards (Frame, Sensors, Radio, ...), each card's state and
- * one-line summary, the flight controller's readiness flags on them, the
- * progress count, and which primary button the overview offers. Pure
- * functions over the wire types, the same model the agent's cockpit and
- * dashboard draw.
- * @license GPL-3.0-only
- */
+// The Aircraft setup overview: the wizard's steps grouped into component
+// cards (Frame, Sensors, Radio, ...), each card's state and one-line summary,
+// the flight controller's readiness flags on them, the progress count, and
+// which primary button the overview offers. Pure functions over the wire
+// types, so every surface derives the same thing.
 
-import type { ReadinessItem } from "@/lib/hud/cockpit-frames";
-
+import type { ReadinessItem } from "../hud/cockpit-frames";
 import { formatValue, hasSetupText, optionText, setupText } from "./strings";
 import type { SetupStatus, SetupStep, Wizard, WizardState } from "./types";
 
@@ -61,7 +55,7 @@ export interface SetupCard {
   steps: SetupStep[];
   state: CardState;
   /** Why the flight controller says this card needs attention now (a failing
-   *  readiness item's rows or message), or null. */
+   *  readiness item's message), or null. */
   flag: string | null;
 }
 
@@ -137,7 +131,7 @@ function makeCard(
 }
 
 /** The wizard's cards: the ground wizard by component, any other wizard one
- *  card per step. `flags` (from {@link readinessFlags}) marks the cards whose
+ *  card per step. `flags` (from `readinessFlags`) marks the cards whose
  *  steps the flight controller reports as needing a fix. */
 export function wizardCards(wizard: Wizard, flags: ReadonlyMap<string, string> = new Map()): SetupCard[] {
   const all = filedSteps(wizard);

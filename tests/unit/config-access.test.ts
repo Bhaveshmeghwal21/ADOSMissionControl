@@ -262,7 +262,7 @@ describe("configAccessFrom in demo", () => {
 
   it("serves a simulated node from the demo agent, never the server-side proxy", async () => {
     const { useSettingsStore } = await import("@/stores/settings-store");
-    const { useAgentConnectionStore } = await import("@/stores/agent-connection-store");
+    const { useAgentConnectionStore } = await import("@/stores/agent-connection");
     const { configAccessFrom } = await import("@/lib/agent/config-access");
     useSettingsStore.setState({ demoMode: true, _hasHydrated: true });
     const mock = { getConfig: vi.fn(), setConfigValue: vi.fn(), applySetup: vi.fn() };

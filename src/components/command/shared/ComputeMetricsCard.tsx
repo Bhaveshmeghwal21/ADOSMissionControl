@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Cpu, Eye, Camera, HardDrive, Activity, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { NO_DATA_GLYPH } from "@/lib/hud-draw";
 
 interface ComputeMetricsCardProps {

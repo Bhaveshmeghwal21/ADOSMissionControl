@@ -11,7 +11,7 @@
 
 import { Usb } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { ROCKCHIP_USB_VID } from "@/lib/protocol/firmware/rockchip-bootrom";
+import { ROCKCHIP_USB_VID } from "@/lib/firmware/rockchip-bootrom";
 import type { UsbDeviceInfo } from "@/lib/usb-device-manager";
 import { hex } from "./utils";
 

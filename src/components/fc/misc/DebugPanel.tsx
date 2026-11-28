@@ -5,6 +5,7 @@ import { useState, useEffect, useCallback, useMemo, useReducer } from "react";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useClockTick } from "@/lib/agent/freshness";
+import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
 import { isFresh } from "@/lib/telemetry/freshness";
 import { Bug, Download, Table2, BarChart3, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ export function DebugPanel() {
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   // Every telemetry push bumps the version, however full the rings are; the
   // 1 Hz tick keeps the "Last Update" ages counting when messages stop.
-  const telemetryVersion = useTelemetryStore((s) => s._version);
+  const telemetryVersion = useTelemetryVersion();
   useClockTick();
 
   const [view, setView] = useState<ViewMode>("table");

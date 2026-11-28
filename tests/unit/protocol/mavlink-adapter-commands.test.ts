@@ -7,8 +7,8 @@
  * @license GPL-3.0-only
  */
 import { describe, it, expect } from 'vitest'
-import { cmdSetFlightMode } from '../../../src/lib/protocol/mavlink-adapter-commands'
-import type { CommandContext } from '../../../src/lib/protocol/mavlink-adapter-commands'
+import { cmdSetFlightMode } from '../../../src/lib/protocol/mavlink-adapter/commands'
+import type { CommandContext } from '../../../src/lib/protocol/mavlink-adapter/commands'
 import { createFirmwareHandlerByType } from '../../../src/lib/protocol/firmware/ardupilot'
 import type { FirmwareType } from '../../../src/lib/protocol/types'
 

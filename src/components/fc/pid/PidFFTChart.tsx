@@ -14,7 +14,7 @@ import {
   ReferenceDot,
 } from "recharts";
 import type { FFTAxisResult } from "@/lib/analysis/types";
-import { AXIS_COLORS, CHART_ERROR, CHART_GRID, CHART_LABEL, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, CHART_WARNING } from "../chart-theme";
+import { AXIS_COLORS, CHART_ERROR, CHART_GRID, CHART_LABEL, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, CHART_WARNING } from "@/lib/theme/chart-palette";
 
 interface PidFFTChartProps {
   data: FFTAxisResult;

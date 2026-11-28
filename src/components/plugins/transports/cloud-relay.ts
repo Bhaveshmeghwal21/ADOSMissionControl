@@ -17,7 +17,7 @@
  * @license GPL-3.0-only
  */
 
-import { computeSha256 } from "./manifest-parse";
+import { computeSha256 } from "@/lib/plugins/manifest/manifest-parse";
 import type { InstallKickoffResult, TransportContext } from "./types";
 
 /** Convex action / mutation signatures used by the cloud-relay path.

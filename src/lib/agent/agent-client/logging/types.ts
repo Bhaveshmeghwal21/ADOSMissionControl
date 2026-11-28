@@ -182,8 +182,8 @@ export interface TailParams extends QueryParams {
 
 // ── Response shapes ───────────────────────────────────────────────────
 
-/** Which tier answered a request. */
-export type LoggingSource = "logd" | "proxy" | "legacy";
+/** Who answered a request: the store itself or the agent's proxy bridge. */
+export type LoggingSource = "logd" | "proxy";
 
 export interface LoggingEnvelope<T> {
   data: T[];
@@ -226,7 +226,7 @@ export interface StatsResponse {
   };
   oldest_ts_us: number | null;
   newest_ts_us: number | null;
-  /** Which tier answered the stats call (so the UI can show a degraded badge). */
+  /** Who answered the stats call. */
   source: LoggingSource;
 }
 

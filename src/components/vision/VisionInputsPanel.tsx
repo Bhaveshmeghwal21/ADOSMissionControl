@@ -17,7 +17,7 @@ import { Camera, Video } from "lucide-react";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useVisionPipelines } from "@/hooks/use-vision-pipelines";
 
 const NO_CAMERAS: never[] = [];

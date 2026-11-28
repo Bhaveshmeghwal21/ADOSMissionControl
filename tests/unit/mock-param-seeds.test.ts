@@ -30,11 +30,10 @@ describe("demo parameter seeds", () => {
   });
 
   it("answers the receiver config reads on the Betaflight demo vehicle", async () => {
-    const bf = new MockProtocol("betaflight") as MockProtocol & { getRxConfig?: () => Promise<{ serialrxProvider: number; midrc: number }>; getRxMap?: () => Promise<number[]> };
-    const cfg = await bf.getRxConfig!();
+    const bf = new MockProtocol("betaflight").facets.msp;
+    const cfg = await bf!.getRxConfig();
     expect(cfg.midrc).toBe(1500);
-    expect((await bf.getRxMap!()).length).toBe(8);
-    const ap = new MockProtocol("ardupilot-copter") as MockProtocol & { getRxConfig?: unknown };
-    expect(ap.getRxConfig).toBeUndefined();
+    expect((await bf!.getRxMap()).length).toBe(8);
+    expect(new MockProtocol("ardupilot-copter").facets.msp).toBeUndefined();
   });
 });

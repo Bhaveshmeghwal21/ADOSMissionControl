@@ -1,8 +1,7 @@
 /**
  * Unit tests for deriveMavlinkLink — the keystone helper that converts the
- * agent's (fc_connected, transport_open, mavlink_alive) into the alive / silent
- * / down state the FC-link surfaces render. It encodes the legacy fallback, the
- * transport_open-from-fc_connected inference, and the "alive only on an explicit
+ * agent's (transport_open, mavlink_alive) into the alive / msp / silent / down
+ * state the FC-link surfaces render. It encodes the "alive only on an explicit
  * fresh heartbeat" rule, so it carries the highest regression risk (it defines
  * what "FC Connected" means).
  *
@@ -13,18 +12,14 @@ import { describe, expect, it } from "vitest";
 import { deriveMavlinkLink } from "@/lib/agent/mavlink-link";
 
 describe("deriveMavlinkLink", () => {
-  it("legacy agent (only fc_connected): true → alive, false → down", () => {
-    const up = deriveMavlinkLink({ fc_connected: true });
-    expect(up.state).toBe("alive");
-    expect(up.hasGatedTruth).toBe(false);
-    const down = deriveMavlinkLink({ fc_connected: false });
-    expect(down.state).toBe("down");
-    expect(down.hasGatedTruth).toBe(false);
+  it("no FC link fields reported → down, without gated truth", () => {
+    const l = deriveMavlinkLink({});
+    expect(l.state).toBe("down");
+    expect(l.hasGatedTruth).toBe(false);
   });
 
   it("gated alive: transport_open + mavlink_alive → alive with age", () => {
     const l = deriveMavlinkLink({
-      fc_connected: true,
       transport_open: true,
       mavlink_alive: true,
       heartbeat_age_s: 0.5,
@@ -36,7 +31,6 @@ describe("deriveMavlinkLink", () => {
 
   it("gated silent: transport_open + !mavlink_alive → silent", () => {
     const l = deriveMavlinkLink({
-      fc_connected: false,
       transport_open: true,
       mavlink_alive: false,
     });
@@ -47,7 +41,6 @@ describe("deriveMavlinkLink", () => {
   it("gated msp: an identified MSP FC + transport_open + !mavlink_alive → msp (not silent)", () => {
     for (const variant of ["betaflight", "inav"]) {
       const l = deriveMavlinkLink({
-        fc_connected: false,
         transport_open: true,
         mavlink_alive: false,
         fc_variant: variant,
@@ -59,7 +52,6 @@ describe("deriveMavlinkLink", () => {
 
   it("mavlink_alive wins over the MSP variant (a live MAVLink link stays alive)", () => {
     const l = deriveMavlinkLink({
-      fc_connected: true,
       transport_open: true,
       mavlink_alive: true,
       fc_variant: "betaflight",
@@ -69,7 +61,6 @@ describe("deriveMavlinkLink", () => {
 
   it("a non-MSP variant + transport_open + !alive stays silent (no false msp)", () => {
     const l = deriveMavlinkLink({
-      fc_connected: false,
       transport_open: true,
       mavlink_alive: false,
       fc_variant: "ardupilot",
@@ -80,7 +71,6 @@ describe("deriveMavlinkLink", () => {
   it("gated down: transport closed → down", () => {
     expect(
       deriveMavlinkLink({
-        fc_connected: false,
         transport_open: false,
         mavlink_alive: false,
       }).state,
@@ -89,14 +79,8 @@ describe("deriveMavlinkLink", () => {
 
   it("never infers alive from a stale port-open (mavlink_alive must be explicit)", () => {
     // transport open, no mavlink_alive flag at all → silent, not alive.
-    const l = deriveMavlinkLink({ fc_connected: false, transport_open: true });
+    const l = deriveMavlinkLink({ transport_open: true });
     expect(l.mavlinkAlive).toBe(false);
-    expect(l.state).toBe("silent");
-  });
-
-  it("infers transport_open from a gated fc_connected", () => {
-    const l = deriveMavlinkLink({ mavlink_alive: false, fc_connected: true });
-    expect(l.transportOpen).toBe(true);
     expect(l.state).toBe("silent");
   });
 

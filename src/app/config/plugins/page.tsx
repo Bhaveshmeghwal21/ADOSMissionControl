@@ -11,9 +11,8 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
 import { useLanNodePluginLists } from "@/hooks/use-node-plugin-list";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
-import { isDemoMode } from "@/lib/utils";
-import { DEMO_DRONES } from "@/mock/drones";
-import { getDemoDronePluginInstalls } from "@/mock/mock-plugins";
+import { useDemoModule } from "@/lib/demo/load";
+import { useDemoMode } from "@/hooks/use-demo-mode";
 import { InstalledItem, type InstalledRow } from "./installed-item";
 
 /** All installs on one node (or the GCS-only bucket), for the fleet-wide
@@ -43,15 +42,19 @@ export default function PluginsIndexPage() {
   const localInstalls = useLocalPluginInstallsStore((s) => s.installs);
   const nodeLists = useLanNodePluginLists();
   const fleetNodes = useFleetNodes();
+  // Demo fixtures: null outside demo mode and until they have loaded.
+  const demo = useDemoMode();
+  const demoDrones = useDemoModule("drones", demo)?.DEMO_DRONES;
+  const demoPlugins = useDemoModule("plugins", demo);
 
   // Node display name for a device id, so the table reads "Hangar Quad A7S",
   // not a bare wire id.
   const nodeNameByDeviceId = useMemo(() => {
     const m = new Map<string, string>();
-    if (isDemoMode()) for (const d of DEMO_DRONES) m.set(d.id, d.name);
+    for (const d of demoDrones ?? []) m.set(d.id, d.name);
     for (const n of fleetNodes) m.set(n.deviceId, n.name ?? n.deviceId);
     return m;
-  }, [fleetNodes]);
+  }, [demoDrones, fleetNodes]);
 
   // Merge cloud, node-reported and local-first installs into one list.
   // Cloud rows win on a collision (they carry the detail link). A LAN-paired
@@ -90,9 +93,9 @@ export default function PluginsIndexPage() {
     }
     // Demo nodes are not LAN-paired, so their install lists come from the
     // same fixtures the per-node Extensions tab shows.
-    if (isDemoMode()) {
-      for (const d of DEMO_DRONES) {
-        for (const p of getDemoDronePluginInstalls(d.id)) {
+    if (demoDrones && demoPlugins) {
+      for (const d of demoDrones) {
+        for (const p of demoPlugins.getDemoDronePluginInstalls(d.id)) {
           const key = keyOf(d.id, p.pluginId);
           byKey.set(key, {
             key,
@@ -119,7 +122,7 @@ export default function PluginsIndexPage() {
       });
     }
     return Array.from(byKey.values());
-  }, [isAuthenticated, cloudInstalls, localInstalls, nodeLists]);
+  }, [isAuthenticated, cloudInstalls, localInstalls, nodeLists, demoDrones, demoPlugins]);
 
   // Group by node so the fleet-wide table answers "what is installed
   // where" rather than a flat, node-agnostic list.

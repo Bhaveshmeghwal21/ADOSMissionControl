@@ -17,7 +17,7 @@
 
 import { v } from "convex/values";
 import { action, internalMutation, mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import { internal } from "./_generated/api";
 
 /** URL-safe base64 with no padding. */
@@ -69,8 +69,7 @@ export const mint = action({
     ttlMs: v.optional(v.number()),
   },
   handler: async (ctx, args): Promise<MintResult> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const unknown = args.scopes.filter((s) => !(SCOPE_VOCABULARY as readonly string[]).includes(s));
     if (unknown.length > 0) throw new Error(`unknown scope(s): ${unknown.join(", ")}`);
@@ -114,7 +113,7 @@ export const insert = internalMutation({
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const rows = await ctx.db
       .query("cmd_mcpTokens")
@@ -142,7 +141,7 @@ export const listMine = query({
 export const recentAuditEvents = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const cap = Math.min(Math.max(limit ?? 200, 1), 500);
     const rows = await ctx.db
@@ -171,8 +170,7 @@ export const recentAuditEvents = query({
 export const revoke = mutation({
   args: { tokenId: v.string() },
   handler: async (ctx, { tokenId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
     const row = await ctx.db
       .query("cmd_mcpTokens")
       .withIndex("by_user", (q) => q.eq("userId", userId))

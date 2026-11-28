@@ -6,7 +6,7 @@ import type { Waypoint } from '@/lib/types';
 import type { MissionItem } from '@/lib/protocol/types';
 import { useUploadReceiptsStore, receiptFor, receiptStatus } from '@/stores/upload-receipts-store';
 import { missionContentHash } from '@/lib/mission-upload';
-import { mspDownloadMission } from '@/lib/protocol/msp-adapter-commands';
+import { mspDownloadMission } from '@/lib/protocol/msp-adapter/commands';
 import { inavDownloadMission } from '@/lib/protocol/msp-adapter/inav/mission';
 import { INAV_MSP } from '@/lib/protocol/msp/msp-decoders-inav';
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue';

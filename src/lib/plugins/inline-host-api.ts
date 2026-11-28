@@ -19,7 +19,7 @@ import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useUiStore } from "@/stores/ui-store";
 import { usePluginConfigCache } from "./config-cache";
 import { resolveFleetRowId } from "@/lib/nodes/fleet-row";
-import { pluginPageId } from "@/components/dashboard/node-detail/surface-types";
+import { pluginPageId } from "@/lib/plugins/contributions/node-pages";
 import {
   InlineHostError,
   type InlineAgentApi,

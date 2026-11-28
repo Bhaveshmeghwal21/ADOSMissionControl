@@ -12,6 +12,8 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { demoInlineContributions } from "@/hooks/plugin-contribution-mounts";
+import * as followMeModule from "@/mock/mock-follow-me";
+import * as extensionPagesModule from "@/mock/mock-extension-pages";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { parsePilotState, type PilotState } from "@/lib/hud/cockpit-frames";
 import type { InlineHostApi } from "@/lib/plugins/inline-host-types";
@@ -177,7 +179,8 @@ describe("getDemoFollowMeContribution", () => {
     expect(demo.contribution.isolation).toBe("inline");
     expect(demo.contribution.title).toBe(header.title);
     expect(getDemoFollowMeContribution("alpha-1")).toBe(demo);
-    expect(demoInlineContributions("alpha-1", "node.detail.tab", "drone")).toContain(demo.contribution);
+    const sources = { followMe: followMeModule, extensionPages: extensionPagesModule };
+    expect(demoInlineContributions(sources, "alpha-1", "node.detail.tab", "drone")).toContain(demo.contribution);
   });
 
   it("is absent on a demo drone without the extension running", () => {

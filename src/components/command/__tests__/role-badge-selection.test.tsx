@@ -16,7 +16,7 @@ import { RoleBadge } from "../RoleBadge";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useNodeRegistryStore } from "@/stores/node-registry";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 function selectProfile(profile: string, nodeId = "node:n1") {
   useDroneManager.setState({ selectedDroneId: nodeId });

@@ -37,9 +37,9 @@ vi.mock("@/components/ui/toast", async (importOriginal) => ({
 
 import messages from "../../locales/en.json";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { normalizeRadio } from "@/stores/agent-capabilities/normalizer";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useSettingsStore } from "@/stores/settings-store";
 
 const initialState = useAgentCapabilitiesStore.getState();

@@ -12,7 +12,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
 import { DiscoverySection } from "@/components/command/settings/DiscoverySection";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnection = useAgentConnectionStore.getState();
 

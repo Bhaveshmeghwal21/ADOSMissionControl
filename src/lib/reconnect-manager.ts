@@ -18,6 +18,7 @@ import { NetMavlinkTransport } from "@/lib/protocol/transport/net-mavlink";
 import { createFcAdapter } from "@/lib/protocol/select-fc-adapter";
 import type { DroneProtocol, VehicleInfo } from "@/lib/protocol/types";
 import { matchKnownPort, serialPortManager } from "@/lib/serial-port-manager";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
 
 export type ReconnectState = "waiting" | "attempting" | "connected";
@@ -223,7 +224,7 @@ export class ReconnectManager {
     if (!proto || !host || port === undefined) {
       throw new Error("Incomplete endpoint for UDP/TCP reconnect");
     }
-    const transport = new NetMavlinkTransport(proto);
+    const transport = new NetMavlinkTransport(proto, protocolEnv.diagnostics);
     await transport.connect({
       proto,
       host,
@@ -246,7 +247,7 @@ async function handshake(
   transport: ReconnectTransport,
   meta: ConnectionMeta,
 ): Promise<ReconnectedLink> {
-  const adapter = await createFcAdapter(meta.firmwareType);
+  const adapter = await createFcAdapter(meta.firmwareType, protocolEnv);
   let vehicleInfo: VehicleInfo;
   try {
     vehicleInfo = await adapter.connect(transport);

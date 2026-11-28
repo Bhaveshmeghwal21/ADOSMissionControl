@@ -7,7 +7,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
-import { mspGetAllParameters, type MspParamContext } from '@/lib/protocol/msp-adapter-params'
+import { mspGetAllParameters, type MspParamContext } from '@/lib/protocol/msp-adapter/params'
 import type { SettingsClient } from '@/lib/protocol/msp/settings'
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
 

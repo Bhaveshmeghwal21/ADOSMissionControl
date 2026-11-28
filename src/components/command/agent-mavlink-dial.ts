@@ -17,16 +17,14 @@
  * @license GPL-3.0-only
  */
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { isLoopbackHost } from "@/lib/nodes/loopback";
 import type { Transport } from "@/lib/protocol/types/transport";
 // Static: the shell already bundles this transport (auto-reconnect imports
 // it), so loading it lazily here saved nothing.
 import { WebSocketTransport } from "@/lib/protocol/transport/websocket";
-import {
-  mintWsTicket,
-  WS_TICKET_PROTOCOL,
-} from "@/lib/api/ground-station/ws-ticket";
+import { WS_TICKET_PROTOCOL } from "@/lib/api/ground-station/ws-ticket";
+import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
 import {
   agentReportsUnpaired,
   isAgentLifelineHost,

@@ -21,7 +21,7 @@ import {
   moveEntry,
   uplinkLegLabelKey,
 } from "@/components/command/settings/UplinkMatrix";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnectionState = useAgentConnectionStore.getState();
 

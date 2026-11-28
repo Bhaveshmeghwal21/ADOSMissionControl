@@ -32,7 +32,7 @@ vi.mock("@/hooks/use-auto-reconnect", () => ({
 vi.mock("@/components/layout/DemoResidueSweep", () => ({
   DemoResidueSweep: () => null,
 }));
-vi.mock("@/components/layout/DemoProvider", () => ({
+vi.mock("@/mock/demo-provider", () => ({
   DemoProvider: () => <i data-testid="bridge-demo" />,
 }));
 vi.mock("@/components/command/AgentMavlinkBridge", () => ({

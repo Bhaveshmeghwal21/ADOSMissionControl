@@ -24,7 +24,7 @@ describe("mapCloudStatus — fcVariant", () => {
     expect(status.fc_variant).toBe("inav");
   });
 
-  it("leaves fc_variant undefined when the heartbeat omits fcVariant (older agent)", () => {
+  it("leaves fc_variant undefined when the heartbeat omits fcVariant (no FC state read)", () => {
     const status = mapCloudStatus({ ...base });
     expect(status.fc_variant).toBeUndefined();
   });
@@ -46,7 +46,7 @@ describe("mapCloudStatus — fcFirmware", () => {
     expect(status.fc_firmware).toBe("px4");
   });
 
-  it("leaves fc_firmware undefined when the heartbeat omits it (older agent)", () => {
+  it("leaves fc_firmware undefined when the heartbeat omits it (no FC state read)", () => {
     const status = mapCloudStatus({ ...base });
     expect(status.fc_firmware).toBeUndefined();
   });

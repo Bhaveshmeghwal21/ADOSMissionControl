@@ -13,7 +13,7 @@
 import { useEffect, useRef } from "react";
 import { unstable_batchedUpdates } from "react-dom";
 import { useMutation, useConvexAuth } from "convex/react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";

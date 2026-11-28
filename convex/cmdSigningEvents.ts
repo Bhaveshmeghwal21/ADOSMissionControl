@@ -21,7 +21,7 @@
 
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 
 const EVENT_TYPES = [
   "enrollment",
@@ -53,7 +53,7 @@ type EventType = (typeof EVENT_TYPES)[number];
 export const listForDrone = query({
   args: { droneId: v.string(), limit: v.optional(v.number()) },
   handler: async (ctx, { droneId, limit }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const cap = Math.min(limit ?? 50, 200);
     const rows = await ctx.db
@@ -75,7 +75,7 @@ export const listForDrone = query({
 export const listMine = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const cap = Math.min(limit ?? 200, 500);
     return await ctx.db
@@ -107,8 +107,7 @@ export const append = mutation({
     deviceFingerprint: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
 
     if (!EVENT_TYPES.includes(args.eventType as EventType)) {
       throw new Error(`unknown eventType: ${args.eventType}`);

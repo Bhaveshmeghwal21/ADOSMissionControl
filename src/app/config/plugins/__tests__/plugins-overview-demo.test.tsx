@@ -5,7 +5,7 @@
  * fixtures their Agent › Extensions tab shows) instead of "Nothing installed".
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { beforeAll, describe, it, expect, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import { render, screen } from "@testing-library/react";
 
@@ -30,8 +30,13 @@ vi.mock("../installed-item", () => ({
 }));
 
 import PluginsIndexPage from "../page";
+import { loadDemo } from "@/lib/demo/load";
 
 describe("Settings › Extensions · demo", () => {
+  beforeAll(async () => {
+    await Promise.all([loadDemo("drones"), loadDemo("plugins")]);
+  });
+
   it("lists the demo nodes' installs grouped by node", () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>

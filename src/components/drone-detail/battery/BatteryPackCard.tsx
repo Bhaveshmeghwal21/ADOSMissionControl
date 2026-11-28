@@ -12,7 +12,7 @@
 import { useTranslations } from "next-intl";
 import { AlertOctagon, AlertTriangle } from "lucide-react";
 
-import type { BatteryPack, BatteryPrediction } from "@/lib/agent/schemas/battery";
+import type { PackHealth, Prediction } from "@/lib/agent/agent-api.generated";
 import { cn, formatDuration } from "@/lib/utils";
 import {
   NOT_REPORTED,
@@ -29,7 +29,7 @@ const CELL_FULL_V = 4.2;
 const fixed = (value: number | null, digits: number, unit: string) =>
   value === null ? NOT_REPORTED : `${value.toFixed(digits)} ${unit}`;
 
-function CellBar({ pack, t }: { pack: BatteryPack; t: BatteryTranslator }) {
+function CellBar({ pack, t }: { pack: PackHealth; t: BatteryTranslator }) {
   if (!pack.cells_plausible || pack.cell_voltages_v.length === 0) {
     return (
       <p className="rounded border border-border-default/60 bg-bg-tertiary/40 px-3 py-2 text-[11px] text-text-tertiary">
@@ -100,7 +100,7 @@ function PredictionStrip({
   reservePercent,
   t,
 }: {
-  prediction: BatteryPrediction;
+  prediction: Prediction;
   reservePercent: number;
   t: BatteryTranslator;
 }) {
@@ -154,7 +154,7 @@ export function BatteryPackCard({
   pack,
   reservePercent,
 }: {
-  pack: BatteryPack;
+  pack: PackHealth;
   reservePercent: number;
 }) {
   const t = useTranslations("batteryHealth");

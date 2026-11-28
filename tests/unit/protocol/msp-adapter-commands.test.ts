@@ -26,7 +26,7 @@ import {
   mspSendManualControl,
   mspDoPreArmCheck,
   type MspCommandContext,
-} from '@/lib/protocol/msp-adapter-commands';
+} from '@/lib/protocol/msp-adapter/commands';
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue';
 import { MSP } from '@/lib/protocol/msp/msp-constants';
 import type { ModeRange } from '@/lib/protocol/msp/msp-mode-map';

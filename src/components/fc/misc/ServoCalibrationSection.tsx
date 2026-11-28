@@ -7,6 +7,7 @@ import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
 import { useToast } from "@/components/ui/toast";
 import { usePanelCommit } from "@/hooks/use-panel-commit";
 import { Button } from "@/components/ui/button";
@@ -217,7 +218,7 @@ export function ServoCalibrationSection() {
   const { toast } = useToast();
   const t = useTranslations("fcToasts.misc");
   const servoBuffer = useTelemetryStore((s) => s.servoOutput);
-  const telVersion = useTelemetryStore((s) => s._version);
+  const telVersion = useTelemetryVersion();
 
   const {
     params, loading, dirtyParams, hasRamWrites,

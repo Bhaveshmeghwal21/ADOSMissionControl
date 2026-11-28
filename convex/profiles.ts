@@ -1,8 +1,15 @@
 import { query, mutation, internalMutation } from "./_generated/server";
-import { v } from "convex/values";
-import { QueryCtx, MutationCtx } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
+import { paginationOptsValidator } from "convex/server";
+import { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import {
+  UNAUTHENTICATED,
+  getProfileByUserId,
+  optionalUser,
+  requireAdmin,
+  requireUser,
+} from "./lib/callerAuth";
 
 /**
  * Bootstrap-admin policy for the first profile created on an empty table.
@@ -54,39 +61,6 @@ function firstProfileMintsAdmin(email: string | undefined | null): boolean {
 }
 
 /**
- * Fetch profile by userId using .first() instead of .unique().
- * Resilient to duplicate profiles — always returns the oldest (first-created) one.
- * Includes fallback for legacy compound userId format (userId|sessionId).
- */
-export async function getProfileByUserId(
-  ctx: QueryCtx | MutationCtx,
-  userId: string
-) {
-  // Direct lookup with stable userId
-  const profile = await ctx.db
-    .query("profiles")
-    .withIndex("by_userId", (q) => q.eq("userId", userId))
-    .first();
-  if (profile) return profile;
-
-  // Fallback: find a legacy profile with the compound format (userId|sessionId).
-  // An INDEXED PREFIX RANGE, not a full-table `.collect()` + `.find()`: this
-  // path runs on `getMyProfile`, which is called on every page load and returns
-  // null for an anonymous caller, so an unbounded scan of the whole profiles
-  // table was reachable without a session. "|" is 0x7C, so the exclusive upper
-  // bound is the same prefix with "}" (0x7D) — every compound id for this user
-  // and nothing else.
-  const prefix = `${userId}|`;
-  const legacy = await ctx.db
-    .query("profiles")
-    .withIndex("by_userId", (q) =>
-      q.gte("userId", prefix).lt("userId", `${userId}}`)
-    )
-    .first();
-  return legacy ?? null;
-}
-
-/**
  * The caller's own auth user id, or null when the request carries no valid
  * session. Resolves for every signed-in caller whether or not a profile row
  * exists, so the client can settle its identity without waiting on one.
@@ -94,14 +68,14 @@ export async function getProfileByUserId(
 export const getMyUserId = query({
   args: {},
   handler: async (ctx) => {
-    return await getAuthUserId(ctx);
+    return await optionalUser(ctx);
   },
 });
 
 export const getMyProfile = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const profile = await getProfileByUserId(ctx, userId);
     if (!profile) return null;
@@ -137,9 +111,7 @@ export async function updateMyProfileWith(
   ctx: MutationCtx,
   args: Record<string, string | boolean | undefined>,
 ) {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
-
+  const userId = await requireUser(ctx);
   const profile = await getProfileByUserId(ctx, userId);
   if (!profile) throw new Error("Profile not found");
 
@@ -155,18 +127,12 @@ export const updateMyProfile = mutation({
   handler: async (ctx, args) => updateMyProfileWith(ctx, args),
 });
 
+/** Admin read of every profile, newest first, one page at a time. */
 export const listAll = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await getProfileByUserId(ctx, userId);
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
-
-    return await ctx.db.query("profiles").collect();
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireAdmin(ctx);
+    return await ctx.db.query("profiles").order("desc").paginate(paginationOpts);
   },
 });
 
@@ -176,14 +142,11 @@ export async function setProfileRole(
   profileId: Id<"profiles">,
   role: Doc<"profiles">["role"],
 ) {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
-  const admin = await getProfileByUserId(ctx, userId);
-  if (!admin || admin.role !== "admin") throw new Error("Admin access required");
+  const admin = await requireAdmin(ctx);
 
-  // Prevent self-demotion
+  // Prevent self-demotion, including through a legacy compound-id duplicate.
   const target = await ctx.db.get(profileId);
-  if (target && target.userId === userId) {
+  if (target && target.userId.split("|")[0] === admin.userId.split("|")[0]) {
     throw new Error("Cannot change your own role");
   }
 
@@ -214,10 +177,9 @@ export async function ensureProfileWith(
   ctx: MutationCtx,
   args: Record<string, string | undefined>,
 ) {
+  const userId = await requireUser(ctx);
   const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw new Error("Not authenticated");
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
+  if (!identity) throw new ConvexError(UNAUTHENTICATED);
 
   // Check if profile already exists (uses .first() — safe with duplicates)
   const existing = await getProfileByUserId(ctx, userId);
@@ -353,19 +315,10 @@ export async function deduplicateProfilesImpl(ctx: MutationCtx, policy: ProfileM
     return { mergedCount, deletedCount };
 }
 
-/** Admin gate for the dedupe mutation, shared with deployment overlays. */
-export async function requireAdminProfile(ctx: QueryCtx | MutationCtx) {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
-  const admin = await getProfileByUserId(ctx, userId);
-  if (!admin || admin.role !== "admin") throw new Error("Admin access required");
-  return admin;
-}
-
 export const deduplicateProfiles = mutation({
   args: {},
   handler: async (ctx) => {
-    await requireAdminProfile(ctx);
+    await requireAdmin(ctx);
     return await deduplicateProfilesImpl(ctx, SHARED_PROFILE_MERGE);
   },
 });

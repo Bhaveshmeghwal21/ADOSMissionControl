@@ -33,7 +33,7 @@ import { buildHeartbeatExtras } from "@/components/command/bridges/status-mapper
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 
 const DEVICE = "gs-cloud-1";
 
@@ -76,7 +76,7 @@ describe("cloud heartbeat node flags", () => {
     expect(second?.sim).toBe(true);
   });
 
-  it("keeps the prior flag when an older agent omits it", () => {
+  it("keeps the prior flag through a sparse tick that omits it", () => {
     tick({ gnss: true, lora: true });
     const sparse = tick({});
     expect(sparse?.gnss).toBe(true);

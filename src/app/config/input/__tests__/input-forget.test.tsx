@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import InputDevicesPage from "../page";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 
 const toast = vi.fn();

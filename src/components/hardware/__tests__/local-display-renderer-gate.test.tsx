@@ -35,8 +35,8 @@ vi.mock("@/lib/agent/config-write", () => ({
 const toast = vi.fn();
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
 
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { LocalDisplayCard } from "../LocalDisplayCard";
 
 /** Seed the capability store with a ground station whose bound display and

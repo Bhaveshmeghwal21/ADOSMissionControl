@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
   freshness: { state: "live", elapsedMs: 0, label: "0s ago" } as Freshness,
 }));
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) => sel({ connected: h.connected }),
 }));
 

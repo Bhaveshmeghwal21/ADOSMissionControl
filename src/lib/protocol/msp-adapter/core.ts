@@ -13,16 +13,16 @@ import { MspRcOverride } from '../msp/msp-rc-override'
 import type { ModeRange } from '../msp/msp-mode-map'
 import { betaflightHandler } from '../firmware/betaflight'
 import { inavHandler } from '../firmware/inav'
-import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from '../mavlink-adapter-callbacks'
-import { createMspTelemetryState, dispatchMspTelemetry } from '../msp-adapter-telemetry'
-import * as cmds from '../msp-adapter-commands'
-import * as prm from '../msp-adapter-params'
-import * as inav from '../msp-adapter-inav'
+import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from '../mavlink-adapter/callbacks'
+import { createMspTelemetryState, dispatchMspTelemetry } from './telemetry'
+import * as cmds from './commands'
+import * as prm from './params'
+import * as inav from './inav'
 import { SettingsClient } from '../msp/settings'
 import { MspCliSession, BETAFLIGHT_CLI, INAV_CLI } from '../msp/cli-session'
 import { makeCliSettingsCapability } from '../msp/bf-cli-settings'
 import { mspIdentify } from './handshake'
-import { emptyCapabilities } from './capabilities'
+import { NO_CAPABILITIES } from '../no-capabilities'
 import { makeSettingsCapability } from './settings-capability'
 
 /**
@@ -326,7 +326,7 @@ export class MspAdapterCore {
   }
 
   getCapabilities(): ProtocolCapabilities {
-    const base = this.firmwareHandler?.getCapabilities() ?? emptyCapabilities()
+    const base = this.firmwareHandler?.getCapabilities() ?? NO_CAPABILITIES
     // The firmware handler declares the rate its flight controller expects; it
     // cannot know whether this particular flight controller is configured to
     // read the frames at all. When the override is blocked or absent nothing
@@ -347,11 +347,9 @@ export class MspAdapterCore {
   async startGnssMagCal(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
   async enableFence(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
   async doLandStart(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
-  async controlVideo(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
   async setRelay(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
   async startRxPair(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
   async requestMessage(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
   async setMessageInterval(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
-  async setGimbalMode(): Promise<CommandResult> { return { success: false, resultCode: -1, message: 'Not supported by MSP firmware' } }
   getCommandQueueSnapshot() { return { pendingCount: 0, entries: [] } }
 }

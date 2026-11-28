@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { AgentClient, agentSupports } from "@/lib/agent/client";
-import type { AgentVersionInfo } from "@/lib/agent/types";
+import type { AgentVersion } from "@/lib/agent/agent-api.generated";
 
 /**
  * Cross-repo contract test for /api/version capability negotiation.
@@ -39,7 +39,7 @@ const AGENT_CAPABILITIES_FROZEN: readonly string[] = [
 
 describe("agent /api/version contract", () => {
   it("AgentClient parses the canonical response shape", async () => {
-    const fixture: AgentVersionInfo = {
+    const fixture: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.10",
       capabilities: [...AGENT_CAPABILITIES_FROZEN],
@@ -53,7 +53,7 @@ describe("agent /api/version contract", () => {
   });
 
   it("agentSupports recognizes every frozen capability", () => {
-    const info: AgentVersionInfo = {
+    const info: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.10",
       capabilities: [...AGENT_CAPABILITIES_FROZEN],
@@ -77,22 +77,5 @@ describe("agent /api/version contract", () => {
     for (const cap of AGENT_CAPABILITIES_FROZEN) {
       expect(cap).toMatch(/^[a-z][a-z_]*\.[a-z_.]+$/);
     }
-  });
-
-  it("getFullStatus skips when status.full is absent (older agent)", async () => {
-    const fixture: AgentVersionInfo = {
-      api_version: "1",
-      agent_version: "0.7.0",
-      capabilities: AGENT_CAPABILITIES_FROZEN.filter((c) => c !== "status.full"),
-    };
-    globalThis.fetch = vi.fn().mockImplementation(async (url: string) => {
-      if (url.includes("/api/version")) {
-        return new Response(JSON.stringify(fixture), { status: 200 });
-      }
-      throw new Error(`Unexpected fetch: ${url}`);
-    });
-    const client = new AgentClient(`http://contract-skip-${Date.now()}.local`);
-    const result = await client.getFullStatus();
-    expect(result).toBeNull();
   });
 });

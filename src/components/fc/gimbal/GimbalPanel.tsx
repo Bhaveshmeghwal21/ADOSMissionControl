@@ -105,22 +105,22 @@ export function GimbalPanel() {
   }, [sendAngle]);
 
   async function handleSetMountMode() {
-    if (!protocol?.setGimbalMode) return;
+    if (!protocol?.facets.camera) return;
     setModeSending(true);
-    const result = await protocol.setGimbalMode(Number(liveMode));
+    const result = await protocol.facets.camera.setGimbalMode(Number(liveMode));
     setModeSending(false);
     if (result.success) toast(t("mountModeSet"), "success");
     else toast(result.message || t("mountModeFailed"), "error");
   }
 
   async function handleSetROI() {
-    if (!protocol?.setGimbalROI) return;
+    if (!protocol?.facets.camera) return;
     const lat = parseFloat(roiLat);
     const lon = parseFloat(roiLon);
     const alt = parseFloat(roiAlt) || 0;
     if (isNaN(lat) || isNaN(lon)) { toast(t("invalidLatLon"), "warning"); return; }
     setRoiSending(true);
-    const result = await protocol.setGimbalROI(lat, lon, alt);
+    const result = await protocol.facets.camera.setGimbalROI(lat, lon, alt);
     setRoiSending(false);
     if (result.success) toast(t("roiSet"), "success");
     else toast(result.message || t("roiFailed"), "error");

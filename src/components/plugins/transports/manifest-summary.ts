@@ -11,7 +11,7 @@ import { getMergedCapabilityMeta } from "@/lib/plugins/capabilities";
 import { displayTrustSignals } from "@/lib/plugins/trust-signals";
 import type { PluginSignatureState } from "@/lib/plugins/archive-signature";
 
-import type { ParsedManifest } from "./manifest-types";
+import type { ParsedManifest } from "@/lib/plugins/manifest/manifest-types";
 
 /** Side inputs the caller supplies that the manifest YAML text itself cannot
  * carry: the verification outcome, and the registry-row facts the Convex

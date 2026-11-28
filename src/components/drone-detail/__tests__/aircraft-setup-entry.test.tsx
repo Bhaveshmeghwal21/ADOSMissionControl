@@ -63,17 +63,19 @@ describe("Aircraft setup names its drone", () => {
     nav.drone = null;
     dm.selectDrone.mockReset();
     renderPage();
-    fireEvent.change(screen.getAllByRole("combobox")[1], { target: { value: "d-agent" } });
+    fireEvent.click(screen.getAllByRole("combobox")[1]);
+    fireEvent.click(screen.getByRole("option", { name: "Hangar Quad" }));
     expect(nav.replace).toHaveBeenCalledWith("/config/aircraft-setup?drone=d-agent");
   });
 
   it("offers only fleet drones with an agent and selects the one picked", () => {
     renderPage();
     const picker = screen.getByRole("combobox", { name: messages.aircraftSetup.pickDrone });
-    const names = Array.from((picker as HTMLSelectElement).options).map((o) => o.textContent);
+    fireEvent.click(picker);
+    const names = screen.getAllByRole("option").map((o) => o.textContent);
     expect(names).toContain("Hangar Quad");
     expect(names).not.toContain("Bare FC");
-    fireEvent.change(picker, { target: { value: "d-agent" } });
+    fireEvent.click(screen.getByRole("option", { name: "Hangar Quad" }));
     expect(dm.selectDrone).toHaveBeenCalledWith("d-agent");
   });
 

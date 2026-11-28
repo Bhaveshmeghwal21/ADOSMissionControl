@@ -42,7 +42,7 @@ const fleet = { armState: "disarmed" };
 // Whether the session is a cloud session (which builds no agent client).
 const session = { cloudMode: false };
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({
       client: session.cloudMode ? null : client,
@@ -52,7 +52,7 @@ vi.mock("@/stores/agent-connection-store", () => ({
       nodeDeviceId: attached.nodeDeviceId,
     }),
 }));
-vi.mock("@/stores/agent-capabilities-store", () => ({
+vi.mock("@/stores/agent-capabilities", () => ({
   useAgentCapabilitiesStore: (sel: (s: unknown) => unknown) =>
     sel({ byDevice: { "dev-1": { videoStreams: [] } } }),
   selectDeviceCapabilities: (

@@ -14,7 +14,7 @@ import {
   applyVoxelDelta,
   emptySweepCloud,
   type SweepCloud,
-} from "@/components/drone-detail/map/sweep-cloud";
+} from "@/lib/reconstruct/sweep-cloud";
 import type { LiveCloudFrame, WorldStreamState } from "@/lib/api/reconstruct/world-stream";
 
 export interface ReconstructStreamEntry {

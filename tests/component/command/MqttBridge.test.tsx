@@ -94,7 +94,7 @@ vi.mock("mqtt", () => ({
 const setMqttConnected = vi.fn();
 const setCloudStatus = vi.fn();
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({
       cloudDeviceId: "ados-x-0001",

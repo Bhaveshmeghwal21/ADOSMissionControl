@@ -1,24 +1,23 @@
 /**
  * @module CapabilityChips
  * @description Derives human-readable hardware-capability chips
- *   (Camera / NPU / IMU / Thermal / LIDAR) from what a plugin manifest
- *   explicitly declares: hardware-binding permissions, sensor
- *   registrations, inference permissions, the `hardware_requirements`
- *   block and the declared telemetry fields. Used by the plugin install
- *   dialog so operators can see at a glance what hardware a plugin needs.
- *   A chip is shown only on an explicit declaration, never inferred from a
- *   generic permission such as raw USB access or telemetry reads.
+ *   (Camera / NPU / Thermal) from what a plugin manifest explicitly
+ *   declares: hardware-binding permissions, inference permissions, the
+ *   `hardware_requirements` block and the declared telemetry fields. Used
+ *   by the plugin install dialog so operators can see at a glance what
+ *   hardware a plugin needs. A chip is shown only on an explicit
+ *   declaration, never inferred from a generic permission such as raw USB
+ *   access or telemetry reads.
  *
  * @license GPL-3.0-only
  */
 
 /**
  * Stable chip identifiers. Render order in the UI follows array order:
- * Camera, NPU, IMU, Thermal, LIDAR. Extending this list is a
- * cross-stack change: the agent-side capability catalog must declare
- * the matching permission first.
+ * Camera, NPU, Thermal. Extending this list is a cross-stack change: the
+ * agent-side capability catalog must declare the matching permission first.
  */
-export type CapabilityChipId = "camera" | "npu" | "imu" | "thermal" | "lidar";
+export type CapabilityChipId = "camera" | "npu" | "thermal";
 
 export interface CapabilityChip {
   id: CapabilityChipId;
@@ -28,20 +27,12 @@ export interface CapabilityChip {
 const ALL_CHIPS: Readonly<Record<CapabilityChipId, CapabilityChip>> = {
   camera: { id: "camera", label: "Camera" },
   npu: { id: "npu", label: "NPU" },
-  imu: { id: "imu", label: "IMU" },
   thermal: { id: "thermal", label: "Thermal" },
-  lidar: { id: "lidar", label: "LIDAR" },
 };
 
 // Render order. Independent of the input permission list so a plugin
 // declaring permissions in any order still gets a consistent UI.
-const RENDER_ORDER: readonly CapabilityChipId[] = [
-  "camera",
-  "npu",
-  "imu",
-  "thermal",
-  "lidar",
-];
+const RENDER_ORDER: readonly CapabilityChipId[] = ["camera", "npu", "thermal"];
 
 /** Manifest declarations beyond the permission list that name hardware. */
 export interface ChipDerivationContext {
@@ -57,11 +48,10 @@ export interface ChipDerivationContext {
   telemetryFields?: ReadonlyArray<string>;
 }
 
-/** Permissions that bind or register a camera. */
+/** Permissions that bind a camera. */
 const CAMERA_PERMISSIONS: readonly string[] = [
   "hardware.camera.csi",
   "hardware.usb.uvc",
-  "sensor.camera.register",
   "mavlink.component.camera",
   "vision.frame.read",
 ];
@@ -120,16 +110,8 @@ export function permissionsToChips(
     found.add("npu");
   }
 
-  if (declared.has("sensor.imu.register")) {
-    found.add("imu");
-  }
-
   if (context.telemetryFields?.includes("thermal")) {
     found.add("thermal");
-  }
-
-  if (declared.has("sensor.lidar.register")) {
-    found.add("lidar");
   }
 
   return RENDER_ORDER.filter((id) => found.has(id)).map((id) => ALL_CHIPS[id]);

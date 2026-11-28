@@ -20,7 +20,7 @@ import type {
   ModemUpdate,
   WifiScanResult,
 } from "@/lib/api/ground-station-api";
-import { GroundStationApiError } from "@/lib/api/ground-station-api";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 
 export interface UplinkSlice {
   wifiScan: WifiScanCache;
@@ -139,7 +139,7 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
       } catch (err) {
         const { message, status } = errorMessage(err);
         let needsForce = status === 409;
-        if (err instanceof GroundStationApiError) {
+        if (err instanceof AgentHttpError) {
           try {
             const parsed = JSON.parse(err.body) as {
               needs_force?: boolean;
@@ -250,9 +250,9 @@ export const createUplinkSlice: GroundStationSliceCreator<UplinkSlice> = (
         if (prev) {
           set({ network: { ...prev, share_uplink: res.enabled } });
         }
-        // Surface whether the firewall/NAT rule actually applied. Older agents
-        // omit `applied`; treat that as a success so the warning never shows.
-        const applied = res.applied ?? true;
+        // Surface whether the firewall/NAT rule actually applied. The agent
+        // always reports `applied` (`gs_network_write/share_uplink.rs`).
+        const applied = res.applied === true;
         set({
           uplink: {
             ...get().uplink,

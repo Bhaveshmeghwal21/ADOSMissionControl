@@ -24,11 +24,11 @@ import {
   useLiveInstallRows,
   type InstallDetailRow,
 } from "@/hooks/use-drone-plugin-contributions";
-import { getDemoNodePageInstallRows } from "@/mock/mock-plugins";
-import {
-  pluginPageId,
-  type AgentNavContribution,
-  type ProfileSurfaceContribution,
+import { useDemoModule } from "@/lib/demo/load";
+import { pluginPageId } from "@/lib/plugins/contributions/node-pages";
+import type {
+  AgentNavContribution,
+  ProfileSurfaceContribution,
 } from "@/components/dashboard/node-detail/surface-types";
 import {
   COMPUTE_GROUP,
@@ -127,9 +127,11 @@ export function useNodePluginPages(
   nodeProfile: PairedNodeProfile | undefined,
 ): NodePluginPages {
   const rows = useLiveInstallRows(bareDeviceId);
+  const demo = isDemoMode();
+  const demoPlugins = useDemoModule("plugins", demo);
   return useMemo(() => {
     if (!bareDeviceId) return EMPTY;
-    const source = isDemoMode() ? getDemoNodePageInstallRows() : rows;
+    const source = demo ? demoPlugins?.getDemoNodePageInstallRows() : rows;
     return source ? projectNodePluginPages(source, nodeProfile) : EMPTY;
-  }, [bareDeviceId, rows, nodeProfile]);
+  }, [bareDeviceId, rows, nodeProfile, demo, demoPlugins]);
 }

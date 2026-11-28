@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { enterSlcanMode, matchReenumeratedPort } from "@/lib/protocol/transport/slcan-flash-arbiter";
+import { enterSlcanMode, matchReenumeratedPort } from "@/lib/fc/slcan-flash-arbiter";
 import { useSlcanModeStore } from "@/stores/slcan-mode-store";
 import type { DroneProtocol } from "@/lib/protocol/types";
 

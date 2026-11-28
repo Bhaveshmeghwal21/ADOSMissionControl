@@ -36,7 +36,7 @@ import {
   paintLocalScene,
   type LocalSceneColours,
 } from "@/components/map/local/paint-local-scene";
-import { attachLongPress, isTouchContextMenu, mapPointOffer, screenToLocal } from "@/components/map/map-point";
+import { attachLongPress, isTouchContextMenu, mapPointOffer, screenToLocal } from "@/lib/map/map-point";
 import { useToast } from "@/components/ui/toast";
 import {
   DEFAULT_LOCAL_ZOOM,

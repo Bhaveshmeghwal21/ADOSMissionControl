@@ -22,7 +22,7 @@ vi.hoisted(() => {
 });
 
 import { usePairingStore } from "@/stores/pairing-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 /**
  * The pairing store and the ambient agent connection hold an agent key in

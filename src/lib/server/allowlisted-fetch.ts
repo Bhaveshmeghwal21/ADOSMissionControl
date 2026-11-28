@@ -160,18 +160,3 @@ export async function fetchAllowlisted(
     headers: res.headers,
   });
 }
-
-/** Read a size-capped body from {@link fetchAllowlisted} into memory. */
-export async function readAllowlistedBody(res: Response): Promise<ArrayBuffer> {
-  try {
-    return await res.arrayBuffer();
-  } catch (err) {
-    if (err instanceof AllowlistedFetchError) throw err;
-    if (isAbort(err)) throw new AllowlistedFetchError("timeout", 504, "Upstream timeout");
-    throw new AllowlistedFetchError(
-      "fetch_failed",
-      502,
-      err instanceof Error ? err.message : String(err),
-    );
-  }
-}

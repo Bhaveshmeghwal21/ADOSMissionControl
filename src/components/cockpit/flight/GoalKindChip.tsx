@@ -5,8 +5,8 @@
  * @description The top bar's goal chip: which goal the flying skill sent the
  * pilot (`pilot.goal_kind`) and, for a follow intent, the viewpoint the
  * pilot picked (`pilot.view`): "Follow intent · view 15° 8 m", "Ring",
- * "Orbit". Nothing while no skill goal is reported (an older agent) or the
- * pilot state is stale.
+ * "Orbit". Nothing while no skill goal is reported or the pilot state is
+ * stale.
  * @license GPL-3.0-only
  */
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVideoStore } from "@/stores/video-store";
 import { AgentClient } from "@/lib/agent/client";
 import { isDemoMode } from "@/lib/utils";
@@ -11,13 +11,6 @@ const POLL_INTERVAL_MS = 1000;
 
 /** What the popover renders as "not measured". */
 const NO_READING = { airLatencyMs: null, airSamples: null, airSource: null } as const;
-
-interface VideoLatencyResponse {
-  latency_ms: number | null;
-  ewma_ms?: number | null;
-  samples?: number | null;
-  source?: string;
-}
 
 /**
  * Polls the agent's `/api/video/latency` endpoint at 1 Hz and writes
@@ -79,9 +72,7 @@ export function useVideoLatencyPoll(): void {
     let cancelled = false;
     const fetchOnce = async () => {
       try {
-        const raw = (await client.getVideoLatency()) as
-          | VideoLatencyResponse
-          | null;
+        const raw = await client.getVideoLatency();
         if (cancelled || !raw) return;
         setAirLatency({
           airLatencyMs:

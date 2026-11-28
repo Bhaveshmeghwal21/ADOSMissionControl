@@ -27,7 +27,13 @@ describe("enrollSigningKey", () => {
   beforeEach(() => {
     fetchMock = vi.fn().mockResolvedValue(
       new Response(
-        JSON.stringify({ sent: true, verified: true, key_id: "abcd1234", enrolled_at: "t" }),
+        JSON.stringify({
+          sent: true,
+          verified: true,
+          key_id: "abcd1234",
+          enrolled_at: "t",
+          agent_holds_key: false,
+        }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
     );

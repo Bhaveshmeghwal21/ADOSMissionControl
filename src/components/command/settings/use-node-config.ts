@@ -32,7 +32,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import { isDemoMode } from "@/lib/utils";
@@ -70,30 +70,6 @@ export function readConfigPath(
     }
   }
   return cursor;
-}
-
-/** True when the loaded config carries `path` as a nested section object —
- * i.e. the node's own config surface advertises that feature block. False
- * while the config has not loaded (or the agent predates the block), so a
- * feature page gated on this renders only for a node that actually exposes
- * the feature. */
-export function configAdvertises(
-  config: Record<string, unknown> | null,
-  path: string,
-): boolean {
-  const v = readConfigPath(config, path);
-  return v !== null && typeof v === "object" && !Array.isArray(v);
-}
-
-/** The page-offer form of `configAdvertises`. A document that has not loaded
- * (the read is in flight, failed, or has no path) says nothing about the
- * node's feature blocks, so the page stays offered and the config banner above
- * it explains the gap. Only a loaded document without the block hides it. */
-export function configMayAdvertise(
-  config: Record<string, unknown> | null,
-  path: string,
-): boolean {
-  return config === null || configAdvertises(config, path);
 }
 
 export interface NodeConfig {

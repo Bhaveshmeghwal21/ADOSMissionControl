@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { mspGetParameter, type MspParamContext } from '@/lib/protocol/msp-adapter-params'
+import { mspGetParameter, type MspParamContext } from '@/lib/protocol/msp-adapter/params'
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
 import { BF_CONFIG_PARAM_NAMES } from '@/components/fc/betaflight/bf-config-constants'
 import { BF_RATE_OPTIONAL_PARAM_NAMES, BF_RATE_PARAM_NAMES } from '@/components/fc/betaflight/bf-rate-constants'

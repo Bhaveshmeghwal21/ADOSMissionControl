@@ -14,7 +14,7 @@ import {
   visionClientFromAgent,
   type VisionClient,
 } from "@/lib/agent/vision-client";
-import { demoVisionClient } from "@/mock/mock-vision-client";
+import { demoVisionClient } from "@/lib/demo/lazy-clients";
 
 /** Resolve the vision client for the current session. Returns the demo client
  * under demo mode, the real LAN client when an agent URL is known, or null

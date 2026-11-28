@@ -86,7 +86,7 @@ vi.mock("@/lib/agent/client", () => ({
 }));
 
 import { useAgentConnectionStore } from "../index";
-import { useAgentCapabilitiesStore } from "../../agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "../../agent-capabilities";
 import { useLocalNodesStore } from "../../local-nodes-store";
 
 const HOST = "http://192.168.0.9:8080";

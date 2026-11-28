@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { useTranslations } from "next-intl";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
-import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
 import { RcCalibrationWizard } from "../calibration/RcCalibrationWizard";
 import { Crosshair } from "lucide-react";
 

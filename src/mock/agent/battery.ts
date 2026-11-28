@@ -9,14 +9,14 @@
  * @license GPL-3.0-only
  */
 
-import type { BatteryHealth, BatteryThresholds } from "@/lib/agent/schemas/battery";
+import type { BatteryConfig, BatteryHealth } from "@/lib/agent/agent-api.generated";
 import { getMockConfig } from "./config";
 import { jitter, startTime } from "./utils";
 
 /** When the seeded divergence first fired: shortly after the demo booted. */
 const DIVERGENCE_FIRST_SEEN_MS = startTime + 5_000;
 
-const DEFAULT_THRESHOLDS: BatteryThresholds = {
+const DEFAULT_THRESHOLDS: BatteryConfig = {
   enabled: true,
   low_cell_mv: 3500,
   critical_cell_mv: 3300,
@@ -29,9 +29,9 @@ const DEFAULT_THRESHOLDS: BatteryThresholds = {
 
 export function buildMockBatteryHealth(nowMs: number): BatteryHealth {
   const block = getMockConfig().battery;
-  const thresholds: BatteryThresholds =
+  const thresholds: BatteryConfig =
     block && typeof block === "object"
-      ? { ...DEFAULT_THRESHOLDS, ...(block as Partial<BatteryThresholds>) }
+      ? { ...DEFAULT_THRESHOLDS, ...(block as Partial<BatteryConfig>) }
       : DEFAULT_THRESHOLDS;
   const base = { stale: false, updated_at_ms: nowMs, thresholds };
   if (!thresholds.enabled) return { ...base, enabled: false, packs: [] };
@@ -46,6 +46,7 @@ export function buildMockBatteryHealth(nowMs: number): BatteryHealth {
     packs: [
       {
         id: 0,
+        source: "mavlink",
         stale: false,
         cells_plausible: true,
         cell_voltages_v: primaryCells,
@@ -55,6 +56,7 @@ export function buildMockBatteryHealth(nowMs: number): BatteryHealth {
         divergence_mv: primaryDivergenceMv,
         voltage_v: 15.38,
         current_a: Number(jitter(18.4, 0.6).toFixed(1)),
+        power_w: 283,
         remaining_pct: 62,
         temperature_c: 34.5,
         consumed_mah: 1840,
@@ -88,6 +90,7 @@ export function buildMockBatteryHealth(nowMs: number): BatteryHealth {
       },
       {
         id: 1,
+        source: "mavlink",
         stale: false,
         cells_plausible: true,
         cell_voltages_v: secondaryCells,
@@ -97,6 +100,7 @@ export function buildMockBatteryHealth(nowMs: number): BatteryHealth {
         divergence_mv: 20,
         voltage_v: 15.52,
         current_a: Number(jitter(17.9, 0.6).toFixed(1)),
+        power_w: 278,
         remaining_pct: 64,
         temperature_c: 33.8,
         consumed_mah: 1790,

@@ -12,7 +12,6 @@ import {
   AllowlistedFetchError,
   fetchAllowlisted,
   isAllowedUrl,
-  readAllowlistedBody,
   type AllowRule,
 } from "../allowlisted-fetch";
 
@@ -40,6 +39,15 @@ async function rejection(p: Promise<unknown>): Promise<AllowlistedFetchError> {
   );
   expect(err).toBeInstanceOf(AllowlistedFetchError);
   return err as AllowlistedFetchError;
+}
+
+/** Read a streamed body to its end. */
+async function drain(res: Response): Promise<void> {
+  const reader = res.body!.getReader();
+  for (;;) {
+    const { done } = await reader.read();
+    if (done) return;
+  }
 }
 
 describe("isAllowedUrl", () => {
@@ -89,7 +97,7 @@ describe("fetchAllowlisted", () => {
       )
       .mockResolvedValueOnce(new Response(new Uint8Array([1, 2, 3]), { status: 200 }));
     const res = await fetchAllowlisted("https://files.example.com/a", OPTS);
-    expect(new Uint8Array(await readAllowlistedBody(res))).toEqual(new Uint8Array([1, 2, 3]));
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
   });
 
   it("refuses an oversized Content-Length before reading", async () => {
@@ -110,7 +118,7 @@ describe("fetchAllowlisted", () => {
     });
     fetchMock.mockResolvedValueOnce(new Response(body, { status: 200 }));
     const res = await fetchAllowlisted("https://files.example.com/a", OPTS);
-    const err = await rejection(readAllowlistedBody(res));
+    const err = await rejection(drain(res));
     expect(err.code).toBe("too_large");
     expect(pulled).toBeLessThan(6);
   });

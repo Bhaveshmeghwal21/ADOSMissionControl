@@ -20,7 +20,7 @@ import {
 } from "@/lib/nodes/node-profile";
 import { nodeGlyph } from "@/components/command/nodes/node-glyph";
 import type { StatusLevel } from "@/lib/status-level";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useDroneStore } from "@/stores/drone-store";
 import { useClockStore } from "@/stores/clock-store";

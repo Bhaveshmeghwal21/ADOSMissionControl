@@ -20,7 +20,7 @@ import { directClientForNode } from "@/lib/agent/config-access";
 import { resolveLanAgentUrl, resolvePairedApiKey } from "@/lib/agent/resolve-agent";
 import { resolveVisionClient } from "@/lib/vision/resolve-vision-client";
 import { isDemoMode } from "@/lib/utils";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 
 import { engineRunning, restartVisionUnit, VISION_START_MS } from "./vision-state";

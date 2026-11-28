@@ -6,6 +6,7 @@
  * @license GPL-3.0-only
  */
 
+import type { McpRuntime } from "@/stores/mcp-tab-store";
 import type { ScopeContext } from "./mcp-scope-model";
 
 /**
@@ -107,12 +108,6 @@ export const CLONE_PATH_PLACEHOLDER = "<path-to>/ADOS-MCP";
 
 /** The public container image the Docker runtime runs (multi-arch, GHCR). */
 export const ADOS_MCP_IMAGE = "ghcr.io/altnautica/ados-mcp:latest";
-
-/**
- * How the operator runs the server: `docker` pulls the ready-built image (needs
- * only Docker), `source` clones and builds the repo (needs Node.js, git, pnpm).
- */
-export type McpRuntime = "docker" | "source";
 
 /** The host data dir mounted into the container, shell form (`$HOME` expands). */
 const MOUNT_SHELL = '"$HOME/.ados/mcp:/home/node/.ados/mcp"';

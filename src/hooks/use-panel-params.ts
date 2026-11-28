@@ -4,7 +4,7 @@ import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
-import { confirmArmedParamWrite, writeParamToFc } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite, writeParamToFc } from "@/lib/fc/param-write";
 import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
 import { useDroneStore } from "@/stores/drone-store";
 import { isFrameGeometryParam } from "@/components/fc/shared/frame-geometry-params";

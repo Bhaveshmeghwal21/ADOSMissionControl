@@ -6,6 +6,7 @@
 
 import { mavResultText } from "@/lib/cockpit/spec-strings";
 import type { CommandResult } from "../../types";
+import { AGENT_ROUTES } from "../../agent-api.generated";
 import { agentRequest, type RequestContext } from "../transport";
 
 /**
@@ -127,10 +128,13 @@ export async function runCommand(
   cmd: string,
   args?: unknown[],
 ): Promise<AgentCommandOutcome> {
-  const body = await agentRequest<unknown>(ctx, "/api/command", {
+  const route = AGENT_ROUTES.postCommand;
+  const body = await agentRequest(ctx, route.path, {
     method: "POST",
     body: JSON.stringify({ cmd, args: args ?? [] }),
     timeoutMs: COMMAND_TIMEOUT_MS,
+    schema: route.response,
+    allowSchemaFallback: true,
   });
   return decodeAgentCommandOutcome(body);
 }

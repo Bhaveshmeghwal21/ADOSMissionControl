@@ -34,7 +34,7 @@ vi.mock("lucide-react", () => {
   };
 });
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ agentUrl: null, apiKey: null, client: null, nodeDeviceId: null }),
 }));
@@ -48,7 +48,7 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 
 import { DroneRadioPanel } from "@/components/dashboard/DroneRadioPanel";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { RadioState } from "@/lib/api/ground-station/types";
 
 const initialState = useAgentCapabilitiesStore.getState();

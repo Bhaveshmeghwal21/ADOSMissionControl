@@ -438,7 +438,7 @@ export function useLocalAgentPlugins(
             version: detail.manifest.version,
             name: detail.manifest.name,
             status: detail.install.status,
-            grantedCaps: detail.granted_capabilities ?? [],
+            grantedCaps: detail.granted_capabilities,
             gcsContributes: slotEntries,
             gcsParameters: parameters,
             flightSkills: skills,

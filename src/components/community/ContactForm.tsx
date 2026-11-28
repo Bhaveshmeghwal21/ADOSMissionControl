@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { communityApi } from "@/lib/community-api";
 
 export function ContactForm() {
@@ -44,8 +45,7 @@ export function ContactForm() {
       setSubject("");
       setMessage("");
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("Not authenticated")) {
+      if (err instanceof ConvexError && err.data === "unauthenticated") {
         setError(t("errorAuth"));
       } else {
         setError(t("errorGeneral"));

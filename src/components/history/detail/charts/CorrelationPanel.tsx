@@ -13,6 +13,7 @@ import "uplot/dist/uPlot.min.css";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import type { TelemetryFrame } from "@/lib/telemetry-recorder";
+import { CHART_GRID, CHART_TICK, SERIES_COLORS, resolveChartColor, withAlpha } from "@/lib/theme/chart-palette";
 
 // ── Field registry (shared with CustomChartBuilder) ──────────
 
@@ -222,6 +223,11 @@ function ScatterPlot({
     order.sort((a, b) => xVals[a] - xVals[b]);
     const data: uPlot.AlignedData = [order.map((i) => xVals[i]), order.map((i) => yVals[i])];
 
+    // uPlot draws on a canvas, which cannot read CSS variables.
+    const tick = resolveChartColor(CHART_TICK);
+    const grid = resolveChartColor(CHART_GRID);
+    const series = resolveChartColor(SERIES_COLORS[0]);
+    const seriesFill = resolveChartColor(withAlpha(SERIES_COLORS[0], 0.15));
     const opts: uPlot.Options = {
       width,
       height: 200,
@@ -231,16 +237,16 @@ function ScatterPlot({
       },
       axes: [
         {
-          stroke: "#909090",
-          grid: { stroke: "#262626", dash: [3, 3] },
+          stroke: tick,
+          grid: { stroke: grid, dash: [3, 3] },
           font: "9px JetBrains Mono, monospace",
           label: xLabel,
           labelFont: "9px JetBrains Mono, monospace",
           labelSize: 14,
         },
         {
-          stroke: "#909090",
-          grid: { stroke: "#262626", dash: [3, 3] },
+          stroke: tick,
+          grid: { stroke: grid, dash: [3, 3] },
           font: "9px JetBrains Mono, monospace",
           label: yLabel,
           labelFont: "9px JetBrains Mono, monospace",
@@ -251,14 +257,14 @@ function ScatterPlot({
       series: [
         {},
         {
-          stroke: "#3a82ff",
-          fill: "rgba(58, 130, 255, 0.15)",
+          stroke: series,
+          fill: seriesFill,
           paths: () => null, // scatter — no line
           points: {
             show: true,
             size: 3,
-            fill: "#3a82ff",
-            stroke: "#3a82ff",
+            fill: series,
+            stroke: series,
           },
         },
       ],

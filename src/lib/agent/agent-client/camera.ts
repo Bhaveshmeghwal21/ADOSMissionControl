@@ -2,7 +2,7 @@
  * @module agent/agent-client/camera
  * @description Camera-roster methods for the agent REST client: the reconciled
  * roster read (`GET /api/video/roster`) and the operator write
- * (`PUT /api/video/roster`). Distinct from the legacy `extras.listCameras`
+ * (`PUT /api/video/roster`). Distinct from `extras.listCameras`
  * (`/api/video/cameras`, encoder role assignments) — this is the management
  * roster the Cameras surface renders + edits. Each takes a `RequestContext` so
  * the `AgentClient` class re-exposes them as instance methods.
@@ -11,6 +11,7 @@
 
 import type { CameraLegInput, RosterCamera } from "../camera-roster-types";
 import { coerceRoster, legsWithEdit } from "../camera-roster";
+import { AGENT_ROUTES } from "../agent-api.generated";
 import { agentRequest, type RequestContext } from "./transport";
 
 /** The reconciled camera roster (declared legs + discovered devices + live
@@ -18,11 +19,12 @@ import { agentRequest, type RequestContext } from "./transport";
 export async function getCameraRoster(
   ctx: RequestContext,
 ): Promise<RosterCamera[]> {
-  const body = await agentRequest<{ cameras?: unknown }>(
-    ctx,
-    "/api/video/roster",
-  );
-  return coerceRoster(body?.cameras);
+  const route = AGENT_ROUTES.getVideoRoster;
+  const body = await agentRequest(ctx, route.path, {
+    schema: route.response,
+    allowSchemaFallback: true,
+  });
+  return coerceRoster(body.cameras);
 }
 
 /** Persist the operator's declared leg list. The agent validates the list,
@@ -33,7 +35,7 @@ export async function setCameraRoster(
   ctx: RequestContext,
   cameras: CameraLegInput[],
 ): Promise<void> {
-  await agentRequest<unknown>(ctx, "/api/video/roster", {
+  await agentRequest<unknown>(ctx, AGENT_ROUTES.putVideoRoster.path, {
     method: "PUT",
     body: JSON.stringify({ cameras }),
     // The write dials the supervisor + restarts the pipeline; give it more

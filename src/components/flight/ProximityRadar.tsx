@@ -16,6 +16,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { specString } from "@/lib/cockpit/spec-strings";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useNavStateEntry } from "@/hooks/use-nav-feed";
 import { useCockpitWidthClass } from "@/hooks/use-cockpit-width-class";
@@ -41,10 +42,10 @@ interface ProximityRadarProps {
 }
 
 export function ProximityRadar({ droneId = null, size }: ProximityRadarProps) {
-  // The OBSTACLE_DISTANCE ring keeps its last sample forever: `_version` says
-  // new data arrived and the clock tick says time passed, which is the only
-  // signal after a link loss. Both re-run the freshness checks below.
-  useTelemetryStore((s) => s._version);
+  // The OBSTACLE_DISTANCE ring keeps its last sample forever: the telemetry
+  // version says new data arrived and the clock tick says time passed, which
+  // is the only signal after a link loss. Both re-run the freshness checks below.
+  useTelemetryVersion();
   useClockTick();
   const widthClass = useCockpitWidthClass();
   const scan = useNavStreamStore((s) => (droneId ? s.byDrone[droneId]?.scan : undefined));

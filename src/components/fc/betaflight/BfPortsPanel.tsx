@@ -51,17 +51,17 @@ export function BfPortsPanel() {
 
   const read = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getSerialConfig) {
+    if (!protocol?.facets.msp) {
       setError("Serial-port config is not available on this connection");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const p = await protocol.getSerialConfig();
+      const p = await protocol.facets.msp.getSerialConfig();
       setPorts(p);
       setBaseline(JSON.stringify(p));
-      setExtended(protocol.serialConfigExtended?.() ?? false);
+      setExtended(protocol.facets.msp?.serialConfigExtended() ?? false);
       setHasLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -72,11 +72,11 @@ export function BfPortsPanel() {
 
   const write = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.setSerialConfig) return;
+    if (!protocol?.facets.msp) return;
     setLoading(true);
     setError(null);
     try {
-      const r = await protocol.setSerialConfig(ports);
+      const r = await protocol.facets.msp.setSerialConfig(ports);
       if (r.success) { setBaseline(JSON.stringify(ports)); setNeedsReboot(true); }
       else setError(r.message);
     } catch (e) {

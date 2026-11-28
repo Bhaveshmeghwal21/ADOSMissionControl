@@ -16,7 +16,7 @@ import {
   MavlinkCanForwardTransport,
   type CanTransport,
 } from "@/lib/protocol/transport/can-transport";
-import { enterSlcanMode, SLCAN_TIMEOUT_MAX_S } from "@/lib/protocol/transport/slcan-flash-arbiter";
+import { enterSlcanMode, SLCAN_TIMEOUT_MAX_S } from "@/lib/fc/slcan-flash-arbiter";
 import { DroneCanOtaOrchestrator } from "@/lib/dronecan/ota";
 import { startDroneCanSession } from "@/lib/dronecan/session";
 import { ApPeriphManifest } from "@/lib/protocol/firmware/ap-periph-manifest";

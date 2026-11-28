@@ -4,8 +4,7 @@
  * plugin install pop-up (and reusable on any plugin surface). One row that
  * carries the derived trust badges (signed / verified / first-party /
  * open-source / vendor-binary), a halves chip (Agent + GCS / Agent / GCS),
- * and an optional category chip. It replaces the three inconsistent inline
- * badge maps that predated it.
+ * and an optional category chip.
  *
  * Trust badges are the already-computed {@link displayTrustSignals} set the
  * caller passes in (the manifest's `trustSignals`, derived once at parse), so

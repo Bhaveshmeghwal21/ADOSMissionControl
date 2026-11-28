@@ -12,7 +12,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { AgentStatusCard } from "../shared/AgentStatusCard";
 import { SystemResourceGauges } from "../shared/SystemResourceGauges";

@@ -35,7 +35,7 @@ export type RadioTopology = "host_vbus" | "powered_hub" | "external_5v";
 // drone and ground station both start on the fixed home channel; until a
 // peer is heard the link sits in "searching". Once frames flow from the
 // paired peer it reads "linked"; "no_peer" means the radio is up but no
-// peer has ever been heard. Null on older agents that don't report it.
+// peer has ever been heard. Null until the radio reports it.
 export type RadioPeerLink = "linked" | "searching" | "no_peer";
 
 // Channel-hop supervisor state. Hopping is gated until the link is up:
@@ -54,8 +54,7 @@ export type RadioHopKeyStatus = "bound" | "cold_start" | "key_unavailable";
 // Ground receiver channel-acquirer mode. "idle" before acquisition runs,
 // "searching" while it hunts for a valid-decode channel, "locked" once it
 // settles on one, "no-peer" when the radio is up but no peer has been
-// heard. Null on the transmit side and on older agents that don't report
-// it.
+// heard. Null on the transmit side and until the radio reports it.
 export type RadioAcquireState = "idle" | "searching" | "locked" | "no-peer";
 
 // WFB link-diagnosis verdict. Distinct from the coarse link state: it
@@ -64,8 +63,8 @@ export type RadioAcquireState = "idle" | "searching" | "locked" | "no-peer";
 // no peer heard yet; "deaf" = the receiver sees no RF at all (the local
 // end injects but nothing comes back); "mis_keyed" = frames arrive but
 // fail decrypt/FEC (a key or link-id mismatch); "jammed" = frames arrive
-// but a high loss/error fraction points at interference. Null on older
-// agents that don't report the verdict.
+// but a high loss/error fraction points at interference. Null until the
+// radio reports a verdict.
 export type RadioLinkDiag =
   | "deaf"
   | "mis_keyed"
@@ -92,7 +91,7 @@ export interface RadioState {
   packetsLost: number | null;
   // Fixed rendezvous channel both sides boot on before any hop. The
   // drone and ground station meet here first; only after the link is up
-  // does the hop supervisor move them. Null on older agents.
+  // does the hop supervisor move them. Null until the radio reports it.
   homeChannel: number | null;
   // Frequency band the link operates in (agent emits "u-nii-1" /
   // "u-nii-3" / "all"). Null when not reported.
@@ -108,25 +107,24 @@ export interface RadioState {
   // region (null under unrestricted). `regVerified` is true when a pinned
   // region has been confirmed effective at the driver/PHY layer, false
   // when pinned-but-not-yet-verified, and null when not applicable or not
-  // reported. All three null on older agents that don't report them.
+  // reported.
   regPosture: string | null;
   pinnedRegion: string | null;
   regVerified: boolean | null;
-  // True when the radio interface is confirmed in monitor mode. Null on
-  // older agents that don't assert it.
+  // True when the radio interface is confirmed in monitor mode. Null until
+  // the radio asserts it.
   monitorActive: boolean | null;
   // True when the drone is actually pushing frames over the air (the TX
   // watchdog sees the byte counter advancing), not merely that the
-  // process is alive. Null on the receive side and on older agents.
+  // process is alive. Null on the receive side and until reported.
   txActive: boolean | null;
-  // Peer rendezvous state. Null on older agents.
+  // Peer rendezvous state. Null until the radio reports it.
   peerLink: RadioPeerLink | null;
-  // Channel-hop supervisor state. Null on older agents.
+  // Channel-hop supervisor state. Null until the radio reports it.
   hopState: RadioHopState | null;
-  // Receive-side link quality. Forwarded by newer agents on both the
-  // transmit and receive sides; on a ground station these describe the
-  // downlink it decodes. Null on older agents (the normalizer defaults
-  // missing/non-finite values to null).
+  // Receive-side link quality, on both the transmit and receive sides; on a
+  // ground station these describe the downlink it decodes. Null until
+  // reported (the normalizer defaults missing/non-finite values to null).
   snrDb: number | null;
   noiseDbm: number | null;
   lossPercent: number | null;
@@ -144,7 +142,7 @@ export interface RadioState {
   // agent's watchdog sees the video radio transmitter's ingress backlog
   // pinned while the process is alive (a silent video stall); the kill
   // counter and current backlog quantify it. Null on the receive side
-  // and on older agents that don't report these fields.
+  // and until the radio reports these fields.
   txVideoStalled: boolean | null;
   txVideoStallKills: number | null;
   txVideoRecvqBytes: number | null;
@@ -156,8 +154,8 @@ export interface RadioState {
   // liveness watchdog fired because wfb_rx was alive yet had stopped
   // decoding — a process-silent stall distinct from a decode
   // thrash. `validRxPacketsPerS` is the per-second valid WFB decode rate
-  // on the ground. Null on the transmit side and on older agents that
-  // don't report these fields.
+  // on the ground. Null on the transmit side and until the radio reports
+  // these fields.
   acquireState: RadioAcquireState | null;
   channelLocked: boolean | null;
   // The radio's own verdict on whether its transmit path was ever proven:
@@ -177,32 +175,31 @@ export interface RadioState {
   // link is (or is not) carrying payload; `packetsAll` is the total RF
   // frames the receiver has seen (decoded or not) and `decryptErrors` is
   // the count that reached it but failed decrypt/FEC (a key / link-id
-  // mismatch). All null on older agents that don't report them; the
+  // mismatch). All null until the radio reports them; the
   // normalizer preserves absence as null so the UI can skip a missing
   // reading rather than fabricate a verdict or a zero.
   linkDiag: RadioLinkDiag | null;
   packetsAll: number | null;
   decryptErrors: number | null;
   // Selected WFB radio adapter chipset (e.g. "RTL8812EU"). Null when the
-  // agent could not identify the chipset, or on older agents that don't
-  // report it.
+  // agent could not identify the chipset or has not reported it yet.
   adapterChipset: string | null;
   // True when the selected radio adapter actually entered monitor mode
   // and is injection-capable. False when no injection-capable adapter was
   // found or verified (the agent then refuses to transmit, so the
-  // operator sees no video with no other clue). Null on older agents that
-  // don't assert it — the UI renders no adapter warning in that case.
+  // operator sees no video with no other clue). Null until the agent
+  // asserts it — the UI renders no adapter warning in that case.
   adapterInjectionOk: boolean | null;
   // USB link health of the selected adapter. `adapterUsbDegraded` is true when
   // the adapter enumerated on a slow (full-speed, 12 Mbps) USB link instead of
   // high-speed — a state where the driver advances its tx_bytes counter yet no
   // usable RF leaves the antenna. `adapterUsbSpeedMbps` is the enumerated speed
-  // (12 / 480 / 5000). Both null on older agents that don't report them.
+  // (12 / 480 / 5000). Both null until the radio reports them.
   adapterUsbDegraded: boolean | null;
   adapterUsbSpeedMbps: number | null;
-  // Pair-state surface added in agent v0.16. Older agents omit
-  // these fields; the normalizer falls back to safe defaults so
-  // older heartbeats render as "unpaired" without crashes.
+  // Pair-state surface. Optional on the wire; the normalizer reads an
+  // absent `paired` / `autoPairEnabled` as false, so the UI shows no
+  // pairing and no armed auto-pair it was not told about.
   paired: boolean;
   pairedWithDeviceId: string | null;
   pairedAt: string | null;
@@ -213,7 +210,7 @@ export interface RadioState {
   // down). The agent advances tx_bytes, so the link looks alive while no RF
   // leaves the antenna. Distinct from `adapterUsbDegraded` (a slow USB
   // enumeration) and `adapterInjectionOk` (no injection-capable adapter
-  // found at all). Null on older agents that don't report it.
+  // found at all). Null until the radio reports it.
   phyMuted: boolean | null;
   // Live radio tuning surface. `fecK`/`fecN` are the data plane's running
   // Reed-Solomon ratio and `mcsIndex` (above) its running rate index — what the
@@ -222,7 +219,7 @@ export interface RadioState {
   // ("conservative" / "balanced" / "aggressive") that seeded the trio.
   // `adaptiveBitrateEnabled` is true when the closed-loop FEC controller is
   // armed. The `recommendedTier*` fields describe the controller's current rung
-  // on the bitrate/FEC ladder. All null on older agents that don't report them.
+  // on the bitrate/FEC ladder. All null until the radio reports them.
   fecK: number | null;
   fecN: number | null;
   linkPreset: string | null;
@@ -231,7 +228,7 @@ export interface RadioState {
   recommendedTierName: string | null;
   recommendedBitrateKbps: number | null;
   // Every WFB adapter on a multi-adapter node (sidecar v2), in the agent's
-  // own snake_case shape. Empty on single-adapter nodes and older agents.
+  // own snake_case shape. Empty on single-adapter nodes.
   adapters: RadioAdapter[];
 }
 

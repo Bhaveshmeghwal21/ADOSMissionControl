@@ -10,7 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encode } from "@msgpack/msgpack";
 
-import { applyVoxelDelta, emptySweepCloud } from "@/components/drone-detail/map/sweep-cloud";
+import { applyVoxelDelta, emptySweepCloud } from "@/lib/reconstruct/sweep-cloud";
 import {
   LIVE_OCCUPANCY_TOPIC,
   WORLD_STREAM_RETRY_MS,

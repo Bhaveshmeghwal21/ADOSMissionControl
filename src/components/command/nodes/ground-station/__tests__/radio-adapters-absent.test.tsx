@@ -30,7 +30,7 @@ vi.mock("@/components/hardware/radio/RadioPanel", () => ({ RadioPanel: () => nul
 vi.mock("@/components/hardware/VideoLinkPanel", () => ({ VideoLinkPanel: () => null }));
 vi.mock("../PhoneReceiversCard", () => ({ PhoneReceiversCard: () => null }));
 vi.mock("../UplinkHandoverCard", () => ({ UplinkHandoverCard: () => null }));
-vi.mock("@/stores/agent-capabilities-store", () => ({
+vi.mock("@/stores/agent-capabilities", () => ({
   // The capability block still lists two adapters: the REST verdict must win.
   selectDeviceCapabilities: () => ({
     radio: { adapters: normalizeRadioAdapters([{ iface: "wlan1", role: "rx" }, { iface: "wlan2", role: "rx" }]) },
@@ -50,13 +50,13 @@ const wrap = (node: ReactNode) => (
 );
 
 describe("GET /api/v1/radio/adapters · present", () => {
-  it("reads present:false, and treats an agent without the field as present", async () => {
+  it("reads present from the agent's own flag", async () => {
     const reply = (body: unknown) =>
       vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
     vi.stubGlobal("fetch", reply({ present: false, adapters: [], diversity: null }));
     const ctx = { baseUrl: "http://192.168.1.60:8080", apiKey: null };
     expect((await getRadioAdapters(ctx)).present).toBe(false);
-    vi.stubGlobal("fetch", reply({ adapters: [{ iface: "wlan1", role: "rxtx" }] }));
+    vi.stubGlobal("fetch", reply({ present: true, adapters: [{ iface: "wlan1", role: "rxtx" }] }));
     expect((await getRadioAdapters(ctx)).present).toBe(true);
   });
 });

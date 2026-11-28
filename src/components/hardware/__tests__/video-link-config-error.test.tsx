@@ -24,7 +24,7 @@ vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<typeof import("@/lib/utils")>()),
   isDemoMode: () => true,
 }));
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ agentUrl: null, apiKey: null, client }),
 }));

@@ -18,11 +18,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Disc, RefreshCw, Loader2 } from "lucide-react";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useToast } from "@/components/ui/toast";
-import type { RecordingFileEntry } from "@/lib/agent/client";
-import type { RecordingControlResponse } from "@/lib/agent/agent-client/types";
+import type { RecordingFile, RecordingStopped } from "@/lib/agent/agent-api.generated";
 import { RecordingResultList } from "./RecordingResultList";
 import { cn } from "@/lib/utils";
 
@@ -38,21 +37,10 @@ function formatBytes(bytes: number): string {
   return `${v.toFixed(v >= 100 || u === 0 ? 0 : 1)} ${units[u]}`;
 }
 
-function formatDuration(seconds: number | null | undefined): string | null {
-  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) return null;
-  const total = Math.round(seconds);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${s}s`;
-  return `${s}s`;
-}
-
-function formatStarted(item: RecordingFileEntry): string | null {
-  const ts = item.started_at ?? item.mtime;
+function formatStarted(item: RecordingFile): string | null {
+  const ts = item.mtime;
   if (!ts) return null;
-  // mtime is Unix seconds; started_at is too. Convert both to ms.
+  // mtime is Unix seconds.
   const ms = ts < 1e12 ? ts * 1000 : ts;
   try {
     return new Date(ms).toLocaleString(undefined, {
@@ -77,7 +65,7 @@ export function LcdRecordingMonitor() {
   const t = useTranslations("hardware.lcdRecordingMonitor");
   const { toast } = useToast();
 
-  const [items, setItems] = useState<RecordingFileEntry[]>([]);
+  const [items, setItems] = useState<RecordingFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [pending, setPending] = useState(false);
   const [optimisticRecording, setOptimisticRecording] = useState<boolean | null>(
@@ -88,7 +76,7 @@ export function LcdRecordingMonitor() {
   // never confirmed within OPTIMISTIC_CONFIRM_MS.
   const [unconfirmed, setUnconfirmed] = useState<boolean | null>(null);
   // The last stop's summary: its segment files and interruption count.
-  const [lastResult, setLastResult] = useState<RecordingControlResponse | null>(null);
+  const [lastResult, setLastResult] = useState<RecordingStopped | null>(null);
 
   const isRecording = optimisticRecording ?? Boolean(videoRecording);
 
@@ -296,7 +284,6 @@ export function LcdRecordingMonitor() {
             <ul className="divide-y divide-border-default" role="list">
               {items.map((item) => {
                 const started = formatStarted(item);
-                const dur = formatDuration(item.duration_sec);
                 return (
                   <li
                     key={item.filename}
@@ -307,8 +294,7 @@ export function LcdRecordingMonitor() {
                       {item.filename}
                     </span>
                     <div className="flex flex-wrap items-center gap-3 text-[10px] text-text-tertiary">
-                      <span>{formatBytes(item.size_bytes ?? 0)}</span>
-                      {dur ? <span>{dur}</span> : null}
+                      <span>{formatBytes(item.size_bytes)}</span>
                       {started ? <span>{started}</span> : null}
                     </div>
                   </li>

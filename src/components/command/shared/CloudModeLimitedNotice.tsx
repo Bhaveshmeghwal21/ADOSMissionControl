@@ -15,7 +15,7 @@
 import { Cloud, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 export type CloudLimitedFeature =
   | "network"

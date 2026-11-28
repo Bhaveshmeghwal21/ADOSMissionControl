@@ -9,6 +9,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
+import { testProtocolEnv } from "../../../../tests/helpers/protocol-env";
 
 const created: string[] = [];
 vi.mock("../select-fc-adapter", () => ({
@@ -83,7 +84,7 @@ describe("adapter selection", () => {
       on: (_e: string, h: (d: Uint8Array) => void) => { l.onData(h); },
       off: () => {},
     } as unknown as Transport; // the three members the probe touches
-    const connecting = connectWithDetection(transport);
+    const connecting = connectWithDetection(transport, testProtocolEnv);
     await vi.advanceTimersByTimeAsync(3000);
     l.push(variant("EMUF"));
     await connecting;

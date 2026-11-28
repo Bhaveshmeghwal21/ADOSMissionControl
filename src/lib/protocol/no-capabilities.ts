@@ -18,11 +18,6 @@ export const NO_CAPABILITIES: Readonly<ProtocolCapabilities> = {
   supportsDebugValues: false, supportsCanFrame: false, supportsAuxModes: false, supportsVtx: false, supportsBlackbox: false,
   supportsBetaflightConfig: false, supportsMspMotors: false, supportsGpsConfig: false, supportsEkfConfig: false, supportsStreamRates: false, supportsVtolConfig: false, supportsTecsConfig: false, supportsSubConfig: false, supportsPx4Tuning: false, supportsRateProfiles: false, supportsAdjustments: false,
   supportsMavlinkSigning: false,
-  supportsMultiMission: false, supportsSafehome: false, supportsGeozone: false,
-  supportsLogicConditions: false, supportsGlobalVariables: false, supportsProgrammingPid: false,
-  supportsEzTune: false, supportsFwApproach: false, supportsCustomOsd: false,
-  supportsMixerProfile: false, supportsBatteryProfile: false, supportsTempSensors: false,
-  supportsServoMixer: false, supportsOutputMappingExt: false, supportsRateDynamics: false,
-  supportsMcBraking: false, supportsSettings: false, supportsCliSettings: false,
+  supportsCliSettings: false,
   manualControlHz: 0, parameterCount: 0,
 }

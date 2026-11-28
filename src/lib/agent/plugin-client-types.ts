@@ -55,12 +55,12 @@ export interface PluginAgentManifestDetail {
     manifest_hash: string;
     status: string;
     /** The signer was revoked while the vehicle was armed; the host
-     * disables the plugin on disarm. Older agents omit it. */
-    revocation_pending?: boolean;
+     * disables the plugin on disarm. */
+    revocation_pending: boolean;
     /** Why the host stopped or refused the plugin (`tampered: <detail>`,
      * `signer_revoked`, `revocation_list_unreadable`), null when it has not
-     * failed. Older agents omit it. */
-    failure_reason?: string | null;
+     * failed. */
+    failure_reason: string | null;
     installed_at: number;
     enabled_at: number | null;
     permissions: Record<
@@ -82,13 +82,13 @@ export interface PluginAgentManifestDetail {
     mcp?: { tools?: unknown[]; resources?: unknown[]; prompts?: unknown[] };
     /** The GCS half's entrypoint + slot contributions, or null for an
      * agent-only plugin. Lets a LAN GCS build the contribution set and
-     * locate the module to fetch from this agent. Older agents omit it. */
-    gcs?: {
+     * locate the module to fetch from this agent. */
+    gcs: {
       /** Null for a GCS half with no iframe or inline module (parameters,
        * skills or settings only). */
       entrypoint: string | null;
-      /** How the GCS half mounts; older agents omit it (= iframe). */
-      isolation?: GcsIsolation;
+      /** How the GCS half mounts. */
+      isolation: GcsIsolation;
       contributes: {
         panels: Array<Record<string, unknown>>;
         overlays: Array<Record<string, unknown>>;
@@ -96,31 +96,30 @@ export interface PluginAgentManifestDetail {
         skills: Array<Record<string, unknown>>;
         /** Node-detail tab contributions, optionally profile-narrowed. The
          * iframe slot is also surfaced under `panels`; this array carries the
-         * per-tab `profile`. Older agents omit it. */
-        tabs?: Array<Record<string, unknown>>;
+         * per-tab `profile`. */
+        tabs: Array<Record<string, unknown>>;
         /** Declarative parameter contributions the GCS renders natively in
-         * the plugin's settings panel. Older agents omit it. */
-        parameters?: Array<Record<string, unknown>>;
+         * the plugin's settings panel. */
+        parameters: Array<Record<string, unknown>>;
         /** Target-action contributions surfaced in the cockpit target-overlay
-         * popup (designate a clicked detection + flip a per-drone config key).
-         * Older agents omit it. */
-        target_actions?: Array<Record<string, unknown>>;
-        /** Agent-sidebar pages and node surfaces; older agents omit them. */
-        agent_pages?: unknown[];
-        node_surfaces?: unknown[];
+         * popup (designate a clicked detection + flip a per-drone config key). */
+        target_actions: Array<Record<string, unknown>>;
+        /** Agent-sidebar pages and node surfaces. */
+        agent_pages: unknown[];
+        node_surfaces: unknown[];
         /** Native settings sections, models, mission templates and map
-         * overlays; older agents omit them. */
-        settings?: unknown[];
-        models?: unknown[];
-        mission_templates?: unknown[];
-        map_overlays?: unknown[];
+         * overlays. */
+        settings: unknown[];
+        models: unknown[];
+        mission_templates: unknown[];
+        map_overlays: unknown[];
       };
       locales: string[];
     } | null;
   };
   /** Capability ids currently granted to the plugin (for ui.slot.* gating
-   * without a cloud round-trip). Older agents omit it. */
-  granted_capabilities?: string[];
+   * without a cloud round-trip). */
+  granted_capabilities: string[];
 }
 
 /** One topic's latest published entry in a plugin's state sidecar. */

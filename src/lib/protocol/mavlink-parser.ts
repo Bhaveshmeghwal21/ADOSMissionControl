@@ -9,7 +9,7 @@
  * @module protocol/mavlink-parser
  */
 
-import { CRC_EXTRA, PAYLOAD_LENGTHS } from "./mavlink-crc-extra";
+import { CRC_EXTRA, PAYLOAD_LENGTHS } from "./mavlink-wire.generated";
 
 // Re-export for consumers that import CRC_EXTRA from this module
 export { CRC_EXTRA, PAYLOAD_LENGTHS };

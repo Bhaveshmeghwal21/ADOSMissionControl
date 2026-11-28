@@ -7,11 +7,10 @@
  */
 
 import { v } from "convex/values";
-import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { internalQuery, mutation, query } from "./_generated/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { deleteLiveness } from "./cmdDroneLiveness";
 
 /**
  * A paired-drone row as the row's OWNER is allowed to see it.
@@ -116,7 +115,7 @@ function toOwnerRow(row: Doc<"cmd_drones">): DroneRowForOwner {
 export const listMyDrones = query({
   args: {},
   handler: async (ctx): Promise<DroneRowForOwner[]> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const rows = await ctx.db
       .query("cmd_drones")
@@ -131,7 +130,7 @@ export const listMyDrones = query({
 export const getDrone = query({
   args: { droneId: v.id("cmd_drones") },
   handler: async (ctx, { droneId }): Promise<DroneRowForOwner | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const drone = await ctx.db.get(droneId);
     if (!drone || drone.userId !== userId) return null;
@@ -154,7 +153,7 @@ export const getDrone = query({
 export const getAgentKey = query({
   args: { deviceId: v.string() },
   handler: async (ctx, { deviceId }): Promise<{ apiKey: string } | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const drone = await ctx.db
       .query("cmd_drones")
@@ -181,8 +180,7 @@ export const getDroneByDeviceId = internalQuery({
 export const renameDrone = mutation({
   args: { droneId: v.id("cmd_drones"), name: v.string() },
   handler: async (ctx, { droneId, name }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
     const drone = await ctx.db.get(droneId);
     if (!drone || drone.userId !== userId) throw new Error("Not found");
     await ctx.db.patch(droneId, { name });
@@ -206,36 +204,11 @@ export const unpairDrone = mutation({
   // file's exported types self-referential. `void` keeps the mutation's
   // published shape exactly as it was.
   handler: async (ctx, { droneId }): Promise<void> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
     const drone = await ctx.db.get(droneId);
     if (!drone || drone.userId !== userId) throw new Error("Not found");
     await ctx.runMutation(internal.cmdPairingCleanup.wipeByDeviceIds, {
       deviceIds: [drone.deviceId],
     });
-  },
-});
-
-/** Deduplicate drone records — keeps newest per (userId, deviceId). */
-export const deduplicateDrones = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const all = await ctx.db.query("cmd_drones").collect();
-    const groups = new Map<string, typeof all>();
-    for (const d of all) {
-      const key = `${d.userId}:${d.deviceId}`;
-      groups.set(key, [...(groups.get(key) || []), d]);
-    }
-    let deleted = 0;
-    for (const [, drones] of groups) {
-      if (drones.length <= 1) continue;
-      drones.sort((a, b) => (b.pairedAt || 0) - (a.pairedAt || 0));
-      for (let i = 1; i < drones.length; i++) {
-        await deleteLiveness(ctx, drones[i]._id);
-        await ctx.db.delete(drones[i]._id);
-        deleted++;
-      }
-    }
-    return { deleted };
   },
 });

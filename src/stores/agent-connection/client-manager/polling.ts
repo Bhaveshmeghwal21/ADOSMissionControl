@@ -1,26 +1,5 @@
-import { AgentClient } from "@/lib/agent/client";
-import { relayRefusalFrom, type RelayRefusal } from "@/lib/agent/agent-client/transport";
-import type { AgentStatus, LanStatusFull } from "@/lib/agent/types";
-import { inferCapabilities } from "@/lib/agent/infer-capabilities";
-import { useAgentSystemStore } from "../../agent-system-store";
-import { useAgentPeripheralsStore } from "../../agent-peripherals-store";
-import { useAgentPluginInventoryStore } from "../../agent-plugin-inventory-store";
-import { useFleetNetworkStore } from "../../fleet-network-store";
-import { useVideoStore } from "../../video-store";
-import { resolveAgentWhepUrl } from "@/lib/video/rewrite-whep-host";
-import { useAgentCapabilitiesStore } from "../../agent-capabilities-store";
-import { useLocalNodesStore } from "../../local-nodes-store";
-import { usePairingStore } from "../../pairing-store";
-import { useCommandFleetStore } from "../../command-fleet-store";
-import { probeAgent } from "@/lib/agent/local-pair-client";
-import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { applyFullStatus } from "../apply-full-status";
 import { nextPollDelay, POLL_BASE_MS, POLL_BASE_RELAY_MS } from "../poll-backoff";
-import type {
-  ClientManagerSlice,
-  AgentConnectionSliceCreator,
-  StalePairingInfo,
-} from "../types";
 import type { SliceGet, SliceSet } from "./connect";
 
 // Module-level cleanup function for the tab visibility listener. Lives outside
@@ -30,10 +9,6 @@ let _visibilityCleanup: (() => void) | undefined;
 /** Body of the slice's `startPolling` action. */
 export function startAgentPolling(set: SliceSet, get: SliceGet): void {
   get().stopPolling();
-
-  // Track whether the consolidated endpoint is available (newer agents).
-  // Once confirmed, skip the 4-request fallback path.
-  let useFullEndpoint: boolean | null = null; // null = untried
 
   // The loop self-reschedules only after `poll` settles, so a slow/hung
   // poll can never overlap the next tick. `inFlight` is a second guard for
@@ -68,90 +43,26 @@ export function startAgentPolling(set: SliceSet, get: SliceGet): void {
     inFlight = true;
 
     try {
-      // Try consolidated endpoint first (1 request instead of 4).
-      if (useFullEndpoint !== false) {
-        // Time the request as the control-plane RTT surface. The LAN-direct
-        // status round-trip is the cheapest always-available timing signal;
-        // it is FC-independent (transport latency to the agent, not to the
-        // flight controller). Cloud-relay mode has no client, so this only
-        // ever runs on the LAN-direct path.
-        const rttStart =
-          typeof performance !== "undefined" ? performance.now() : Date.now();
-        // `getFullStatus` resolves null ONLY for an agent that predates the
-        // endpoint; a timeout / relay 504 / network error throws. Treating a
-        // throw as "unsupported" would latch the 4-request fallback on for
-        // the connection's life on one lost datagram, so it stays a plain
-        // failed poll and the next tick retries the consolidated endpoint.
-        let full: LanStatusFull | null;
-        try {
-          full = await client.getFullStatus();
-        } catch {
-          if (stillOurs()) get().noteFetchFailure();
-          return;
-        }
-        // The await settled; the connection may have been torn down or
-        // re-pointed at another node while it was in flight.
-        if (!stillOurs()) return;
-        if (full) {
-          const rttEnd =
-            typeof performance !== "undefined" ? performance.now() : Date.now();
-          get().setControlRttMs(Math.max(0, Math.round(rttEnd - rttStart)));
-          useFullEndpoint = true;
-          // Map consolidated response to the same stores as the 4-endpoint path.
-          applyFullStatus(full, get().agentUrl, pollNodeDeviceId);
-          get().noteFetchSuccess();
-          return;
-        }
-        // The consolidated endpoint is one radio round trip; the fallback is
-        // four concurrent ones on a half-duplex lane. Never trade down here —
-        // retry the full endpoint on the next tick instead. The latch below
-        // is deliberately left unset so that retry actually happens.
-        if (get().relay) {
-          get().noteFetchFailure();
-          return;
-        }
-        // 404 or null = agent doesn't support it.
-        useFullEndpoint = false;
-      }
-
-      // Fallback: parallel requests for older agents. Each fetcher swallows
-      // its own error and reports whether it landed, so the tick's verdict is
-      // "did anything come back" rather than the unconditional success the
-      // self-catching promises used to imply — which reset the failure count
-      // every tick and made the offline threshold unreachable.
-      const results = await Promise.all([
-        useAgentSystemStore.getState().fetchStatus(),
-        useAgentSystemStore.getState().fetchServices(),
-        useAgentSystemStore.getState().fetchResources(),
-      ]);
+      // Time the request as the control-plane RTT surface. The LAN-direct
+      // status round-trip is the cheapest always-available timing signal;
+      // it is FC-independent (transport latency to the agent, not to the
+      // flight controller). Cloud-relay mode has no client, so this only
+      // ever runs on the LAN-direct path.
+      const rttStart =
+        typeof performance !== "undefined" ? performance.now() : Date.now();
+      const full = await client.getFullStatus();
+      // The await settled; the connection may have been torn down or
+      // re-pointed at another node while it was in flight.
       if (!stillOurs()) return;
-
-      // Video status (may not exist on all agents). Under relay the
-      // consolidated response already carries `full.video`, so this extra
-      // round trip would only buy airtime contention.
-      if (!get().relay && typeof client.getVideoStatus === "function") {
-        client.getVideoStatus().then((video) => {
-          if (!stillOurs()) return;
-          if (video) {
-            const deps = video.dependencies
-              ? Object.fromEntries(
-                  Object.entries(video.dependencies).map(([k, v]) => [k, { found: v.found }]),
-                )
-              : undefined;
-            useVideoStore
-              .getState()
-              .setAgentVideoStatus(
-                video.state,
-                resolveAgentWhepUrl(video.whep_url, get().agentUrl),
-                deps,
-              );
-          }
-        }).catch(() => {});
-      }
-      if (results.some(Boolean)) get().noteFetchSuccess();
-      else get().noteFetchFailure();
+      const rttEnd =
+        typeof performance !== "undefined" ? performance.now() : Date.now();
+      get().setControlRttMs(Math.max(0, Math.round(rttEnd - rttStart)));
+      applyFullStatus(full, get().agentUrl, pollNodeDeviceId);
+      get().noteFetchSuccess();
     } catch {
-      get().noteFetchFailure();
+      // A poll from a connection that has since been closed or re-pointed
+      // must not count against the node now selected.
+      if (stillOurs()) get().noteFetchFailure();
     } finally {
       inFlight = false;
     }

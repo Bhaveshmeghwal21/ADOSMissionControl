@@ -5,9 +5,8 @@
  * kicks off a model download, and polls per-model download progress.
  *
  * Mirrors the LAN-direct REST pattern: a base URL + optional API key
- * (sent as `X-ADOS-Key`). All responses are coerced defensively so a
- * future agent that adds fields, or an older agent that omits them,
- * round-trips into a stable GCS-side shape.
+ * (sent as `X-ADOS-Key`). All responses are coerced defensively into a
+ * stable GCS-side shape.
  *
  * The model-registry READS (list / download / status) are HTTPS-LAN-safe:
  * on an HTTPS origin they route through the `/api/lan-pair/vision-models`
@@ -109,8 +108,7 @@ export class VisionAgentClient implements VisionClient {
   }
 
   /** List registry + installed + custom models, the active detector, and
-   * cache usage. `custom` + `active` are absent on older agents and
-   * coerce to `[]` / `null`. */
+   * cache usage. `active` is null while no detector is selected. */
   async listModels(): Promise<VisionModelsResponse> {
     const body = await this.json(
       await this.fetchModels("list", "/api/vision/models", {
@@ -312,7 +310,8 @@ export class VisionAgentClient implements VisionClient {
     kind: "detection" | "depth" | "surfaces" = "detection",
   ): Promise<DetectionDemandResult> {
     const body: Record<string, unknown> = { camera_id: cameraId, hold_s: holdS, owner };
-    // Detection is the agent's default lease kind; older agents know no other.
+    // Detection is the agent's default lease kind, so the body names a kind
+    // only when it differs.
     if (kind !== "detection") body.kind = kind;
     const data = await this.json(
       await timedFetch(`${this.baseUrl}/api/vision/demand`, {
@@ -335,13 +334,13 @@ export class VisionAgentClient implements VisionClient {
    * not only the models in the live detection stream. Direct LAN path — the
    * same posture as the live-detection socket it complements (both are
    * LAN-direct); on a hosted HTTPS session neither flows and the caller falls
-   * back to the stream view. An older agent 404s here → an unknown status.
+   * back to the stream view. A stopped engine answers 503, which throws like
+   * any other failed read and the caller shows the unknown status.
    */
   async getEngineStatus(): Promise<EngineStatus> {
     const res = await timedFetch(`${this.baseUrl}/api/vision/status`, {
       headers: this.headers(),
     });
-    if (res.status === 404) return UNKNOWN_ENGINE_STATUS;
     const body = await this.json(res);
     const e = body as Record<string, unknown>;
     const models = coerceEngineModels(e.models);

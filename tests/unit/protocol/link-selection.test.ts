@@ -9,6 +9,7 @@
  * @license GPL-3.0-only
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { testProtocolEnv } from '../../helpers/protocol-env'
 import { MAVLinkAdapter } from '../../../src/lib/protocol/mavlink-adapter'
 import { buildFrame, resetSequences } from '../../../src/lib/protocol/encoders/frame'
 import type { Transport, TransportEventMap } from '../../../src/lib/protocol/types'
@@ -84,7 +85,7 @@ describe('outbound link selection', () => {
   })
 
   async function connectWith(primary: FakeTransport): Promise<MAVLinkAdapter> {
-    const adapter = new MAVLinkAdapter()
+    const adapter = new MAVLinkAdapter(testProtocolEnv)
     const connecting = adapter.connect(primary)
     primary.receive(vehicleHeartbeat(1))
     await connecting

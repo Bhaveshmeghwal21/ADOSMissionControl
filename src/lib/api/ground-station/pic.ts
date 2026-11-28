@@ -7,9 +7,9 @@ import type {
   PicReleaseResult,
   PicState,
 } from "./types";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import {
   gsRequest,
-  GroundStationApiError,
   GS_FETCH_TIMEOUT_MS,
   type RequestContext,
 } from "./request";
@@ -56,7 +56,7 @@ export function releasePic(
  *
  * Returns { ok: true } on 200, or { ok: false, orphaned: true } on 410
  * (claim already auto-released by the agent). Other non-2xx responses
- * throw GroundStationApiError as usual.
+ * throw AgentHttpError as usual.
  */
 export async function heartbeatPic(
   ctx: RequestContext,
@@ -83,7 +83,7 @@ export async function heartbeatPic(
   if (res.status === 410) return { ok: false, orphaned: true };
   if (!res.ok) {
     const text = await res.text().catch(() => "Unknown error");
-    throw new GroundStationApiError(res.status, text);
+    throw new AgentHttpError(res.status, text);
   }
   // Body is best-effort; success is the 200 itself.
   await res.json().catch(() => undefined);
@@ -107,7 +107,7 @@ export function createPicConfirmToken(
 /**
  * Subscribe to PIC events via WebSocket.
  * Returns an unsubscribe function that closes the socket.
- * Reconnects automatically with exponential backoff on close.
+ * Reconnects on close at a fixed cadence (`openReconnectingSocket`).
  */
 export function subscribePicEvents(
   ctx: RequestContext,

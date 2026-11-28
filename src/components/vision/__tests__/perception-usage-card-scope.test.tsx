@@ -21,7 +21,7 @@ vi.mock("@/components/command/shared/SystemResourceGauges", () => ({
 }));
 
 import { useAgentSystemStore } from "@/stores/agent-system-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { PerceptionUsageCard } from "../PerceptionUsageCard";
 
 afterEach(() => {

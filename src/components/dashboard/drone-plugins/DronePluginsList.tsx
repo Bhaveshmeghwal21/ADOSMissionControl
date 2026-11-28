@@ -25,10 +25,7 @@ import { isDemoMode } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 import { useConvexSkipQueryState } from "@/hooks/use-convex-skip-query";
 import { useNodePluginList } from "@/hooks/use-node-plugin-list";
-import {
-  getDemoDronePluginSummaries,
-  getDemoDronePluginInstalls,
-} from "@/mock/mock-plugins";
+import { useDemoModule } from "@/lib/demo/load";
 import type {
   PluginInstallStatus,
   PluginSource,
@@ -82,11 +79,13 @@ export function DronePluginsList({
   // the empty-state to surface instead of a perpetual loading spinner.
   // Cloud-relay sessions with a real auth identity still get their
   // proper install list.
+  const demo = isDemoMode();
+  const demoPlugins = useDemoModule("plugins", demo);
   const { data: installs, state: installsState } = useConvexSkipQueryState(
     api.cmdPlugins.listForDevice,
     {
       args: { deviceId: agentId },
-      enabled: Boolean(agentId) && !isDemoMode(),
+      enabled: Boolean(agentId) && !demo,
     },
   );
   // The node's own install list over the LAN, when it is LAN-paired.
@@ -104,9 +103,10 @@ export function DronePluginsList({
   // drone tab is observable without Convex. The mock module exposes a
   // shape compatible with the production card.
   const cards = useMemo<DronePluginCardData[]>(() => {
-    if (isDemoMode()) {
-      const summaries = getDemoDronePluginSummaries(agentId);
-      const rows = getDemoDronePluginInstalls(agentId);
+    if (demo) {
+      if (!demoPlugins) return [];
+      const summaries = demoPlugins.getDemoDronePluginSummaries(agentId);
+      const rows = demoPlugins.getDemoDronePluginInstalls(agentId);
       return summaries.map((s, i) => ({
         ...s,
         installId: rows[i]?.installId ?? `demo-install-${i}`,
@@ -197,7 +197,7 @@ export function DronePluginsList({
         failureReason: failureReasons.get(entry.plugin_id),
       }));
     return [...fromConvex, ...fromLan, ...fromAgent];
-  }, [agentId, installs, lanInstalls, inventory]);
+  }, [agentId, installs, lanInstalls, inventory, demo, demoPlugins]);
 
   // Plugins whose signer was revoked while armed: the host disables them
   // on disarm. Only the node's own LAN list carries the flag.
@@ -208,9 +208,10 @@ export function DronePluginsList({
       ),
     [lanInstalls],
   );
-  // Loading only while the Convex query is in flight and nothing else has
-  // produced a card: a skipped or failed query is an empty Convex list.
-  if (installsState === "loading" && cards.length === 0) {
+  // Loading only while the Convex query (or the demo fixtures) are in flight
+  // and nothing else has produced a card: a skipped or failed query is an
+  // empty Convex list.
+  if ((installsState === "loading" || (demo && !demoPlugins)) && cards.length === 0) {
     return (
       <p className="py-8 text-center text-xs text-text-tertiary">
         {t("loading")}

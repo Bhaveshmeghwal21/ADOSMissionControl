@@ -37,7 +37,7 @@
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireUser } from "./lib/callerAuth";
 import { api, internal } from "./_generated/api";
 import { deriveCapabilityTokenKey } from "./lib/capabilityTokenKeys";
 import { signTokenCanonical, type TokenClaims } from "./lib/capabilityTokenSigner";
@@ -67,8 +67,7 @@ export const mintToken = action({
     deviceId: v.string(),
   },
   handler: async (ctx, args): Promise<MintResult> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const install: Doc<"cmd_pluginInstalls"> | null = await ctx.runQuery(
       api.cmdPlugins.getInstall,

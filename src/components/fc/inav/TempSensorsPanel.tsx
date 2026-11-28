@@ -52,15 +52,14 @@ export function TempSensorsPanel() {
   // Poll live readings once the configuration is loaded. A failed read keeps
   // the old stamp, so the freshness gate below blanks the values.
   useEffect(() => {
-    const protocol = selectedProtocol;
-    const getTemperatures = protocol?.getTemperatures?.bind(protocol);
-    if (!hasLoaded || !getTemperatures) return;
+    const inav = selectedProtocol?.facets.inav;
+    if (!hasLoaded || !inav) return;
     let inFlight = false;
     const poll = async () => {
       if (inFlight) return;
       inFlight = true;
       try {
-        const values = await getTemperatures();
+        const values = await inav.getTemperatures();
         setReadings({ values, at: Date.now() });
       } catch { /* stale readings age out */ } finally {
         inFlight = false;
@@ -81,10 +80,10 @@ export function TempSensorsPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getTempSensorConfigs) { setError("Temperature sensor config not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Temperature sensor config not supported"); return; }
     setLoading(true); setError(null);
     try {
-      const data = await protocol.getTempSensorConfigs();
+      const data = await protocol.facets.inav.getTempSensorConfigs();
       setSensors(data); setHasLoaded(true);
     } catch (err) {
       setError(String(err));

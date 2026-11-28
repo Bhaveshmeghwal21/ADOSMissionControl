@@ -4,25 +4,18 @@
  * @license GPL-3.0-only
  */
 
-import type { z } from "zod";
 import { normalizeServiceInfo } from "../../service-state";
 import type { AgentStatus, LogEntry, ServiceInfo, SystemResources } from "../../types";
-import {
-  AgentStatusSchema,
-  ServicesResponseSchema,
-  SystemResourcesRawSchema,
-} from "../../schemas";
+import { AGENT_ROUTES } from "../../agent-api.generated";
 import { agentRequest, type RequestContext } from "../transport";
 import { legacyLogEntry } from "../logging-wire";
 import { snakeLivenessPatch } from "./full-status";
 
-/** A finite number, or undefined when the field is absent or unparseable.
+/** A finite number, or undefined when the field is absent or not a number.
  * `Number(undefined ?? 0)` would report a missing reading as 0, which reads on
  * a gauge as "idle" or "empty" instead of "not reported". */
 function optionalNumber(value: unknown): number | undefined {
-  if (value == null) return undefined;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : undefined;
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
 /**
@@ -67,39 +60,38 @@ export function normaliseSystemResources(
 }
 
 export async function getStatus(ctx: RequestContext): Promise<AgentStatus> {
-  const status = await agentRequest<AgentStatus>(ctx, "/api/status", {
-    schema: AgentStatusSchema as z.ZodType<AgentStatus>,
+  const route = AGENT_ROUTES.getStatus;
+  const status = await agentRequest(ctx, route.path, {
+    schema: route.response,
     allowSchemaFallback: true,
   });
-  // The non-full /api/status route emits the FC-liveness fields in camelCase
-  // too, so the initial-connect render + the getFullStatus-null fallback carry
-  // the gated truth + hint instead of degrading to a bare fc_connected.
-  return { ...status, ...snakeLivenessPatch(status) };
+  // The route emits the FC-liveness fields in camelCase, so the
+  // initial-connect render carries the gated truth + hint instead of
+  // degrading to a bare fc_connected. `AgentStatus` is the GCS view shared
+  // with the cloud heartbeat; its `board` block is open in the contract.
+  return { ...(status as unknown as AgentStatus), ...snakeLivenessPatch(status) };
 }
 
 /** Per-service rows. A metric the agent does not send (the native front sends
  * no CPU, uptime or transition stamp) stays null so the table shows "—". */
 export async function getServices(ctx: RequestContext): Promise<ServiceInfo[]> {
-  const svcRes = await agentRequest<
-    Array<Record<string, unknown>> | { services: Array<Record<string, unknown>> }
-  >(ctx, "/api/services", {
-    schema: ServicesResponseSchema as z.ZodType<
-      Array<Record<string, unknown>> | { services: Array<Record<string, unknown>> }
-    >,
+  const route = AGENT_ROUTES.getServices;
+  const inventory = await agentRequest(ctx, route.path, {
+    schema: route.response,
     allowSchemaFallback: true,
   });
-  const list = Array.isArray(svcRes) ? svcRes : (svcRes.services ?? []);
-  return list.map((s) => normalizeServiceInfo(s));
+  return inventory.services.map((s) => normalizeServiceInfo({ ...s }));
 }
 
 export async function getSystemResources(
   ctx: RequestContext,
 ): Promise<SystemResources> {
-  const res = await agentRequest<Record<string, unknown>>(ctx, "/api/system", {
-    schema: SystemResourcesRawSchema as z.ZodType<Record<string, unknown>>,
+  const route = AGENT_ROUTES.getSystem;
+  const res = await agentRequest(ctx, route.path, {
+    schema: route.response,
     allowSchemaFallback: true,
   });
-  return normaliseSystemResources(res);
+  return normaliseSystemResources({ ...res });
 }
 
 /** Recent log entries, oldest first, in the viewer's `LogEntry` shape. The
@@ -116,7 +108,7 @@ export async function getLogs(
   const query = qs.toString();
   const res = await agentRequest<unknown[] | { entries?: unknown[] }>(
     ctx,
-    `/api/logs${query ? `?${query}` : ""}`,
+    `${AGENT_ROUTES.getLogs.path}${query ? `?${query}` : ""}`,
   );
   const entries = Array.isArray(res) ? res : (res.entries ?? []);
   return [...entries].reverse().map((raw) => legacyLogEntry(raw));

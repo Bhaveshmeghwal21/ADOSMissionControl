@@ -17,7 +17,7 @@
 
 import { useTranslations } from "next-intl";
 import { Shield } from "lucide-react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useSigningStore } from "@/stores/signing-store";
 import { allocateLocalLinkId } from "@/lib/protocol/link-id-allocator";

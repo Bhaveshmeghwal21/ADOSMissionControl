@@ -61,14 +61,14 @@ export function ScriptFileManager({
 
   const refresh = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.listDirectoryViaFtp) {
+    if (!protocol?.facets.ftp) {
       setError("This connection does not support file transfer.");
       return;
     }
     setListing(true);
     setError(null);
     try {
-      const list = await protocol.listDirectoryViaFtp(SCRIPTS_DIR);
+      const list = await protocol.facets.ftp.listDirectoryViaFtp(SCRIPTS_DIR);
       // Only `.lua` files, directories filtered out — the scripts dir is flat.
       setEntries(
         list
@@ -95,7 +95,7 @@ export function ScriptFileManager({
   const doUpload = useCallback(
     async (file: File) => {
       const protocol = selectedProtocol;
-      if (!protocol?.uploadFileViaFtp) {
+      if (!protocol?.facets.ftp) {
         toast(tk("thisConnectionDoesNotSupport"), "error");
         return;
       }
@@ -110,12 +110,10 @@ export function ScriptFileManager({
       const bytes = new Uint8Array(await file.arrayBuffer());
       setUpload({ name: file.name, pct: 0 });
       try {
-        await protocol.uploadFileViaFtp(
-          `${SCRIPTS_DIR}/${file.name}`,
-          bytes,
-          (written, total) =>
-            setUpload({ name: file.name, pct: total ? (written / total) * 100 : 100 }),
-        );
+        await protocol.facets.ftp.uploadFileViaFtp(`${SCRIPTS_DIR}/${file.name}`,
+        bytes,
+        (written, total) =>
+          setUpload({ name: file.name, pct: total ? (written / total) * 100 : 100 }),);
         toast(`Uploaded ${file.name} — reboot the FC to run it.`, "success");
         onUploaded?.();
         await refresh();
@@ -131,9 +129,9 @@ export function ScriptFileManager({
 
   async function doDownload(entry: FtpDirEntry) {
     const protocol = selectedProtocol;
-    if (!protocol?.downloadFileViaFtp) return;
+    if (!protocol?.facets.ftp) return;
     try {
-      const bytes = await protocol.downloadFileViaFtp(`${SCRIPTS_DIR}/${entry.name}`);
+      const bytes = await protocol.facets.ftp.downloadFileViaFtp(`${SCRIPTS_DIR}/${entry.name}`);
       const blob = new Blob([bytes as BlobPart], { type: "text/x-lua" });
       downloadBlob(blob, entry.name);
     } catch (err) {
@@ -147,9 +145,9 @@ export function ScriptFileManager({
     setDeleteTarget(null);
     if (!entry) return;
     const protocol = selectedProtocol;
-    if (!protocol?.removeFileViaFtp) return;
+    if (!protocol?.facets.ftp) return;
     try {
-      await protocol.removeFileViaFtp(`${SCRIPTS_DIR}/${entry.name}`);
+      await protocol.facets.ftp.removeFileViaFtp(`${SCRIPTS_DIR}/${entry.name}`);
       toast(`Deleted ${entry.name}`, "warning");
       await refresh();
     } catch (err) {

@@ -6,9 +6,9 @@
  * a per-row breakdown and disable the install button when the board
  * is hard-incompatible.
  *
- * The helper stays optimistic when data is missing — an older agent
- * heartbeat that omits RAM should not block an install, since the
- * agent revalidates every constraint server-side at archive time.
+ * The helper stays optimistic when data is missing — a drone whose status
+ * has not reported RAM yet should not block an install, since the agent
+ * revalidates every constraint server-side at archive time.
  *
  * @license GPL-3.0-only
  */

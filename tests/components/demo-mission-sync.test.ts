@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { demoStartPlan, seedDemoMissions } from "@/components/layout/DemoMissionSync";
+import { demoStartPlan, seedDemoMissions } from "@/mock/demo-mission-sync";
 import { DEMO_PLANS } from "@/mock/demo-missions";
 import { usePlanLibraryStore } from "@/stores/plan-library-store";
 import { useMissionStore } from "@/stores/mission-store";

@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
 import type { AdosAgentWebFlashInstall } from "@/lib/protocol/firmware/ados-agent-manifest";
 import type { FlashProgress } from "@/lib/protocol/firmware/types";
-import { RockchipBootromFlasher } from "@/lib/protocol/firmware/rockchip-bootrom";
+import { RockchipBootromFlasher } from "@/lib/firmware/rockchip-bootrom";
 import { verifyLiteAgentImageSignature } from "@/lib/protocol/firmware/minisign-public-key";
 import type { UsbDeviceInfo } from "@/lib/usb-device-manager";
 import { concatBytes, sha256Hex } from "./utils";

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { testProtocolEnv } from "../../helpers/protocol-env";
 
 /**
  * A connected MAVLink session signs with whatever key the keystore holds for
@@ -24,7 +25,7 @@ vi.mock("idb-keyval", () => ({
 }));
 
 import { importAndStore, getRecord, getSigner, clear } from "@/lib/protocol/signing-keystore";
-import { bindSigning } from "@/lib/protocol/signing-binding";
+import { bindSigning } from "@/lib/fc/signing-binding";
 import { MAVLinkAdapter } from "@/lib/protocol/mavlink-adapter";
 import type { MavlinkSigner } from "@/lib/protocol/mavlink-signer";
 import { useSigningStore } from "@/stores/signing-store";
@@ -38,7 +39,7 @@ describe("bindSigning", () => {
   beforeEach(() => {
     for (const s of storeById.values()) s.clear();
     useSigningStore.getState().clearAll();
-    adapter = new MAVLinkAdapter();
+    adapter = new MAVLinkAdapter(testProtocolEnv);
     applied = [];
     vi.spyOn(adapter, "setSigner").mockImplementation((s) => {
       applied.push(s);

@@ -19,11 +19,18 @@ import { UplinkPriorityPanel } from "../network/UplinkPriorityPanel";
 import { applyUplinkEvent } from "@/stores/ground-station/uplink-ws";
 import { INITIAL_UPLINK } from "@/stores/ground-station/initial-state";
 
+const STOPPED = {
+  stopped_at: "2026-11-28T10:00:00Z",
+  duration_seconds: 42,
+  size_bytes: 1024,
+};
+
 describe("RecordingResultList", () => {
   it("lists every segment and the interruption count", () => {
     render(
       <RecordingResultList
         result={{
+          ...STOPPED,
           filename: "rec_a.mp4",
           segments: ["rec_a.mp4", "rec_a_part2.mp4"],
           interrupted_count: 1,
@@ -36,7 +43,11 @@ describe("RecordingResultList", () => {
   });
 
   it("omits the interruption line for an unbroken capture", () => {
-    render(<RecordingResultList result={{ filename: "rec_b.mp4", segments: ["rec_b.mp4"], interrupted_count: 0 }} />);
+    render(
+      <RecordingResultList
+        result={{ ...STOPPED, filename: "rec_b.mp4", segments: ["rec_b.mp4"], interrupted_count: 0 }}
+      />,
+    );
     expect(screen.queryByRole("status")).toBeNull();
   });
 });

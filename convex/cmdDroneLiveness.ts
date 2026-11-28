@@ -14,7 +14,7 @@
  */
 
 import { query, type MutationCtx, type QueryCtx } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser } from "./lib/callerAuth";
 import type { Doc, Id } from "./_generated/dataModel";
 
 /** Record a heartbeat for `droneId` at `now`. */
@@ -71,7 +71,7 @@ export async function deleteLiveness(
 export const listMyDroneLiveness = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
 
     const drones = await ctx.db

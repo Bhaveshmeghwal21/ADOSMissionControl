@@ -15,8 +15,8 @@
  * ArduPilot rejects unsigned commands on every non-USB link once a key is
  * set. It needs the LAN client
  * (the config proxy does not forward these routes); a cloud session says so,
- * and an agent build without the routes reads "not exposed", never a
- * fabricated state. Key enrollment stays in the FC Setup Security panel.
+ * never a fabricated state. Key enrollment stays in the FC Setup Security
+ * panel.
  * @license GPL-3.0-only
  */
 
@@ -28,7 +28,7 @@ import type { NodeProfile } from "@/lib/nodes/node-profile";
 import type {
   SigningCapability,
   SigningCounters,
-} from "@/lib/agent/agent-client/types";
+} from "@/lib/agent/agent-api.generated";
 import { formatLogTime } from "../shared/LogViewer";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import type { ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
@@ -61,9 +61,9 @@ interface EndpointEntry {
   enabled: boolean;
 }
 
-/** Parse the `mavlink.endpoints` config list. Returns null when the config
- * does not carry a list (older agent / config not loaded) — distinct from a
- * present-but-empty list. */
+/** Parse the `mavlink.endpoints` config list. Returns null while the config
+ * has not loaded (or carries no list) — distinct from a present-but-empty
+ * list. */
 export function parseEndpoints(
   config: Record<string, unknown> | null,
 ): EndpointEntry[] | null {
@@ -82,21 +82,16 @@ export function parseEndpoints(
     }));
 }
 
-/** The signing sub-surface load result. "unexposed" is an agent build without
- * the routes (404/501); "failed" is any other error. */
+/** The signing sub-surface load result. The agent always serves both signing
+ * routes (`register/system.rs`); "failed" is any error reading them. */
 type SigningLoad =
   | { state: "loading" }
-  | { state: "unexposed" }
   | { state: "failed" }
   | {
       state: "loaded";
       capability: SigningCapability;
       counters: SigningCounters | null;
     };
-
-function isUnexposedError(err: unknown): boolean {
-  return err instanceof Error && /Agent API (404|501)/.test(err.message);
-}
 
 /** Agent capability-reason enum → readable text. Unknown reasons render the
  * agent's own token raw rather than a mislabel. */
@@ -157,9 +152,9 @@ export function MavlinkRoutingSection({
       const counters = await client.getSigningCounters().catch(() => null);
       if (seq !== signingSeq.current) return;
       setSigning({ state: "loaded", capability, counters });
-    } catch (err) {
+    } catch {
       if (seq !== signingSeq.current) return;
-      setSigning({ state: isUnexposedError(err) ? "unexposed" : "failed" });
+      setSigning({ state: "failed" });
     }
   }, [isDrone, client]);
 
@@ -273,8 +268,6 @@ export function MavlinkRoutingSection({
             <p className="text-[11px] text-text-tertiary">
               {t("signingLoading")}
             </p>
-          ) : signing.state === "unexposed" ? (
-            <InfoNote>{t("signingUnexposed")}</InfoNote>
           ) : signing.state === "failed" ? (
             <p className="text-[11px] text-status-error">
               {t("signingLoadFailed")}
@@ -300,8 +293,7 @@ export function MavlinkRoutingSection({
                 />
               ) : null}
               {signing.counters?.observed !== true ? (
-                // No observer on the agent (or an agent that predates the
-                // flag and reports hard-coded zeros): nothing was measured.
+                // No signing observer on the agent: nothing was measured.
                 <ReadRow
                   label={t("signingCountersLabel")}
                   value={t("signingNotMeasured")}

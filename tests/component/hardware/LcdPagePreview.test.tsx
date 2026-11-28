@@ -27,13 +27,13 @@ vi.mock("lucide-react", () => {
   };
 });
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: null }),
 }));
 
 import { LcdPagePreview } from "@/components/hardware/LcdPagePreview";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const initial = useAgentCapabilitiesStore.getState();
 

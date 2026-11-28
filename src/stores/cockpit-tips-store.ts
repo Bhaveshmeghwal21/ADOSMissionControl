@@ -9,8 +9,17 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { z } from "zod";
 
 import { dismissTip, onFlightScreenOpen, resetTips, type TipsState } from "@/lib/hud/tips";
+
+/** The persisted slice; a missing or malformed value starts the tips over. */
+const PersistedTips = z
+  .object({
+    seen: z.array(z.string()).catch([]),
+    openCount: z.number().int().nonnegative().catch(0),
+  })
+  .catch({ seen: [], openCount: 0 });
 
 interface CockpitTipsStore extends TipsState {
   /** Mark a tip seen for good. */
@@ -32,7 +41,11 @@ export const useCockpitTipsStore = create<CockpitTipsStore>()(
     {
       name: "altcmd:cockpit-tips",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ seen: s.seen, openCount: s.openCount }),
+      partialize: (s): TipsState => ({ seen: s.seen, openCount: s.openCount }),
+      // v0 was the same shape, unversioned. Bump `version` and add a branch
+      // here when the persisted shape changes.
+      version: 1,
+      migrate: (persisted): TipsState => PersistedTips.parse(persisted),
     },
   ),
 );

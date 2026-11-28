@@ -26,8 +26,3 @@ export interface TraceConfig {
   field: string;
   color: string;
 }
-
-export const PALETTE = [
-  "#3a82ff", "#eab308", "#22c55e", "#ef4444", "#a855f7",
-  "#f59e0b", "#06b6d4", "#ec4899", "#14b8a6", "#f97316",
-];

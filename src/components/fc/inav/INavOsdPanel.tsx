@@ -64,14 +64,14 @@ export function INavOsdPanel() {
 
   const handleFontFile = useCallback(async (file: File) => {
     const protocol = selectedProtocol;
-    if (!protocol?.uploadOsdFont) {
+    if (!protocol?.facets.msp) {
       toast(t("fontUploadUnavailable"), "error");
       return;
     }
     try {
       const { glyphs } = parseMcmFont(await file.text());
       setFontProgress({ done: 0, total: glyphs.length });
-      const r = await protocol.uploadOsdFont(glyphs, (done, total) => setFontProgress({ done, total }));
+      const r = await protocol.facets.msp.uploadOsdFont(glyphs, (done, total) => setFontProgress({ done, total }));
       toast(r.success ? t("fontUploaded", { count: glyphs.length }) : r.message, r.success ? "success" : "error");
     } catch (err) {
       toast(err instanceof Error ? err.message : t("fontUploadFailed"), "error");
@@ -82,7 +82,7 @@ export function INavOsdPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getOsdLayoutsHeader || !protocol.getOsdAlarms || !protocol.getOsdPreferences) {
+    if (!protocol?.facets.inav) {
       setError("OSD config not available on this firmware");
       return;
     }
@@ -90,9 +90,9 @@ export function INavOsdPanel() {
     setError(null);
     try {
       const [header, al, pref] = await Promise.all([
-        protocol.getOsdLayoutsHeader(),
-        protocol.getOsdAlarms(),
-        protocol.getOsdPreferences(),
+        protocol.facets.inav.getOsdLayoutsHeader(),
+        protocol.facets.inav.getOsdAlarms(),
+        protocol.facets.inav.getOsdPreferences(),
       ]);
       setLayoutsHeader(header);
       setAlarms(al);
@@ -110,11 +110,11 @@ export function INavOsdPanel() {
   const handleSaveAlarms = useCallback(async () => {
     if (!alarms) return;
     const protocol = selectedProtocol;
-    if (!protocol?.setOsdAlarms) return;
+    if (!protocol?.facets.inav) return;
     setSaving(true);
     setError(null);
     try {
-      const result = await protocol.setOsdAlarms(alarms);
+      const result = await protocol.facets.inav.setOsdAlarms(alarms);
       if (!result.success) {
         setError(result.message);
         return;
@@ -130,11 +130,11 @@ export function INavOsdPanel() {
   const handleSavePrefs = useCallback(async () => {
     if (!preferences) return;
     const protocol = selectedProtocol;
-    if (!protocol?.setOsdPreferences) return;
+    if (!protocol?.facets.inav) return;
     setSaving(true);
     setError(null);
     try {
-      const result = await protocol.setOsdPreferences(preferences);
+      const result = await protocol.facets.inav.setOsdPreferences(preferences);
       if (!result.success) {
         setError(result.message);
         return;

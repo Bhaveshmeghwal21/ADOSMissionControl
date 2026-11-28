@@ -204,7 +204,7 @@ function InlineMount({
         if (!cancelled) usePluginConfigCache.getState().seed(agentId, pluginId, values);
       })
       .catch(() => {
-        // Unreadable (plugin host down, older agent): keep what is known.
+        // Unreadable (plugin host down, node unreachable): keep what is known.
       });
     return () => {
       cancelled = true;

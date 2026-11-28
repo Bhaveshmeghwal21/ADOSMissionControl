@@ -15,6 +15,7 @@
  */
 
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { testProtocolEnv } from "../../../../tests/helpers/protocol-env";
 import { MAVLinkAdapter } from "../mavlink-adapter";
 import { buildFrame } from "../encoders/frame";
 import { MavlinkSigner } from "../mavlink-signer";
@@ -89,7 +90,7 @@ function missionAck(type: number, missionType: number): Uint8Array {
 const open: MAVLinkAdapter[] = [];
 
 async function connected(link = new FakeTransport()): Promise<{ adapter: MAVLinkAdapter; link: FakeTransport }> {
-  const adapter = new MAVLinkAdapter();
+  const adapter = new MAVLinkAdapter(testProtocolEnv);
   open.push(adapter);
   const pending = adapter.connect(link);
   link.emit(heartbeat());

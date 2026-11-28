@@ -15,7 +15,7 @@ import type {
   AdosAgentStack,
   AdosAgentWebFlashInstall,
 } from "@/lib/protocol/firmware/ados-agent-manifest";
-import { RockchipBootromFlasher } from "@/lib/protocol/firmware/rockchip-bootrom";
+import { RockchipBootromFlasher } from "@/lib/firmware/rockchip-bootrom";
 import { usbDeviceManager, type UsbDeviceInfo } from "@/lib/usb-device-manager";
 import { TargetBoardCard } from "./agent-stages/TargetBoardCard";
 import { CurlInstallCard } from "./agent-stages/CurlInstallCard";

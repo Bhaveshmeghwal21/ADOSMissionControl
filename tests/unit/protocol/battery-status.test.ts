@@ -79,7 +79,7 @@ describe('bridgeTelemetry battery routing', () => {
 
   beforeEach(() => {
     recordFrameFor.mockClear();
-    useTelemetryStore.getState().clear?.();
+    useTelemetryStore.getState().removeDrone('d1');
     useDroneManager.setState({ selectedDroneId: 'd1' });
     battery = null;
   });
@@ -102,7 +102,7 @@ describe('bridgeTelemetry battery routing', () => {
     battery!({ ...base, id: 0, voltage: 22.4 });
     battery!({ ...base, id: 1, voltage: 5.1, remaining: -1 });
 
-    const ring = useTelemetryStore.getState().battery.toArray();
+    const ring = useTelemetryStore.getState().byDrone.get('d1')?.rings.battery.toArray() ?? [];
     expect(ring.map((b) => b.voltage)).toEqual([22.4]);
     const channels = recordFrameFor.mock.calls.map((c) => c[1]);
     expect(channels).toEqual(['battery', 'battery2']);

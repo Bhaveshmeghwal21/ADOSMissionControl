@@ -36,7 +36,7 @@ import {
   internalQuery,
   query,
 } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import type { Doc, Id } from "./_generated/dataModel";
 
 // ──────────────────────────────────────────────────────────────
@@ -61,8 +61,7 @@ const declaredPermissionValidator = v.object({
 export const generateUploadUrl = action({
   args: {},
   handler: async (ctx): Promise<string> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    await requireUser(ctx);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -129,7 +128,7 @@ export const _insertArchive = internalMutation({
 export const getArchive = query({
   args: { id: v.id("plugin_archives") },
   handler: async (ctx, { id }): Promise<Doc<"plugin_archives"> | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const row = await ctx.db.get(id);
     if (!row || row.userId !== userId) return null;
@@ -172,7 +171,7 @@ export const _findByStorageId = internalQuery({
 export const listMine = query({
   args: {},
   handler: async (ctx): Promise<Doc<"plugin_archives">[]> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const rows = await ctx.db
       .query("plugin_archives")

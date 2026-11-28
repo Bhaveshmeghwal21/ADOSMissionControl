@@ -6,6 +6,7 @@
 
 import type {
   DroneProtocol, Transport, VehicleInfo, CommandResult, ParameterValue,
+  ProtocolFacets, MspFacet, FtpFacet, CameraFacet,
   ProtocolCapabilities, CommandQueueSnapshot, FirmwareHandler, MissionItem, UnifiedFlightMode,
   LogEntry, LogDownloadProgressCallback, FtpDownloadProgressCallback, AccelCalPosition, MissionUploadProgressCallback,
   SysStatusCallback, RadioCallback, EkfCallback, VibrationCallback,
@@ -21,13 +22,14 @@ import { ArduCopterHandler, ArduPlaneHandler, ArduRoverHandler, ArduSubHandler }
 import { PX4Handler } from "@/lib/protocol/firmware/px4";
 import { betaflightHandler } from "@/lib/protocol/firmware/betaflight";
 import { inavHandler } from "@/lib/protocol/firmware/inav";
-import { ParamAbsentError } from "@/lib/protocol/mavlink-adapter-params";
+import { ParamAbsentError } from "@/lib/protocol/mavlink-adapter/params";
 import { decodeBoardId } from "@/lib/protocol/handlers/info-handlers";
 import { MOCK_PARAMS, ARDUPLANE_MOCK_PARAMS, HELI_MOCK_PARAMS, QUADPLANE_MOCK_PARAMS, TAILSITTER_MOCK_PARAMS, TILTROTOR_MOCK_PARAMS, ROVER_MOCK_PARAMS, BOAT_MOCK_PARAMS, type MockParam } from "./mock-params";
 import { PX4_MOCK_PARAMS, PX4_VTOL_MOCK_PARAMS } from "./mock-params-px4";
 import { BETAFLIGHT_MOCK_PARAMS } from "./mock-params-betaflight";
 import { createMockBfRx } from "./mock-bf-rx";
-import { createCallbackArrays, bindOnMethods } from "./mock-protocol-callbacks";
+import { createCallbackStore, bindCallbackMethods } from "@/lib/protocol/mavlink-adapter/callbacks";
+import type { AttitudeCallback, PositionCallback, BatteryCallback, GpsCallback, VfrCallback, RcCallback } from "@/lib/protocol/types";
 import type { ManualControlSample } from "./mock-control-samples";
 import { setMockEkfSourceSet } from "./mock-ekf-source";
 import * as E from "./mock-protocol-emitters";
@@ -51,15 +53,17 @@ import type { MockFirmware } from "./mock-firmware";
 function ok(message = "OK"): CommandResult { return { success: true, resultCode: 0, message }; }
 
 /** The demo FC; its peripherals and stored plans live in MockProtocolPeripherals. */
-export class MockProtocol extends MockProtocolPeripherals implements DroneProtocol {
+export class MockProtocol extends MockProtocolPeripherals implements DroneProtocol, MspFacet, FtpFacet, CameraFacet {
   readonly protocolName = "mock-mavlink";
+  /** As the real adapters: an MSP firmware carries the MSP facet, a MAVLink one FTP and the camera. */
+  readonly facets: ProtocolFacets;
   private _connected = true;
   private handler: FirmwareHandler;
   private _vehicleInfo: VehicleInfo;
   private params: Map<string, MockParam>;
   private defaults: MockParam[];
-  private cbs = createCallbackArrays();
-  private _on = bindOnMethods(this.cbs);
+  private cbs = createCallbackStore();
+  private _on = bindCallbackMethods(this.cbs);
   private calTimers: CalTimer[] = [];
   private tickTimers: ReturnType<typeof setInterval>[] = [];
   private imageCounter = { value: 0 };
@@ -95,26 +99,34 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
       case 'ardupilot-sub':
         this.handler = new ArduSubHandler(); this.defaults = MOCK_PARAMS; this._vehicleInfo = ARDUSUB_VEHICLE_INFO; break;
       case 'betaflight':
-        this.handler = betaflightHandler; this.defaults = BETAFLIGHT_MOCK_PARAMS; this._vehicleInfo = BETAFLIGHT_VEHICLE_INFO;
-        Object.assign(this, createMockBfRx());
-        break;
+        this.handler = betaflightHandler; this.defaults = BETAFLIGHT_MOCK_PARAMS; this._vehicleInfo = BETAFLIGHT_VEHICLE_INFO; break;
       case 'inav-plane':
         // iNav is a name-based MSP settings surface, not a MAVLink parameter set,
-        // so there are no mock MAVLink params to seed; the iNav nav items surface
-        // from inavHandler's capabilities + the plane vehicle class.
+        // so there are no mock MAVLink params to seed. The demo fleet flies its
+        // iNav plane on INavMockProtocol, which carries the iNav facet.
         this.handler = inavHandler; this.defaults = []; this._vehicleInfo = INAV_FW_VEHICLE_INFO; break;
       default:
         this.handler = new ArduCopterHandler(); this.defaults = MOCK_PARAMS; this._vehicleInfo = MOCK_VEHICLE_INFO; break;
     }
     this.params = new Map();
     for (const p of this.defaults) this.params.set(p.name, { ...p });
+    const msp = this._vehicleInfo.firmwareType === "betaflight" || this._vehicleInfo.firmwareType === "inav";
+    this.facets = msp ? { msp: this } : { ftp: this, camera: this };
   }
 
   // ── Emit methods (called by engine) ────────────────────
+  // The demo engine flies the vehicle; these are its MAVLink telemetry
+  // streams, which the drone-manager bridge writes to this drone's record.
+  emitAttitude(d: Parameters<AttitudeCallback>[0]): void { E.emitAttitude(this.cbs, d); }
+  emitPosition(d: Parameters<PositionCallback>[0]): void { E.emitPosition(this.cbs, d); }
+  emitBattery(d: Parameters<BatteryCallback>[0]): void { E.emitBattery(this.cbs, d); }
+  emitGps(d: Parameters<GpsCallback>[0]): void { E.emitGps(this.cbs, d); }
+  emitVfr(d: Parameters<VfrCallback>[0]): void { E.emitVfr(this.cbs, d); }
+  emitRc(d: Parameters<RcCallback>[0]): void { E.emitRc(this.cbs, d); }
   emitStatusText(severity: number, text: string): void { E.emitStatusText(this.cbs, severity, text); }
   /** Emit a synthetic PX4 EVENT (msg 410) to the onEvent subscribers (demo). */
   emitEvent(frame: { id: number; logLevels: number; arguments: Uint8Array; eventTimeBootMs: number }): void {
-    for (const cb of this.cbs.eventCbs) {
+    for (const cb of this.cbs.eventCallbacks) {
       cb({
         id: frame.id,
         eventTimeBootMs: frame.eventTimeBootMs,
@@ -161,7 +173,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   emitAutopilotVersion(d: Parameters<AutopilotVersionCallback>[0]): void { E.emitAutopilotVersion(this.cbs, d); }
   emitCanFrame(d: Parameters<CanFrameCallback>[0]): void { E.emitCanFrame(this.cbs, d); }
   /** MISSION_CURRENT: the mission item the vehicle is flying toward. */
-  emitMissionCurrent(seq: number): void { for (const cb of this.cbs.missionProgressCbs) cb({ currentSeq: seq }); }
+  emitMissionCurrent(seq: number): void { for (const cb of this.cbs.missionProgressCallbacks) cb({ currentSeq: seq }); }
 
   // ── Connection ─────────────────────────────────────────
   get isConnected(): boolean { return this._connected; }
@@ -257,7 +269,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
   getCachedParameterNames(): string[] { return Array.from(this.params.keys()); }
   async getAllParameters(): Promise<ParameterValue[]> {
     const all = Array.from(this.params.values()), count = all.length;
-    for (let i = 0; i < all.length; i++) { const p = all[i]; for (const cb of this.cbs.parameterCbs) cb({ name: p.name, value: p.value, type: p.type, index: i, count }); }
+    for (let i = 0; i < all.length; i++) { const p = all[i]; for (const cb of this.cbs.parameterCallbacks) cb({ name: p.name, value: p.value, type: p.type, index: i, count }); }
     return all.map((p, i) => ({ name: p.name, value: p.value, type: p.type, index: i, count }));
   }
   // The real adapter resolves a canonical name to the firmware's own (PX4
@@ -280,7 +292,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
     const existing = this.params.get(fwName);
     if (existing) existing.value = value; else this.params.set(fwName, { name: fwName, value, type: 9 });
     const pv: ParameterValue = { name, value, type: existing?.type ?? 9, index: Array.from(this.params.keys()).indexOf(fwName), count: this.params.size };
-    for (const cb of this.cbs.parameterCbs) cb(pv);
+    for (const cb of this.cbs.parameterCallbacks) cb(pv);
     return ok(`${name} = ${value}`);
   }
   async resetParametersToDefault(): Promise<CommandResult> {
@@ -312,7 +324,7 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
     const ctx: CalibrationContext = {
       vehicleFirmwareType: this._vehicleInfo.firmwareType, isPX4: this._vehicleInfo.firmwareType === "px4",
       calTimers: this.calTimers,
-      magCalProgressCbs: this.cbs.magCalProgressCbs, magCalReportCbs: this.cbs.magCalReportCbs, accelCalPosCbs: this.cbs.accelCalPosCbs,
+      magCalProgressCbs: this.cbs.magCalProgressCallbacks, magCalReportCbs: this.cbs.magCalReportCallbacks, accelCalPosCbs: this.cbs.accelCalPosCallbacks,
       emitStatusText: (s, t) => this.emitStatusText(s, t), emitAccelCalPos: (p) => E.emitAccelCalPos(this.cbs, p),
       clearCalTimers: () => this.clearCalTimers(),
     };
@@ -357,14 +369,25 @@ export class MockProtocol extends MockProtocolPeripherals implements DroneProtoc
     return () => { clearInterval(id); this.tickTimers = this.tickTimers.filter((t) => t !== id); };
   }
 
+  // ── Betaflight receiver (mock) ─────────────────────────
+  private bfRx = createMockBfRx();
+  getRxConfig() { return this.bfRx.getRxConfig(); }
+  setRxConfig(...a: Parameters<MspFacet["setRxConfig"]>) { return this.bfRx.setRxConfig(...a); }
+  getRxMap() { return this.bfRx.getRxMap(); }
+  setRxMap(...a: Parameters<MspFacet["setRxMap"]>) { return this.bfRx.setRxMap(...a); }
+
   // ── Motor Test / Reboot ────────────────────────────────
   async motorTest(motor: number, throttle: number, duration: number): Promise<CommandResult> { this.emitStatusText(6, `Motor ${motor} test: ${throttle}% for ${duration}s`); return ok(`Motor ${motor} tested`); }
+  async setMotorTestOutputs(throttlesPct: readonly number[], durationSeconds: number): Promise<CommandResult> {
+    if (throttlesPct.some((t) => t > 0)) this.emitStatusText(6, `Motor outputs ${throttlesPct.join("/")}% for ${durationSeconds}s`);
+    return ok("Motor outputs set");
+  }
   async actuatorTest(functionCode: number, value: number, timeoutS: number): Promise<CommandResult> { this.emitStatusText(6, `Actuator ${functionCode} test: ${Number.isNaN(value) ? "stop" : value} for ${timeoutS}s`); return ok("Actuator test sent"); }
   async rebootToBootloader(): Promise<CommandResult> { return ok("Reboot to bootloader (mock)"); }
   async reboot(): Promise<CommandResult> { this.emitStatusText(5, "Rebooting..."); return ok("Reboot (mock)"); }
 
   // ── Serial / Telemetry Tick (delegated) ────────────────
-  sendSerialData(text: string): void { handleSerialCommand({ serialDataCbs: this.cbs.serialDataCbs }, text.trim()); }
+  sendSerialData(text: string): void { handleSerialCommand({ serialDataCbs: this.cbs.serialDataCallbacks }, text.trim()); }
   startMockTelemetryTick(): void {
     this.stopMockTelemetryTick();
     const ctx: TelemetryTickContext = { emitDebug: (d) => this.emitDebug(d), emitGimbalAttitude: (d) => this.emitGimbalAttitude(d), emitObstacleDistance: (d) => this.emitObstacleDistance(d), emitLocalPosition: (d) => this.emitLocalPosition(d), emitCameraImageCaptured: (d) => this.emitCameraImageCaptured(d) };

@@ -7,7 +7,7 @@
 
 import type { MissionItem } from './types'
 import type { MAVLinkFrame } from './mavlink-parser'
-import { firstMissingSeq, type MissionContext, type UploadProgress } from './mavlink-adapter-missions'
+import { firstMissingSeq, type MissionContext, type UploadProgress } from './mavlink-adapter/missions'
 import { decodeFenceMissionItems } from './fence-mission-codec'
 import {
   decodeMissionAck, decodeMissionRequestInt,

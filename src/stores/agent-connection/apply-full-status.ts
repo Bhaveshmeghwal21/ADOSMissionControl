@@ -30,7 +30,7 @@ import { inferCapabilities } from "@/lib/agent/infer-capabilities";
 import { normalizeServiceInfo } from "@/lib/agent/service-state";
 import { resolveAgentWhepUrl } from "@/lib/video/rewrite-whep-host";
 import { radioFleetApplyOf } from "@/lib/hud/status-pill";
-import { useAgentCapabilitiesStore } from "../agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "../agent-capabilities";
 import { useAgentPeripheralsStore } from "../agent-peripherals-store";
 import { useAgentSystemStore } from "../agent-system-store";
 import { useVideoStore } from "../video-store";
@@ -155,6 +155,9 @@ export function applyFullStatus(
   // store atomically with the rest of the snapshot — no null-then-real write
   // that flickers a dependent tab.
   const statusExtras: Record<string, unknown> = {};
+  // The node's profile, so the capability snapshot this path writes names the
+  // node it describes instead of keeping whatever profile the store held.
+  if (typeof full.profile === "string") statusExtras.profile = full.profile;
   if (typeof full.npuTops === "number" && Number.isFinite(full.npuTops)) {
     statusExtras.npuTops = full.npuTops;
   }
@@ -163,7 +166,7 @@ export function applyFullStatus(
   }
   // Node flags: simulator mode and the fitted GNSS / LoRa lanes, which gate
   // the ground station's GNSS and LoRa tabs. A non-boolean is not forwarded,
-  // so a reading from an older agent keeps whatever the store had.
+  // so a reading without the flag keeps whatever the store had.
   for (const key of ["sim", "gnss", "lora"] as const) {
     if (typeof full[key] === "boolean") statusExtras[key] = full[key];
   }

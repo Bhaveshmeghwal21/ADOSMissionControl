@@ -17,7 +17,7 @@ import { ChevronLeft, ChevronRight, AlertTriangle, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AiSuggestionsGate } from "../shared/AiSuggestionsGate";
 import { STEPS, ANALYSIS_TABS, StepIndicator, type AnalysisTab } from "./pid-wizard-steps";
-import { AXIS_COLORS } from "../chart-theme";
+import { AXIS_COLORS } from "@/lib/theme/chart-palette";
 import type { StepResponseEvent } from "@/lib/analysis/types";
 
 interface Props {

@@ -52,7 +52,7 @@ const mockClient = {
   switchCamera: vi.fn(),
 };
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ agentUrl: "http://testnode.local:8080", apiKey: null, client: mockClient }),
 }));

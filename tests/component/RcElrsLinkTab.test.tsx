@@ -33,7 +33,7 @@ vi.mock("lucide-react", () => {
 });
 
 import { RcElrsLinkTab } from "@/components/command/nodes/RcElrsLinkTab";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { CrsfState } from "@/lib/api/ground-station/types";
 
 function makeCrsf(over: Partial<CrsfState> = {}): CrsfState {

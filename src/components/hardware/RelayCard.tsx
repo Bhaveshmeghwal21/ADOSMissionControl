@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useGroundStationStore } from "@/stores/ground-station-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { meshApiFromAgent } from "@/lib/api/ground-station/mesh-source";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { WfbReceiverRelay } from "@/lib/api/ground-station-api";

@@ -20,7 +20,7 @@ vi.mock("@/lib/api/ground-station-api", () => ({ groundStationApiFromAgent: () =
 vi.mock("@/lib/skills", () => ({ registerBuiltins: () => {} }));
 
 import InputDevicesPage from "@/app/config/input/page";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 describe("Controllers page empty state", () => {
   beforeEach(() => {

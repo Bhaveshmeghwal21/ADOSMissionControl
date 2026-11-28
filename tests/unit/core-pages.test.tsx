@@ -18,7 +18,7 @@ import {
   AdvancedPage,
   CloudPage,
 } from "@/components/command/settings/CorePages";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnection = useAgentConnectionStore.getState();
 afterEach(() => {

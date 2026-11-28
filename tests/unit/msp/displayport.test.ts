@@ -87,9 +87,13 @@ describe("displayport store", () => {
   it("drops the live frame when the FC releases the display", () => {
     let emit: (op: DisplayPortOp) => void = () => {};
     const protocol = {
-      onDisplayPort: (cb: (op: DisplayPortOp) => void) => {
-        emit = cb;
-        return () => {};
+      facets: {
+        msp: {
+          onDisplayPort: (cb: (op: DisplayPortOp) => void) => {
+            emit = cb;
+            return () => {};
+          },
+        },
       },
     } as unknown as DroneProtocol;
     useDisplayPortStore.getState().attach(protocol);

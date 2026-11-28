@@ -6,13 +6,15 @@
  * aggregates, and the daemon health/sync badge. The view attaches the client
  * of the node it renders; attaching another client resets the store, and a
  * response that lands after its client was replaced is discarded, so one
- * node's review data never appears under another. All reads degrade
- * gracefully — an older agent (or cloud mode) leaves the store empty and the
- * view shows its empty state rather than throwing.
+ * node's review data never appears under another. No read throws: a node
+ * that answers that its Black Box store is off (the default) sets
+ * `storeOff`, so the view names that state; with no direct client the store
+ * stays empty and the view shows its connect-locally state.
  * @license GPL-3.0-only
  */
 
 import { create } from "zustand";
+import { isLogStoreOff } from "@/lib/agent/agent-client/logging";
 import type {
   AggregatePoint,
   HealthzResponse,
@@ -64,6 +66,9 @@ interface BlackBoxState {
   health: HealthzResponse | null;
   /** True when the resolved durable store reader answered at least once. */
   available: boolean;
+  /** True when the node answered that its Black Box store is not serving
+   * (off by default). The view then says so instead of an empty table. */
+  storeOff: boolean;
   loadingSessions: boolean;
   loadingRows: boolean;
   loadingMore: boolean;
@@ -115,6 +120,7 @@ const initialState: BlackBoxState = {
   stats: null,
   health: null,
   available: false,
+  storeOff: false,
   loadingSessions: false,
   loadingRows: false,
   loadingMore: false,
@@ -141,7 +147,7 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
 
   async fetchSessions() {
     const { client } = get();
-    if (!client?.logging) return;
+    if (!client) return;
     set({ loadingSessions: true });
     try {
       const envelope = await client.logging.sessions({ limit: 50 });
@@ -149,17 +155,23 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
       set({
         sessions: envelope.data,
         available: true,
+        storeOff: false,
         loadingSessions: false,
         lastUpdatedAt: Date.now(),
       });
-    } catch {
-      if (get().client === client) set({ loadingSessions: false });
+    } catch (err) {
+      if (get().client !== client) return;
+      set(
+        isLogStoreOff(err)
+          ? { loadingSessions: false, storeOff: true, available: false }
+          : { loadingSessions: false },
+      );
     }
   },
 
   async fetchRows() {
     const { client, selectedSessionId, filters } = get();
-    if (!client?.logging) return;
+    if (!client) return;
     set({ loadingRows: true });
     try {
       const envelope = await client.logging.query({
@@ -175,17 +187,23 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
         nextCursor: envelope.page.next_cursor,
         hasMore: envelope.page.next_cursor !== null,
         available: true,
+        storeOff: false,
         loadingRows: false,
         lastUpdatedAt: Date.now(),
       });
-    } catch {
-      if (get().client === client) set({ loadingRows: false });
+    } catch (err) {
+      if (get().client !== client) return;
+      set(
+        isLogStoreOff(err)
+          ? { loadingRows: false, storeOff: true, available: false }
+          : { loadingRows: false },
+      );
     }
   },
 
   async fetchMore() {
     const { client, selectedSessionId, filters, nextCursor, loadingMore } = get();
-    if (!client?.logging) return;
+    if (!client) return;
     if (!nextCursor || loadingMore) return;
     set({ loadingMore: true });
     try {
@@ -219,7 +237,7 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
 
   async fetchHistory() {
     const { client, selectedSessionId } = get();
-    if (!client?.logging) return;
+    if (!client) return;
     try {
       const envelope = await client.logging.aggregate({
         metric: [...HISTORY_METRICS],
@@ -241,7 +259,7 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
 
   async fetchHealth() {
     const { client } = get();
-    if (!client?.logging) return;
+    if (!client) return;
     try {
       const [health, stats] = await Promise.all([
         client.logging.healthz(),
@@ -265,7 +283,7 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
 
   async exportWindow() {
     const { client, selectedSessionId, filters } = get();
-    if (!client?.logging) return null;
+    if (!client) return null;
     set({ exporting: true });
     try {
       const { stream, format } = await client.logging.export({
@@ -289,7 +307,7 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
 
   async pushWindow() {
     const { client, selectedSessionId } = get();
-    if (!client?.logging) {
+    if (!client) {
       set({ pushState: "error", pushError: "push_unavailable" });
       return null;
     }

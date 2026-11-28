@@ -106,7 +106,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
 
   async loadFromFc(protocol) {
     if (get().loading) return
-    if (!protocol.downloadMotorMixer || !protocol.downloadServoMixer || !protocol.getMixerConfig) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Mixer tables not supported by this firmware' })
       return
     }
@@ -114,9 +115,9 @@ export const useMixerStore = create<MixerState>((set, get) => ({
     set({ loading: true, error: null })
     try {
       const [motorRules, servoRules, cfg] = await Promise.all([
-        protocol.downloadMotorMixer(),
-        protocol.downloadServoMixer(),
-        protocol.getMixerConfig(),
+        inav.downloadMotorMixer(),
+        inav.downloadServoMixer(),
+        inav.getMixerConfig(),
       ])
       set((st) => slices.patchFor(st, droneId, {
         motorRules, servoRules, loading: false, dirty: false, loaded: true,
@@ -129,7 +130,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
 
   async uploadToFc(protocol) {
     if (get().loading) return
-    if (!protocol.uploadMotorMixer || !protocol.uploadServoMixer) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Mixer tables not supported by this firmware' })
       return
     }
@@ -150,8 +152,8 @@ export const useMixerStore = create<MixerState>((set, get) => ({
     const droneId = get().droneId
     set({ loading: true, error: null })
     try {
-      await protocol.uploadMotorMixer(motorRules)
-      await protocol.uploadServoMixer(servoRules)
+      await inav.uploadMotorMixer(motorRules)
+      await inav.uploadServoMixer(servoRules)
       set((st) => slices.patchFor(st, droneId, { loading: false, dirty: false }))
     } catch (err) {
       set((st) => slices.patchFor(st, droneId, { loading: false, error: formatErrorMessage(err) }))

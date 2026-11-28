@@ -16,10 +16,9 @@ import {
 } from "@/stores/ground-station/error-handler";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { refusalText } from "@/lib/hud/refusal";
-import { GroundStationApiError } from "@/lib/api/ground-station-api";
 
 function coded(status: number, code: string, message?: string) {
-  return new GroundStationApiError(
+  return new AgentHttpError(
     status,
     JSON.stringify({ detail: { error: { code, ...(message ? { message } : {}) } } }),
   );
@@ -41,7 +40,7 @@ describe("roleSwitchErrorMessage", () => {
   });
 
   it("keeps the decoded message for an uncoded failure", () => {
-    const err = new GroundStationApiError(409, JSON.stringify({ detail: "role change already in progress" }));
+    const err = new AgentHttpError(409, JSON.stringify({ detail: "role change already in progress" }));
     expect(roleSwitchErrorMessage(err, "receiver")).toBe("role change already in progress");
     expect(roleSwitchErrorMessage(new Error("Network unreachable"), "direct")).toBe(
       "Network unreachable",
@@ -49,7 +48,7 @@ describe("roleSwitchErrorMessage", () => {
   });
 
   it("no longer maps a bare 403 to install advice", () => {
-    const err = new GroundStationApiError(403, JSON.stringify({ detail: "forbidden" }));
+    const err = new AgentHttpError(403, JSON.stringify({ detail: "forbidden" }));
     expect(roleSwitchErrorMessage(err, "relay")).toBe("forbidden");
   });
 });

@@ -14,8 +14,8 @@ import { specString } from "@/lib/cockpit/spec-strings";
 import { useVideoStreams } from "@/hooks/use-video-streams";
 import { useVideoStreamsStore } from "@/stores/video-streams-store";
 import { useVideoStore } from "@/stores/video-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { AgentClient } from "@/lib/agent/agent-client/client";
 import type { VideoStreamLeg, CameraCapability } from "@/lib/agent/feature-types";
 

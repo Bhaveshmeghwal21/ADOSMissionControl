@@ -29,7 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { resolveNamedIcon } from "@/lib/icons/icon-registry";
 import { pluginMatchesProfile } from "@/lib/plugins/types";
 import type { RegistryCategory, RegistryPluginRow } from "@/lib/plugins/registry-row";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { cn } from "@/lib/utils";
 
 import { RegistryInstalledPill } from "./RegistryCatalogBrowser";

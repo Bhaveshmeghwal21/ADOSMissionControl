@@ -13,7 +13,7 @@ import { useTranslations } from "next-intl";
 import { AlertTriangle, Plug, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFreshness } from "@/lib/agent/freshness";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 export function StaleBanner() {
   const tq = useTranslations("command.staleBanner");

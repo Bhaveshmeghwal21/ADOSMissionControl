@@ -16,8 +16,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Sun, Moon, RefreshCw } from "lucide-react";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";

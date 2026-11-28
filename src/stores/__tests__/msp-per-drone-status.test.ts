@@ -2,9 +2,10 @@
  * @license GPL-3.0-only
  *
  * MSP status words (arming-disable flags, iNav nav status, the ADS-B traffic
- * list) reach the shared telemetry store only from the selected drone. With
- * two MSP drones connected, the pre-arm panel of the drone being watched must
- * never show the other drone's arming blockers or traffic.
+ * list) land in each drone's own telemetry record; the store shows the
+ * selected drone's. With two MSP drones connected, the pre-arm panel of the
+ * drone being watched must never show the other drone's arming blockers or
+ * traffic.
  */
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -15,8 +16,8 @@ import {
   bindMspCallbackMethods,
   createCallbackStore,
   type CallbackStore,
-} from "@/lib/protocol/mavlink-adapter-callbacks";
-import { createMspTelemetryState, dispatchMspTelemetry } from "@/lib/protocol/msp-adapter-telemetry";
+} from "@/lib/protocol/mavlink-adapter/callbacks";
+import { createMspTelemetryState, dispatchMspTelemetry } from "@/lib/protocol/msp-adapter/telemetry";
 import { INAV_MSP } from "@/lib/protocol/msp/msp-decoders-inav";
 import { bridgeTelemetry } from "../drone-manager-bridge";
 import { useDroneManager } from "../drone-manager";
@@ -72,21 +73,16 @@ function connectTwo() {
   const a = mspDrone("drone-a");
   const b = mspDrone("drone-b");
   bridges.push(a.unsubs, b.unsubs);
-  useDroneManager.setState({ selectedDroneId: "drone-b" });
+  useDroneManager.getState().selectDrone("drone-b");
   return { a, b };
 }
 
 afterEach(() => {
   for (const unsubs of bridges.splice(0)) for (const u of unsubs) u();
-  useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
-  useTelemetryStore.setState({
-    armingFlags: null,
-    armingFlagCount: null,
-    navMode: null,
-    navState: null,
-    navAction: null,
-    adsbVehicles: [],
-  });
+  useTelemetryStore.getState().removeDrone("drone-a");
+  useTelemetryStore.getState().removeDrone("drone-b");
+  useDroneManager.getState().selectDrone(null);
+  useDroneManager.setState({ drones: new Map() });
 });
 
 describe("MSP status per drone", () => {
@@ -102,6 +98,8 @@ describe("MSP status per drone", () => {
 
     a.emit(INAV_MSP.MSP2_INAV_STATUS, inavStatus(0x100));
     expect(useTelemetryStore.getState().armingFlags).toBe(0x200);
+    // The unselected drone's own record kept its word.
+    expect(useTelemetryStore.getState().byDrone.get("drone-a")?.status.armingFlags).toBe(0x100);
   });
 
   it("keeps an unselected drone's nav status off the shared store", () => {

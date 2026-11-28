@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 import { describe, it, expect } from 'vitest'
-import { requestDataStreams } from '../../../src/lib/protocol/mavlink-adapter-frame-handlers'
+import { requestDataStreams } from '../../../src/lib/protocol/mavlink-adapter/frame-handlers'
 import { createFirmwareHandlerByType } from '../../../src/lib/protocol/firmware/ardupilot'
 import type { FirmwareType } from '../../../src/lib/protocol/types'
 
@@ -38,7 +38,7 @@ function msgIdOf(frame: Uint8Array): number {
 describe('requestDataStreams', () => {
   it('sends per-message COMMAND_LONG (SET_MESSAGE_INTERVAL) for PX4', () => {
     const { s, sent } = streamCtx('px4')
-    requestDataStreams(s)
+    requestDataStreams(s, true)
     // One COMMAND_LONG (msg 76) per PX4 telemetry message.
     expect(sent.length).toBeGreaterThanOrEqual(10)
     expect(sent.every((f) => msgIdOf(f) === 76)).toBe(true)
@@ -46,7 +46,7 @@ describe('requestDataStreams', () => {
 
   it('sends legacy REQUEST_DATA_STREAM (msg 66) for ArduPilot', () => {
     const { s, sent } = streamCtx('ardupilot-copter')
-    requestDataStreams(s)
+    requestDataStreams(s, true)
     expect(sent.length).toBeGreaterThan(0)
     expect(sent.every((f) => msgIdOf(f) === 66)).toBe(true)
   })
@@ -54,7 +54,7 @@ describe('requestDataStreams', () => {
   it('sends nothing when the transport is disconnected', () => {
     const { s, sent } = streamCtx('px4')
     ;(s.transport as { isConnected: boolean }).isConnected = false
-    requestDataStreams(s)
+    requestDataStreams(s, true)
     expect(sent.length).toBe(0)
   })
 })

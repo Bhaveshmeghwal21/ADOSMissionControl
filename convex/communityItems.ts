@@ -2,7 +2,7 @@ import { query, mutation } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireAdmin, requireUser } from "./lib/callerAuth";
 
 // Most items one public list read returns (newest first), and most per
 // status column on the board.
@@ -131,7 +131,7 @@ export const listByStatus = query({
 export const myUpvotes = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
 
     const upvotes = await ctx.db
@@ -151,8 +151,7 @@ export const create = mutation({
     category: categoryValidator,
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const profile = await ctx.db
       .query("profiles")
@@ -187,8 +186,7 @@ export const update = mutation({
     category: v.optional(categoryValidator),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const profile = await ctx.db
       .query("profiles")
@@ -232,16 +230,7 @@ export const updateStatus = mutation({
     resolvedVersion: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
+    await requireAdmin(ctx);
 
     const { id, ...updates } = args;
     const filtered: Record<string, unknown> = {};
@@ -256,16 +245,7 @@ export const updateStatus = mutation({
 export const remove = mutation({
   args: { id: v.id("community_items") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
+    await requireAdmin(ctx);
 
     // Also delete associated upvotes
     const upvotes = await ctx.db
@@ -283,8 +263,7 @@ export const remove = mutation({
 export const upvote = mutation({
   args: { id: v.id("community_items") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const item = await ctx.db.get(args.id);
     if (!item) throw new Error("Item not found");

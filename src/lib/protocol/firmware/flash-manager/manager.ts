@@ -7,10 +7,10 @@
 
 import type { DroneProtocol, Transport } from "../../types";
 import type { FlashOptions, FlashProgressCallback, FlashLogCallback, FlashUserAction, ParsedFirmware, FirmwareFlasher } from "../types";
-import { STM32SerialFlasher } from "../stm32-serial";
-import { STM32DfuFlasher } from "../stm32-dfu";
+import { STM32SerialFlasher } from "@/lib/firmware/stm32-serial";
+import { STM32DfuFlasher } from "@/lib/firmware/stm32-dfu";
 import { saveFlashParamBackup, type FlashParamBackup } from "../param-backup";
-import { ParamDownloadIncompleteError } from "../../mavlink-adapter-params";
+import { ParamDownloadIncompleteError } from "../../mavlink-adapter/params";
 import { toSerialFilters } from "@/lib/serial-bootloader-ids";
 import { flashRefusal, type FlashOutcome, type ResolvedMethod } from "./refusal";
 import { checkAbort, delay, pollForDfu, probeStRomSync, waitForPx4Bootloader } from "./bootloader-probe";

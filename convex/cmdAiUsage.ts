@@ -1,7 +1,7 @@
 import { query, mutation, internalMutation, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 
 /**
  * AI feature quota. The caller checks `getRemaining` before spending an
@@ -43,7 +43,7 @@ async function usedThisWeek(ctx: QueryCtx, userId: string, feature: string): Pro
 export const getRemaining = query({
   args: { feature: v.optional(v.string()) },
   handler: async (ctx, { feature: featureArg }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
 
     const feature = featureArg ?? "pid_analysis";
@@ -66,8 +66,7 @@ export const getRemaining = query({
 export const record = mutation({
   args: { feature: v.string() },
   handler: async (ctx, { feature }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const weeklyLimit = getWeeklyLimit();
     const used = await usedThisWeek(ctx, userId, feature);

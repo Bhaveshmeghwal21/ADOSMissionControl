@@ -17,7 +17,7 @@ import { VisionSummaryCard } from "../VisionSummaryCard";
 import { PerceptionSessionCard } from "../PerceptionSessionCard";
 import { VisionPipelinesPanel } from "../VisionPipelinesPanel";
 import { VisionInputsPanel } from "../VisionInputsPanel";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { AgentCapabilitySnapshot } from "@/stores/agent-capabilities/types";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 

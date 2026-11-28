@@ -42,7 +42,8 @@ export function BfSettingsPanel() {
 
   const read = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.cliSettings) {
+    const cli = protocol?.facets.msp?.cliSettings;
+    if (!protocol || !cli) {
       setError("Betaflight CLI is not available on this connection");
       return;
     }
@@ -50,7 +51,7 @@ export function BfSettingsPanel() {
     setError(null);
     try {
       const [dumped, meta] = await Promise.all([
-        protocol.cliSettings.enumerate(),
+        cli.enumerate(),
         loadBfSettingsMetadata(protocol.getVehicleInfo()?.firmwareVersionString),
       ]);
       setSettings(dumped);
@@ -75,13 +76,13 @@ export function BfSettingsPanel() {
   }, [settings]);
 
   const write = useCallback(async (persist: boolean) => {
-    const protocol = selectedProtocol;
-    if (!protocol?.cliSettings || modified.size === 0) return;
+    const cli = selectedProtocol?.facets.msp?.cliSettings;
+    if (!cli || modified.size === 0) return;
     setLoading(true);
     setError(null);
     const changes = [...modified.entries()].map(([name, value]) => ({ name, value }));
     try {
-      const r = await protocol.cliSettings.applySettings(changes, { persist });
+      const r = await cli.applySettings(changes, { persist });
       if (r.success) {
         setSettings((prev) => prev.map((s) => (modified.has(s.name) ? { ...s, value: modified.get(s.name)! } : s)));
         setModified(new Map());

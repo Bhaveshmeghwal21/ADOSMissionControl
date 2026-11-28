@@ -31,7 +31,7 @@ import {
   type InlineTrust,
 } from "./inline-trust";
 import { pluginClientForReach, resolveNodeAgentReach } from "./node-agent-reach";
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 
 /** A verified, imported inline module and the source its assets come from. */
 export interface InlineBundle {

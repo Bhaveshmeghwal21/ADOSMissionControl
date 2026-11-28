@@ -25,7 +25,7 @@ import path from "node:path";
 import YAML from "yaml";
 import { describe, expect, it } from "vitest";
 
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 
 const CORPUS = path.resolve(
   __dirname,

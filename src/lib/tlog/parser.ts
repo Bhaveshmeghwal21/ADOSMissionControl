@@ -15,7 +15,7 @@ import type { TelemetryFrame } from "../telemetry-recorder";
 import type { FlightRecord } from "../types";
 import { haversineDistance } from "../geo/distance";
 import { decimatePath } from "../flight-lifecycle/decimate";
-import { CRC_EXTRA } from "../protocol/mavlink-crc-extra";
+import { CRC_EXTRA } from "../protocol/mavlink-wire.generated";
 import { crc16, crc16Accumulate } from "../protocol/mavlink-parser";
 
 export interface TlogPacket {

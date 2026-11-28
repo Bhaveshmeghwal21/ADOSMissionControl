@@ -19,7 +19,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { getMergedCapabilityMeta } from "@/lib/plugins/capabilities";
 
 // `ADOSMissionControlGCS/` is a sibling of `ADOSExtensions/` inside the

@@ -16,6 +16,7 @@
 import dynamic from "next/dynamic";
 import { useAutoReconnect } from "@/hooks/use-auto-reconnect";
 import { useSettingsStore } from "@/stores/settings-store";
+import { loadDemo } from "@/lib/demo/load";
 import { DemoResidueSweep } from "./DemoResidueSweep";
 import { StatusTextLogBridge } from "./StatusTextLogBridge";
 import { AudioSettingsBridge } from "@/components/config/AudioSettingsBridge";
@@ -27,16 +28,14 @@ import { RelayedDroneBridge } from "@/components/dashboard/RelayedDroneBridge";
 import { RelayedMavlinkBridge } from "@/components/dashboard/RelayedMavlinkBridge";
 
 /**
- * Demo mode pulls in the whole 11.8k-LOC `src/mock/` tree — the mock
- * protocol, the iNav mock and a 1427-line parameter table. A static import
- * here put every byte of it in the shared chunk of every production page,
- * for a feature gated behind a persisted settings boolean that is off by
- * default. `next/dynamic` with `ssr: false` moves it to its own chunk, and it
- * is rendered only when demo mode is on, so the chunk is fetched only then.
- * The residue sweep that must run when demo is OFF carries no mock imports.
+ * Demo mode pulls in the whole `src/mock/` tree: the mock protocols, the iNav
+ * mock and the parameter tables. `loadDemo` keeps it out of every production
+ * chunk, and `next/dynamic` with `ssr: false` renders the provider only when
+ * demo mode is on, so its chunk is fetched only then. The residue sweep that
+ * must run when demo is OFF carries no mock imports.
  */
 const DemoProvider = dynamic(
-  () => import("./DemoProvider").then((m) => m.DemoProvider),
+  () => loadDemo("provider").then((m) => m.DemoProvider),
   { ssr: false },
 );
 

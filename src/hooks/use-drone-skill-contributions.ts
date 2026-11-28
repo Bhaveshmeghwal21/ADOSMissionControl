@@ -33,7 +33,7 @@ import { isDemoMode } from "@/lib/utils";
 import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
-import { getDemoDroneSkillContributions } from "@/mock/mock-plugin-skills";
+import { useDemoModule } from "@/lib/demo/load";
 import {
   mapSkillCategory,
   type DroneSkillContribution,
@@ -150,10 +150,13 @@ export interface PluginSkillGate {
  */
 export function useDroneSkillGates(agentId: string | undefined): PluginSkillGate[] | null {
   const rows = useSkillInstallRows(agentId);
+  const demo = isDemoMode();
+  const demoSkills = useDemoModule("pluginSkills", demo);
   return useMemo(() => {
     if (!agentId) return [];
-    if (isDemoMode()) {
-      return getDemoDroneSkillContributions(agentId).map((c) => ({
+    if (demo) {
+      if (!demoSkills) return null;
+      return demoSkills.getDemoDroneSkillContributions(agentId).map((c) => ({
         pluginId: c.pluginId,
         configKey: c.configKey,
         confirm: c.confirm,
@@ -175,7 +178,7 @@ export function useDroneSkillGates(agentId: string | undefined): PluginSkillGate
       }
     }
     return out;
-  }, [agentId, rows]);
+  }, [agentId, rows, demo, demoSkills]);
 }
 
 function pluginRunnable(status: InstallRowForDevice["status"]): boolean {
@@ -217,12 +220,14 @@ export function useDroneSkillContributions(
   agentId: string | undefined,
 ): DroneSkillContribution[] | null {
   const rows = useSkillInstallRows(agentId);
+  const demo = isDemoMode();
+  const demoSkills = useDemoModule("pluginSkills", demo);
 
   return useMemo(() => {
     if (!agentId) return [];
 
-    if (isDemoMode()) {
-      return sortSkills(getDemoDroneSkillContributions(agentId));
+    if (demo) {
+      return demoSkills ? sortSkills(demoSkills.getDemoDroneSkillContributions(agentId)) : null;
     }
 
     if (!rows) return null;
@@ -264,7 +269,7 @@ export function useDroneSkillContributions(
     }
 
     return sortSkills(out);
-  }, [agentId, rows]);
+  }, [agentId, rows, demo, demoSkills]);
 }
 
 /**

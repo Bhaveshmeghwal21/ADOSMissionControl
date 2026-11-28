@@ -15,17 +15,10 @@
  *   - programming   : MSP2_INAV_SET_LOGIC_CONDITIONS / SET_PROGRAMMING_PID
  *   - motor-mixer   : MSP2_COMMON_SET_MOTOR_MIXER (shared with iNav)
  *
- * Two extra encoders that physically live in the iNav decoders module
- * (encodeMspSetWp, encodeMspINavSetSafehome) are re-exported here for
- * backward compat so callers continue to import everything from this path.
- *
  * All multi-byte values are little-endian to match MSP wire convention.
  *
  * @module protocol/msp/msp-encoders-inav
  */
-
-// ── Encoders that live in the decoders file (backward compat) ─────
-export { encodeMspSetWp, encodeMspINavSetSafehome } from './msp-decoders-inav';
 
 // ── Per-family iNav encoders ──────────────────────────────────────
 export {

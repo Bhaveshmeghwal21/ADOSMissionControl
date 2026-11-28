@@ -8,6 +8,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useTelemetryVersion } from "@/hooks/use-telemetry-latest";
 import { formatDecimal } from "@/lib/i18n/format";
 import { knownRemainingPct } from "@/lib/battery";
 
@@ -48,8 +49,8 @@ const FIX_KEYS: Record<number, string> = {
 export function ReplayTelemetryPanel() {
   const tk = useTranslations("history.replayTelemetryPanel");
   // The rings are mutated in place, so the buffer references never change;
-  // `_version` is what moves on every replayed push.
-  useTelemetryStore((s) => s._version);
+  // the telemetry version is what moves on every replayed push.
+  useTelemetryVersion();
   const posBuffer = useTelemetryStore((s) => s.position);
   const attBuffer = useTelemetryStore((s) => s.attitude);
   const batBuffer = useTelemetryStore((s) => s.battery);

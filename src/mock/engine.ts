@@ -67,8 +67,9 @@ interface DroneSimState {
   loopTrail: [number, number][];
   loopCount: number;
   /** Whether an iNav mock's self-driven telemetry tick is currently running.
-   * The tick writes GLOBAL telemetry-store state (nav/arming/adsb), so it must
-   * only run while this drone is selected — the tick loop gates it. */
+   * The tick emits the mock's own parked-or-drifting position, which would
+   * fight the loop this engine flies it on in the registry, so it runs only
+   * while this drone is selected — the tick loop gates it. */
   inavTicking: boolean;
   /** MISSION_CURRENT seq for each loop point as the target, and the mission's
    * item count without home: what the vehicle reports flying its loop. */
@@ -149,11 +150,11 @@ class MockFlightEngine {
         { type: "websocket", url: "mock://demo" },
         { ownsFleetRow: false, autoSelect: false });
       // The iNav mock drives its own MSP settings + telemetry. connect() marks
-      // it connected (so FC panels load) and, after a short delay, auto-starts
-      // its self-tick. That tick writes GLOBAL telemetry state (nav/arming/adsb)
-      // directly (not through the selection-gated bridge), so hand tick control
-      // to the selection-gated tick loop below: stop the auto-started tick
-      // unless this drone is the selected one.
+      // it connected (so FC panels load) and auto-starts its self-tick. Its
+      // frames reach this drone's record through the bridge, but the position
+      // it reports is its own, not the loop the engine flies it on, so hand
+      // tick control to the selection-gated tick loop below: stop the
+      // auto-started tick unless this drone is the selected one.
       if (state.protocol instanceof INavMockProtocol) {
         const p = state.protocol;
         const st = state;
@@ -262,9 +263,8 @@ class MockFlightEngine {
       state.tickCount++;
       const cfg = state.config;
 
-      // Selection-gate the iNav mock's self-tick: it writes GLOBAL telemetry
-      // state (nav/arming/adsb), so it may only run while selected, or it would
-      // clobber the selected drone's telemetry.
+      // Selection-gate the iNav mock's self-tick: its own position would
+      // fight the engine's loop in the registry, so it runs only while selected.
       if (state.protocol instanceof INavMockProtocol && state.protocol.isConnected) {
         const sel = nid(cfg.id) === selectedId;
         if (sel && !state.inavTicking) {

@@ -43,7 +43,7 @@
  */
 
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { isDemoMode } from "@/lib/utils";
 import { usePairingStore, type PairedDrone } from "@/stores/pairing-store";
 import type { RelayReach } from "@/lib/nodes/relay-reach";

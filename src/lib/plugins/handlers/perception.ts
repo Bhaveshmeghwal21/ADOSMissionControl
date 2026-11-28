@@ -24,7 +24,7 @@
  */
 
 import type { BridgeHandler, BridgeHandlerContext } from "@/lib/plugins/bridge";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { perMount } from "./per-mount";
 import {
   useVisionDetectionsStore,

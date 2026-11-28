@@ -47,10 +47,10 @@ export function ControlProfilePanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getActiveProfiles) { setError("Control profiles are not available on this firmware"); return; }
+    if (!protocol?.facets.inav) { setError("Control profiles are not available on this firmware"); return; }
     setLoading(true); setError(null);
     try {
-      const { controlProfile } = await protocol.getActiveProfiles();
+      const { controlProfile } = await protocol.facets.inav.getActiveProfiles();
       setInfo({ activeProfile: controlProfile, profileCount: 3 });
       setHasLoaded(true);
     } catch (err) {
@@ -70,15 +70,15 @@ export function ControlProfilePanel() {
     setPendingProfile(null);
     if (idx === null) return;
     const protocol = selectedProtocol;
-    if (!protocol?.selectControlProfile || !protocol.getActiveProfiles) {
+    if (!protocol?.facets.inav) {
       setError("Control profiles are not available on this firmware");
       return;
     }
     setLoading(true); setError(null);
     try {
-      const result = await protocol.selectControlProfile(idx);
+      const result = await protocol.facets.inav.selectControlProfile(idx);
       if (!result.success) { setError(result.message); return; }
-      const { controlProfile } = await protocol.getActiveProfiles();
+      const { controlProfile } = await protocol.facets.inav.getActiveProfiles();
       setInfo((prev) => ({ ...prev, activeProfile: controlProfile }));
       if (controlProfile !== idx) setError(`The flight controller stayed on control profile ${controlProfile + 1}`);
     } catch (err) {

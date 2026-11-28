@@ -12,7 +12,8 @@
  */
 
 import { create } from "zustand";
-import type { SigningCapability } from "@/lib/agent/client";
+import type { SigningCapability } from "@/lib/agent/agent-api.generated";
+import type { LinkSigningCounters } from "@/lib/protocol/env";
 
 export type EnrollmentUIState =
   | "unknown"                // not yet checked
@@ -33,17 +34,6 @@ export interface DroneSigningState {
   previousKeyId: string | null;
   hasBrowserKey: boolean;
   enrollmentState: EnrollmentUIState;
-}
-
-/**
- * Inbound signature counters for one MAVLink link. `signedOk` / `signedBad`
- * count only while a signing key is loaded (no key, nothing to verify with);
- * `unsigned` counts every frame that arrived without a signature.
- */
-export interface LinkSigningCounters {
-  signedOk: number;
-  signedBad: number;
-  unsigned: number;
 }
 
 interface SigningStoreState {

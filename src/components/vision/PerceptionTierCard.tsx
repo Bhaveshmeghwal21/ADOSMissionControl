@@ -18,7 +18,7 @@ import { Cpu, Layers } from "lucide-react";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 import { perceptionFeedState } from "@/lib/vision/perception-health";
 

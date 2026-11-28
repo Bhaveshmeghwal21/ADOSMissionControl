@@ -135,7 +135,7 @@ agent:
         description: "Fire the laser rangefinder and report the slant range in metres (laser models). Fires the laser."
         # Firing the laser is an operator-present, confirmed action (matching the
         # human fire-rangefinder Skill's confirm), so it carries the flight class.
-        safety_class: flight
+        safety_class: flight_action
         inputSchema:
           type: object
           properties: {}
@@ -143,7 +143,7 @@ agent:
         title: "Geolocate the subject"
         description: "Fire the rangefinder and resolve the pointed subject's latitude and longitude from the gimbal angles and vehicle pose (laser models). Fires the laser."
         # Fires the laser to range the subject, so it too carries the flight class.
-        safety_class: flight
+        safety_class: flight_action
         inputSchema:
           type: object
           properties: {}

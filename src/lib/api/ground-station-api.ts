@@ -12,7 +12,7 @@ import type {
   OledUpdate, PairJoinRequest, PicEvent, ScreensUpdate, UplinkEvent,
 } from "./ground-station/types";
 export type * from "./ground-station/types";
-import { GroundStationApiError, type RequestContext } from "./ground-station/request";
+import type { RequestContext } from "./ground-station/request";
 import type { ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { getStatus } from "./ground-station/status";
 import * as wfb from "./ground-station/wfb";
@@ -27,7 +27,6 @@ import * as lora from "./ground-station/lora";
 import * as adapters from "./ground-station/radio-adapters";
 import * as uplinkHandover from "./ground-station/uplink-handover";
 
-export { GroundStationApiError };
 export type { FleetHeroSlot, FleetHeroResult } from "./ground-station/fleet";
 export { gnssBaseBody, type GnssBaseDraft } from "./ground-station/gnss";
 export {

@@ -9,7 +9,7 @@
 
 import { renderHook } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import en from "../../../locales/en.json";
 
@@ -28,8 +28,9 @@ vi.mock("convex/react", () => {
   return { useConvex: () => convex };
 });
 
-import { applySweep, emptySweepCloud, parseSweep } from "@/components/drone-detail/map/sweep-cloud";
+import { applySweep, emptySweepCloud, parseSweep } from "@/lib/reconstruct/sweep-cloud";
 import { usePluginContributions } from "@/hooks/use-plugin-contributions";
+import { loadDemo } from "@/lib/demo/load";
 import { CLOUD_HEIGHT_M, demoPointCloud, demoSweepReply } from "@/mock/mock-live-map";
 import { PILLARS, ROOM_HALF_M } from "@/mock/mock-nav-world";
 
@@ -67,6 +68,11 @@ describe("demoSweepReply", () => {
 });
 
 describe("demo extension pages", () => {
+  // The pages load through the demo loader; once loaded they render at once.
+  beforeAll(async () => {
+    await Promise.all([loadDemo("followMe"), loadDemo("extensionPages")]);
+  });
+
   function pages(slot: "node.agent.page" | "node.surface", profile: "drone" | "visor" | "workstation") {
     const { result } = renderHook(() => usePluginContributions("alpha-1", slot, profile), {
       wrapper: ({ children }) => (

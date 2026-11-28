@@ -4,12 +4,13 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { RefreshCw, EyeOff, Eye, Radio, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { hasClientPath } from "@/lib/agent/config-access";
 import type { LogEntry } from "@/lib/agent/types";
 import type { LogTail, LoggingRow } from "@/lib/agent/agent-client/logging";
 import { getFreshness, useClockTick } from "@/lib/agent/freshness";
 import { useClockStore } from "@/stores/clock-store";
+import { useAgentSystemStore } from "@/stores/agent-system-store";
 
 interface LogViewerProps {
   logs: LogEntry[];
@@ -49,12 +50,12 @@ const TAIL_RETRY_MS = 3000;
 /** Cadence of the prop-feed refresh while no live tail is attached. */
 const LOG_POLL_MS = 5000;
 
-// Render a log entry's timestamp as HH:MM:SS in the browser's local time
-// zone, whichever form it arrives in: an ISO-8601 string with an offset (the
-// durable store) or a raw epoch number (older agents). Both paths go through
-// Date so an agent-offset string and an epoch for the same instant read the
-// same wall time. Returns "" for anything unparseable so a malformed entry
-// never throws.
+// Render a timestamp as HH:MM:SS in the browser's local time zone, whichever
+// form it arrives in: an ISO-8601 string with an offset (log entries and the
+// durable store) or an epoch number in seconds or milliseconds (the session
+// and counter feeds that reuse this formatter). Both paths go through Date so
+// an agent-offset string and an epoch for the same instant read the same wall
+// time. Returns "" for anything unparseable so a malformed entry never throws.
 export function formatLogTime(ts: unknown): string {
   let ms: number;
   if (typeof ts === "string") {
@@ -92,8 +93,13 @@ function rowToEntry(row: LoggingRow): LogEntry {
 
 export function LogViewer({ logs, onRefresh }: LogViewerProps) {
   const t = useTranslations("agent");
+  const tStore = useTranslations("blackbox");
   const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
   const client = useAgentConnectionStore((s) => s.client);
+  // The node answered that its Black Box store is not running: every log
+  // read here comes from that store, so the viewer says so (and where the
+  // node's logs are) instead of "No logs".
+  const logStoreOff = useAgentSystemStore((s) => s.logStoreOff);
 
   const levelFilters = useMemo(() =>
     levelFilterKeys.map((f) => ({ label: t(f.key), value: f.value })),
@@ -106,7 +112,8 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
   // Live tail state. When a tail stream is attached, `liveActive` is true
   // and `liveLogs` (newest-appended) is the primary feed; the store-fed
   // `logs` prop becomes the seed/fallback. When no tail is available
-  // (cloud mode, older agent, no EventSource) we keep showing the prop.
+  // (cloud mode, a node whose Black Box store is off, no EventSource) we keep
+  // showing the prop.
   const [liveActive, setLiveActive] = useState(false);
   const [liveLogs, setLiveLogs] = useState<LogEntry[]>([]);
   // Bumped by the retry timer after a tail drops, which re-runs the attach
@@ -384,9 +391,18 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
           </div>
         )}
         {visibleLogs.length === 0 ? (
-          <p className="text-text-tertiary text-center py-4">
-            {cloudMode ? t("waitingForLogs") : t("noLogs")}
-          </p>
+          logStoreOff && !liveActive ? (
+            <div className="flex flex-col items-center gap-1 py-4 text-center">
+              <p className="text-text-secondary">{tStore("storeOff")}</p>
+              <p className="text-text-tertiary max-w-md font-sans">
+                {tStore("storeOffHint")}
+              </p>
+            </div>
+          ) : (
+            <p className="text-text-tertiary text-center py-4">
+              {cloudMode ? t("waitingForLogs") : t("noLogs")}
+            </p>
+          )
         ) : (
           visibleLogs.map((entry, i) => (
             <div key={i} className="flex gap-2 py-0.5">

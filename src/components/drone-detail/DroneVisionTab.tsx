@@ -34,7 +34,7 @@ import { ModelPicker } from "@/components/vision/ModelPicker";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { connectVisionDetections } from "@/lib/agent/vision-detections-ws";
 import { isDemoMode } from "@/lib/utils";

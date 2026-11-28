@@ -31,7 +31,7 @@ import {
   cmdSetRelay,
   cmdCommitParamsToFlash,
   type CommandContext,
-} from "../mavlink-adapter-commands";
+} from "../mavlink-adapter/commands";
 import { CommandQueue } from "../command-queue";
 import { buildFrame, resetSequences } from "../encoders/frame";
 import type { CommandResult } from "../types";

@@ -91,7 +91,7 @@ function node(deviceId: string): LocalNode | undefined {
 beforeEach(() => {
   h.probeAgent.mockReset();
   h.getFullStatus.mockReset();
-  h.getFullStatus.mockResolvedValue(null);
+  h.getFullStatus.mockRejectedValue(new Error("unreachable"));
   useLocalNodesStore.setState({ nodes: [localNode(FOCUSED), localNode(BACKGROUND)] });
   usePairingStore.setState({ selectedPairedId: nodeIdForDevice(FOCUSED) });
 });

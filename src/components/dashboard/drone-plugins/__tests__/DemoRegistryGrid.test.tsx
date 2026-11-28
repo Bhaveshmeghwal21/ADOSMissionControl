@@ -28,7 +28,7 @@ vi.mock("@/components/plugins/PluginInstallDialog", () => ({
     ) : null,
 }));
 
-import { DemoRegistryGrid } from "../DemoRegistryGrid";
+import { DemoRegistryGrid } from "@/mock/demo-registry-grid";
 
 const browse = messages.pluginRegistry.browse;
 const DRONE = "alpha-1";

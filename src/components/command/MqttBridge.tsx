@@ -9,8 +9,8 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo, useRef } from "react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { resolveLanAgentUrl } from "@/lib/agent/resolve-agent";
@@ -79,11 +79,13 @@ export function MqttBridge({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cloudDeviceId, nodes]);
   const { toast } = useToast();
-  const toastRef = useRef(toast);
-  toastRef.current = toast;
   const t = useTranslations("plugins");
-  const tRef = useRef(t);
-  tRef.current = t;
+  // The client's handlers outlive renders; these read the current toast and
+  // translations when a message lands.
+  const showToast = useEffectEvent((message: string, status: Parameters<typeof toast>[1]) => toast(message, status));
+  const updateAvailableText = useEffectEvent((vars: { id: string; from: string; to: string }) =>
+    t("updateAvailable", vars),
+  );
   const clientRef = useRef<unknown>(null);
   // Set once the client exists; releases subscriptions, listeners and socket.
   const teardownRef = useRef<(() => void) | null>(null);
@@ -189,10 +191,7 @@ export function MqttBridge({
             // message will ever arrive.
             if (!cancelled) {
               setMqttConnected(false);
-              toastRef.current(
-                "Cloud telemetry subscription failed; the broker refused it.",
-                "error",
-              );
+              showToast("Cloud telemetry subscription failed; the broker refused it.", "error");
             }
           });
         });
@@ -270,8 +269,8 @@ export function MqttBridge({
                     ? data.timestamp_ms
                     : Date.now(),
               });
-              toastRef.current(
-                tRef.current("updateAvailable", {
+              showToast(
+                updateAvailableText({
                   id: String(data.plugin_id),
                   from: String(data.current_version),
                   to: String(data.latest_version),

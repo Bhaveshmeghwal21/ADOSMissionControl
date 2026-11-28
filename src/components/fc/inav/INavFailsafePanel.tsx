@@ -15,7 +15,7 @@ import { ShieldAlert, Upload } from "lucide-react";
 import { useSettingsParams } from "@/hooks/use-settings-params";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import {
-  emptySettingGroup, enumOptionsFor, readSettingGroup, writeSettingGroup,
+  emptySettingGroup, enumOptionsFor, inavSettings, inavSettingsSupported, readSettingGroup, writeSettingGroup,
   type SettingGroup, type SettingSpec,
 } from "./inav-setting-fields";
 import { SettingNumberField } from "./SettingNumberField";
@@ -36,9 +36,8 @@ const FAILSAFE_PROCEDURE_OPTIONS = [
   { value: "3", label: "None" },
 ];
 
-const settingsSupported = (p: DroneProtocol): boolean => !!p.settings;
-const readFailsafe = (p: DroneProtocol) => readSettingGroup(p.settings!, SPECS);
-const writeFailsafe = (p: DroneProtocol, g: SettingGroup<FailsafeKey>) => writeSettingGroup(p.settings!, SPECS, g);
+const readFailsafe = (p: DroneProtocol) => readSettingGroup(inavSettings(p), SPECS);
+const writeFailsafe = (p: DroneProtocol, g: SettingGroup<FailsafeKey>) => writeSettingGroup(inavSettings(p), SPECS, g);
 
 export function INavFailsafePanel() {
   const tr = useTranslations("fcPanels.iNavFailsafePanel");
@@ -50,7 +49,7 @@ export function INavFailsafePanel() {
     initial: emptySettingGroup(),
     read: readFailsafe,
     write: writeFailsafe,
-    supported: settingsSupported,
+    supported: inavSettingsSupported,
     unsupportedMessage: "Settings not available on this firmware",
   });
 

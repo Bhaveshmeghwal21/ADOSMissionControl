@@ -12,7 +12,7 @@ import { useParamLabel } from "@/hooks/use-param-label";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { PidResponseChart } from "./PidResponseChart";
 import { ParamTooltip } from "../parameters/ParamTooltip";
-import { AXIS_COLORS } from "../chart-theme";
+import { AXIS_COLORS } from "@/lib/theme/chart-palette";
 import { Copy, BarChart3, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 

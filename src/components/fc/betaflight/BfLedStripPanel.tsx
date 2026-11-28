@@ -47,27 +47,23 @@ export function BfLedStripPanel() {
   const [hasLoaded, setHasLoaded] = useState(false);
 
   const read = useCallback(async () => {
-    const protocol = selectedProtocol;
-    if (!protocol?.getLedStripConfig) {
+    const msp = selectedProtocol?.facets.msp;
+    if (!msp) {
       setError("LED-strip config is not available on this connection");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const parsed = (await protocol.getLedStripConfig()).map(unpackLed);
+      const parsed = (await msp.getLedStripConfig()).map(unpackLed);
       setLeds(parsed);
       setBaseline(JSON.stringify(parsed));
-      if (protocol.getLedColors) {
-        const palette = await protocol.getLedColors();
-        setColors(palette);
-        setColorsBaseline(JSON.stringify(palette));
-      }
-      if (protocol.getLedStripModeColors) {
-        const mc = await protocol.getLedStripModeColors();
-        setModeColors(mc);
-        setModeColorsBaseline(JSON.stringify(mc));
-      }
+      const palette = await msp.getLedColors();
+      setColors(palette);
+      setColorsBaseline(JSON.stringify(palette));
+      const mc = await msp.getLedStripModeColors();
+      setModeColors(mc);
+      setModeColorsBaseline(JSON.stringify(mc));
       setHasLoaded(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -77,25 +73,25 @@ export function BfLedStripPanel() {
   }, [selectedProtocol]);
 
   const write = useCallback(async () => {
-    const protocol = selectedProtocol;
-    if (!protocol?.setLedStripConfig) return;
+    const msp = selectedProtocol?.facets.msp;
+    if (!msp) return;
     setLoading(true);
     setError(null);
     try {
       if (JSON.stringify(leds) !== baseline) {
-        const r = await protocol.setLedStripConfig(leds.map(packLed));
+        const r = await msp.setLedStripConfig(leds.map(packLed));
         if (!r.success) { setError(r.message); return; }
         setBaseline(JSON.stringify(leds));
       }
-      if (protocol.setLedColors && colors.length > 0 && JSON.stringify(colors) !== colorsBaseline) {
-        const r = await protocol.setLedColors(colors);
+      if (colors.length > 0 && JSON.stringify(colors) !== colorsBaseline) {
+        const r = await msp.setLedColors(colors);
         if (!r.success) { setError(r.message); return; }
         setColorsBaseline(JSON.stringify(colors));
       }
-      if (protocol.setLedStripModeColors && modeColors.length > 0 && JSON.stringify(modeColors) !== modeColorsBaseline) {
+      if (modeColors.length > 0 && JSON.stringify(modeColors) !== modeColorsBaseline) {
         const base: BfLedModeColor[] = modeColorsBaseline ? JSON.parse(modeColorsBaseline) : [];
         const changed = modeColors.filter((mc) => base.find((b) => b.mode === mc.mode && b.fun === mc.fun)?.color !== mc.color);
-        const r = await protocol.setLedStripModeColors(changed);
+        const r = await msp.setLedStripModeColors(changed);
         if (!r.success) { setError(r.message); return; }
         setModeColorsBaseline(JSON.stringify(modeColors));
       }

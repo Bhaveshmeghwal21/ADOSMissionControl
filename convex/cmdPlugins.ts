@@ -16,8 +16,8 @@
  */
 
 import { v } from "convex/values";
-import { action, mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { action, mutation, query, type QueryCtx } from "./_generated/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import {
@@ -41,7 +41,7 @@ import { grantPermissionFor, revokePermissionFor } from "./lib/pluginPermissions
 export const listMine = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     return await ctx.db
       .query("cmd_pluginInstalls")
@@ -49,6 +49,25 @@ export const listMine = query({
       .collect();
   },
 });
+
+/**
+ * Granted permission ids per install, read for every install concurrently
+ * (one indexed read each, issued together) rather than one after another.
+ */
+async function grantedCapabilitiesOf(
+  ctx: QueryCtx,
+  installs: readonly Doc<"cmd_pluginInstalls">[],
+): Promise<string[][]> {
+  return await Promise.all(
+    installs.map(async (install) => {
+      const perms = await ctx.db
+        .query("cmd_pluginPermissions")
+        .withIndex("by_install", (q) => q.eq("pluginInstallId", install._id))
+        .collect();
+      return perms.filter((p) => p.granted).map((p) => p.permissionId);
+    }),
+  );
+}
 
 /**
  * Installs bound to one drone, scoped to the authenticated user. Each row is
@@ -60,25 +79,16 @@ export const listMine = query({
 export const listForDevice = query({
   args: { deviceId: v.string() },
   handler: async (ctx, { deviceId }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
-    const rows = await ctx.db
+    const mine = await ctx.db
       .query("cmd_pluginInstalls")
-      .withIndex("by_drone", (q) => q.eq("droneId", deviceId))
+      .withIndex("by_user_drone_plugin", (q) =>
+        q.eq("userId", userId).eq("droneId", deviceId),
+      )
       .collect();
-    const mine = rows.filter((r) => r.userId === userId);
-    const out = [];
-    for (const install of mine) {
-      const perms = await ctx.db
-        .query("cmd_pluginPermissions")
-        .withIndex("by_install", (q) => q.eq("pluginInstallId", install._id))
-        .collect();
-      const grantedCapabilities = perms
-        .filter((p) => p.granted)
-        .map((p) => p.permissionId);
-      out.push({ ...install, grantedCapabilities });
-    }
-    return out;
+    const caps = await grantedCapabilitiesOf(ctx, mine);
+    return mine.map((install, i) => ({ ...install, grantedCapabilities: caps[i] }));
   },
 });
 
@@ -89,7 +99,7 @@ export const getInstall = query({
     ctx,
     { id },
   ): Promise<Doc<"cmd_pluginInstalls"> | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const row = await ctx.db.get(id);
     if (!row || row.userId !== userId) return null;
@@ -104,7 +114,7 @@ export const listPermissionsForInstall = query({
     ctx,
     { installId },
   ): Promise<Doc<"cmd_pluginPermissions">[]> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const install = await ctx.db.get(installId);
     if (!install || install.userId !== userId) return [];
@@ -119,7 +129,7 @@ export const listPermissionsForInstall = query({
 export const getInstallWithPermissions = query({
   args: { installId: v.id("cmd_pluginInstalls") },
   handler: async (ctx, { installId }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const install = await ctx.db.get(installId);
     if (!install || install.userId !== userId) return null;
@@ -140,7 +150,7 @@ export const getInstallWithPermissions = query({
 export const getBundleUrl = query({
   args: { installId: v.id("cmd_pluginInstalls") },
   handler: async (ctx, { installId }): Promise<string | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const install = await ctx.db.get(installId);
     if (!install || install.userId !== userId) return null;
@@ -160,49 +170,39 @@ export const getBundleUrl = query({
 export const listForDeviceWithDetail = query({
   args: { deviceId: v.optional(v.string()) },
   handler: async (ctx, { deviceId }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
-    const all = deviceId
-      ? await ctx.db
-          .query("cmd_pluginInstalls")
-          .withIndex("by_drone", (q) => q.eq("droneId", deviceId))
-          .collect()
-      : await ctx.db
-          .query("cmd_pluginInstalls")
-          .withIndex("by_user", (q) => q.eq("userId", userId))
-          .collect();
-    const rows = all.filter((r) =>
-      deviceId ? r.userId === userId : r.userId === userId && !r.droneId,
+    // deviceId omitted selects the GCS-only installs (no droneId).
+    const mine = await ctx.db
+      .query("cmd_pluginInstalls")
+      .withIndex("by_user_drone_plugin", (q) =>
+        q.eq("userId", userId).eq("droneId", deviceId || undefined),
+      )
+      .collect();
+    const rows = mine.filter(
+      (install) =>
+        (install.status === "enabled" || install.status === "running") &&
+        install.halves.includes("gcs"),
     );
-    const out = [];
-    for (const install of rows) {
-      if (install.status !== "enabled" && install.status !== "running") {
-        continue;
-      }
-      if (!install.halves.includes("gcs")) continue;
-      const perms = await ctx.db
-        .query("cmd_pluginPermissions")
-        .withIndex("by_install", (q) => q.eq("pluginInstallId", install._id))
-        .collect();
-      const grantedCaps = perms
-        .filter((p) => p.granted)
-        .map((p) => p.permissionId);
-      const bundleUrl = install.bundleStorageId
-        ? await ctx.storage.getUrl(install.bundleStorageId)
-        : null;
-      out.push({
-        installId: install._id,
-        pluginId: install.pluginId,
-        version: install.version,
-        name: install.name,
-        grantedCaps,
-        gcsContributes: install.gcsContributes ?? [],
-        gcsIsolation: install.gcsIsolation ?? "iframe",
-        gcsParameters: install.gcsParameters ?? [],
-        bundleUrl,
-      });
-    }
-    return out;
+    const [caps, bundleUrls] = await Promise.all([
+      grantedCapabilitiesOf(ctx, rows),
+      Promise.all(
+        rows.map((install) =>
+          install.bundleStorageId ? ctx.storage.getUrl(install.bundleStorageId) : null,
+        ),
+      ),
+    ]);
+    return rows.map((install, i) => ({
+      installId: install._id,
+      pluginId: install.pluginId,
+      version: install.version,
+      name: install.name,
+      grantedCaps: caps[i],
+      gcsContributes: install.gcsContributes ?? [],
+      gcsIsolation: install.gcsIsolation ?? "iframe",
+      gcsParameters: install.gcsParameters ?? [],
+      bundleUrl: bundleUrls[i],
+    }));
   },
 });
 
@@ -215,7 +215,7 @@ export const listForDeviceWithDetail = query({
 export const recentCrashes = query({
   args: { sinceMs: v.optional(v.number()) },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const window = Math.max(args.sinceMs ?? 5 * 60 * 1000, 1);
     const since = Date.now() - window;
@@ -267,7 +267,7 @@ export const recentEvents = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { installId, limit }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const install = await ctx.db.get(installId);
     if (!install || install.userId !== userId) return [];
@@ -295,8 +295,7 @@ const MAX_BUNDLE_BYTES = 8 * 1024 * 1024;
 export const storeBundle = action({
   args: { html: v.string() },
   handler: async (ctx, { html }): Promise<Id<"_storage">> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     const blob = new Blob([html], { type: "text/html" });
     if (blob.size > MAX_BUNDLE_BYTES) {
       throw new Error(`bundle exceeds ${MAX_BUNDLE_BYTES} bytes`);
@@ -316,8 +315,7 @@ export const storeBundle = action({
 export const recordInstall = mutation({
   args: recordInstallArgs,
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     return await recordInstallFor(ctx, userId, args);
   },
 });
@@ -333,8 +331,7 @@ export const grantPermission = mutation({
     permissionId: v.string(),
   },
   handler: async (ctx, { installId, permissionId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     return await grantPermissionFor(ctx, userId, installId, permissionId);
   },
 });
@@ -350,8 +347,7 @@ export const revokePermission = mutation({
     permissionId: v.string(),
   },
   handler: async (ctx, { installId, permissionId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     await revokePermissionFor(ctx, userId, installId, permissionId);
   },
 });
@@ -363,8 +359,7 @@ export const setStatus = mutation({
     status: statusValidator,
   },
   handler: async (ctx, { installId, status }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     const install = await ctx.db.get(installId);
     if (!install || install.userId !== userId) {
       throw new Error("install not found");
@@ -382,8 +377,7 @@ export const setStatus = mutation({
 export const removeInstall = mutation({
   args: { installId: v.id("cmd_pluginInstalls") },
   handler: async (ctx, { installId }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     const install = await ctx.db.get(installId);
     if (!install || install.userId !== userId) {
       throw new Error("install not found");
@@ -402,8 +396,7 @@ export const recordEvent = mutation({
     payload: v.optional(v.any()),
   },
   handler: async (ctx, { installId, type, severity, message, payload }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("unauthenticated");
+    const userId = await requireUser(ctx);
     const install = await ctx.db.get(installId);
     if (!install || install.userId !== userId) {
       throw new Error("install not found");

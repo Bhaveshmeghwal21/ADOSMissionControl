@@ -17,7 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { compareParams, type ParamDiff, type ParsedParam } from "@/lib/formats/param-file-parser";
-import { describeParamBatch, writeParamBatch } from "@/lib/protocol/param-write";
+import { describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
 import { isReadOnly } from "@/components/fc/parameters/parameter-grid-utils";
 
 /** Pending-write records from this surface are attributed to the firmware panel. */

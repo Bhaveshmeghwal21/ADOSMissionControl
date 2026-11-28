@@ -202,7 +202,6 @@ export function CommandFleetLocalBridge({
           const resp = await client.getFullStatus();
           if (!alive()) return;
           useLocalNodesStore.getState().setKeyRejected(deviceId, false);
-          if (!resp) return; // older agent that lacks /api/status/full
           const row = mapFullStatusToCloudStatus(resp, {
             deviceId,
             mdnsHost: live.mdnsHost,

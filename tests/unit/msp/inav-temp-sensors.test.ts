@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { inavGetTempSensorConfigs } from '@/lib/protocol/msp-adapter-inav'
+import { inavGetTempSensorConfigs } from '@/lib/protocol/msp-adapter/inav'
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'
 
 function record(type: number, addr0: number, osdSymbol: number, label: string): number[] {

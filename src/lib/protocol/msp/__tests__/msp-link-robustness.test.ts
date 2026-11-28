@@ -16,8 +16,8 @@ import { MspParser, type ParsedMspFrame } from "../msp-parser";
 import { MspSerialQueue } from "../msp-serial-queue";
 import { encodeMsp } from "../msp-codec";
 import { MspLinkMonitor } from "../msp-link-monitor";
-import { dispatchMspTelemetry, createMspTelemetryState } from "../../msp-adapter-telemetry";
-import { createCallbackStore } from "../../mavlink-adapter-callbacks";
+import { dispatchMspTelemetry, createMspTelemetryState } from "../../msp-adapter/telemetry";
+import { createCallbackStore } from "../../mavlink-adapter/callbacks";
 import type { VehicleInfo } from "../../types";
 
 /** An MSPv1 frame with the given direction byte ('>' reply, '<' request). */

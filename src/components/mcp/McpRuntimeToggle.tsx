@@ -9,8 +9,7 @@
 
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { useMcpTabStore } from "@/stores/mcp-tab-store";
-import type { McpRuntime } from "./mcp-shared";
+import { useMcpTabStore, type McpRuntime } from "@/stores/mcp-tab-store";
 
 const RUNTIMES: readonly McpRuntime[] = ["docker", "source"];
 

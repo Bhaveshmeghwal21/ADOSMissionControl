@@ -43,9 +43,9 @@ function pickNumberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/** Parse the additive `linkedPeers` list off a cloud drone row (a ground node
- * can relay more than one drone). Absent / malformed on agents that predate it,
- * in which case the transitive-enrollment bridge falls back to the scalar peer. */
+/** Parse the `linkedPeers` list off a cloud drone row (a ground node can relay
+ * more than one drone). The heartbeat omits it while the node has no fresh
+ * WFB peer (`ados-cloud` `read_linked_peers_sidecar`). */
 function pickLinkedPeers(value: unknown): LinkedPeer[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const peers = value

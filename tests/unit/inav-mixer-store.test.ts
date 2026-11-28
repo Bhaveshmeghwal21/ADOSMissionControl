@@ -9,7 +9,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { useMixerStore } from '@/stores/mixer-store'
-import type { DroneProtocol } from '@/lib/protocol/types'
+import type { DroneProtocol, InavFacet } from '@/lib/protocol/types'
 import type { MotorMixerRule, INavServoMixerRule } from '@/lib/protocol/types/inav'
 
 function makeMotorRule(throttle = 1, roll = 0.5, pitch = -0.5, yaw = 0): MotorMixerRule {
@@ -20,12 +20,15 @@ function makeServoRule(targetChannel = 0, inputSource = 0, rate = 100, speed = 0
   return { targetChannel, inputSource, rate, speed, conditionId }
 }
 
+/** A protocol whose iNav facet is the fake; `facets.inav` is non-optional so tests can assert on it. */
+type FakeProtocol = DroneProtocol & { facets: { inav: InavFacet } }
+
 function makeFakeProtocol(
   motorRules: MotorMixerRule[] = [],
   servoRules: INavServoMixerRule[] = [],
   slots = { maxSupportedMotors: 12, maxSupportedServos: 18 },
-): Partial<DroneProtocol> {
-  return {
+): FakeProtocol {
+  const inav: Partial<InavFacet> = {
     downloadMotorMixer: vi.fn().mockResolvedValue(motorRules),
     downloadServoMixer: vi.fn().mockResolvedValue(servoRules),
     getMixerConfig: vi.fn().mockResolvedValue({
@@ -35,6 +38,7 @@ function makeFakeProtocol(
     uploadMotorMixer: vi.fn().mockResolvedValue(undefined),
     uploadServoMixer: vi.fn().mockResolvedValue(undefined),
   }
+  return { facets: { inav } } as unknown as FakeProtocol
 }
 
 describe('useMixerStore', () => {
@@ -109,6 +113,6 @@ describe('useMixerStore', () => {
     const first = useMixerStore.getState().loadFromFc(proto as DroneProtocol)
     const second = useMixerStore.getState().loadFromFc(proto as DroneProtocol)
     await Promise.all([first, second])
-    expect(proto.downloadMotorMixer).toHaveBeenCalledTimes(1)
+    expect(proto.facets.inav.downloadMotorMixer).toHaveBeenCalledTimes(1)
   })
 })

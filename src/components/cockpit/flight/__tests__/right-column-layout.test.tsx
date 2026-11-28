@@ -34,7 +34,7 @@ vi.mock("@/hooks/use-ds4-dispatcher", () => ({ firePluginSkill: () => false }));
 import { RightColumn, rightColumnItems, type RightItem } from "../RightColumn";
 import { FlightGridContext } from "../flight-context";
 import { flightGrid, type FlightGrid } from "../flight-grid";
-import { useViewZoomStore } from "../view-zoom-store";
+import { useViewZoomStore } from "@/stores/view-zoom-store";
 
 const zone = layoutSpec.zones.find((z) => z.id === "right_column") as unknown as {
   items: RightItem[];

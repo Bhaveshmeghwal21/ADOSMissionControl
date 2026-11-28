@@ -161,7 +161,7 @@ export function requestJoin(
 
 /**
  * Subscribe to mesh plus pairing events on the combined WebSocket.
- * Mirrors subscribeUplinkEvents: exponential-backoff reconnect, API key via
+ * Mirrors subscribeUplinkEvents: fixed-cadence reconnect, API key via
  * query param, close on unsubscribe.
  *
  * Optional `onState` callback fires on connection lifecycle transitions

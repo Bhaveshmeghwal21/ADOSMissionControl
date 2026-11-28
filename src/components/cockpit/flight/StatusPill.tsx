@@ -24,7 +24,7 @@ import { usePilotState } from "@/lib/cockpit/use-pilot-state";
 import type { PreflightItem } from "@/lib/cockpit/preflight";
 import { useNavSource } from "@/hooks/use-nav-source";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { resolveNodeId, useNodeRegistryStore } from "@/stores/node-registry";
 import { useChecklistStore } from "@/stores/checklist-store";
 import { useCockpitAlertList } from "../CockpitAlerts";

@@ -6,7 +6,7 @@
  * HTTP actions validate device API keys before calling internal functions.
  */
 
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireUser } from "./lib/callerAuth";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 
@@ -16,8 +16,7 @@ export async function requireOwnedDroneByDeviceId(
   ctx: AuthCtx,
   deviceId: string,
 ): Promise<Doc<"cmd_drones">> {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await requireUser(ctx);
 
   const drone = await ctx.db
     .query("cmd_drones")
@@ -51,8 +50,7 @@ export async function requireOwnedCommand(
   ctx: AuthCtx,
   commandId: Id<"cmd_droneCommands">,
 ): Promise<Doc<"cmd_droneCommands">> {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await requireUser(ctx);
 
   const command = await ctx.db.get(commandId);
   if (!command || !isCallersId(command.userId, userId)) {

@@ -4,36 +4,27 @@
  * @license GPL-3.0-only
  */
 
-import type { z } from "zod";
-import type { FcSource, MavlinkPort } from "../../types";
-import { MavlinkPortsResponseSchema, PingResponseSchema } from "../../schemas";
+import { AGENT_ROUTES, type MavlinkPort } from "../../agent-api.generated";
+import type { FcSource } from "../../types";
 import { agentRequest, type ArmedOverrideOptions, type RequestContext } from "../transport";
 import { configWriteFailure } from "@/lib/agent/config-write";
 import { setConfigValue } from "./config";
 
 /**
  * Enumerate the serial devices the agent's MAVLink router can bind as the
- * FC link (`GET /api/mavlink/ports`). Returns `[]` only on agents that predate
- * the endpoint (404). Any other failure (timeout, auth, relay 504) throws so
- * the picker can say it could not list ports instead of claiming none exist.
+ * FC link (`GET /api/mavlink/ports`). Any failure (timeout, auth, relay 504)
+ * throws so the picker can say it could not list ports instead of claiming
+ * none exist.
  */
 export async function getMavlinkPorts(
   ctx: RequestContext,
 ): Promise<MavlinkPort[]> {
-  try {
-    const res = await agentRequest<{ ports: MavlinkPort[] }>(
-      ctx,
-      "/api/mavlink/ports",
-      {
-        schema: MavlinkPortsResponseSchema as z.ZodType<{ ports: MavlinkPort[] }>,
-        allowSchemaFallback: true,
-      },
-    );
-    return Array.isArray(res.ports) ? res.ports : [];
-  } catch (err) {
-    if (err instanceof Error && /Agent API 404/.test(err.message)) return [];
-    throw err;
-  }
+  const route = AGENT_ROUTES.getMavlinkPorts;
+  const res = await agentRequest(ctx, route.path, {
+    schema: route.response,
+    allowSchemaFallback: true,
+  });
+  return Array.isArray(res.ports) ? res.ports : [];
 }
 
 /**
@@ -79,7 +70,7 @@ export async function setMavlinkSource(
  * `GET /api/ping` echo and times it with `performance.now()`. The returned
  * `rttMs` is the wall-clock RTT; `pong` is the server epoch ms the agent
  * stamped (handed back so callers can derive a clock offset if they want).
- * Returns null on agents that predate `/api/ping` or any transient failure.
+ * Returns null on any failed read (unreachable, timed out, refused).
  */
 export async function pingAgent(
   ctx: RequestContext,
@@ -87,8 +78,9 @@ export async function pingAgent(
   const started =
     typeof performance !== "undefined" ? performance.now() : Date.now();
   try {
-    const res = await agentRequest<{ pong: number }>(ctx, "/api/ping", {
-      schema: PingResponseSchema as z.ZodType<{ pong: number }>,
+    const route = AGENT_ROUTES.getPing;
+    const res = await agentRequest(ctx, route.path, {
+      schema: route.response,
       allowSchemaFallback: true,
     });
     const ended =

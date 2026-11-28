@@ -10,17 +10,22 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import en from "../../../../../locales/en.json";
 
-const h = vi.hoisted(() => ({
-  confirm: vi.fn(),
-  protocol: {
-    uploadFileViaFtp: vi.fn(async () => undefined),
+const h = vi.hoisted(() => {
+  const uploadFileViaFtp = vi.fn(async () => undefined);
+  const params = {
     getParameter: vi.fn(async () => ({ value: 1 })),
     setParameter: vi.fn(async () => ({ success: true })),
     commitParamsToFlash: vi.fn(async () => ({ success: true })),
-  },
-}));
+  };
+  return {
+    confirm: vi.fn(),
+    uploadFileViaFtp,
+    mocks: [uploadFileViaFtp, ...Object.values(params)],
+    protocol: { ...params, facets: { ftp: { uploadFileViaFtp } } },
+  };
+});
 
-vi.mock("@/lib/protocol/param-write", () => ({ confirmArmedParamWrite: h.confirm }));
+vi.mock("@/lib/fc/param-write", () => ({ confirmArmedParamWrite: h.confirm }));
 vi.mock("@/stores/drone-manager", () => ({
   selectSelectedProtocol: () => h.protocol,
   useDroneManager: (sel: (s: unknown) => unknown) => sel({ selectedDroneId: "drone-1" }),
@@ -44,7 +49,7 @@ async function addFirstAppletWithParams() {
 
 beforeEach(() => {
   h.confirm.mockReset();
-  for (const fn of Object.values(h.protocol)) fn.mockClear();
+  for (const fn of h.mocks) fn.mockClear();
 });
 
 describe("AppletCatalog armed writes", () => {
@@ -52,7 +57,7 @@ describe("AppletCatalog armed writes", () => {
     h.confirm.mockResolvedValue(false);
     const entry = await addFirstAppletWithParams();
     expect(h.confirm).toHaveBeenCalledWith("drone-1", expect.any(String), entry.params!.map((p) => p.name));
-    expect(h.protocol.uploadFileViaFtp).not.toHaveBeenCalled();
+    expect(h.uploadFileViaFtp).not.toHaveBeenCalled();
     expect(h.protocol.setParameter).not.toHaveBeenCalled();
   });
 

@@ -18,7 +18,7 @@ vi.mock("@/lib/skills/plugin-config-writer", async (importOriginal) => ({
   canWritePluginConfig: () => true,
 }));
 
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import {
   buildPluginSkill,
   mapSkillCategory,

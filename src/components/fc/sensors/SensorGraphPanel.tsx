@@ -15,7 +15,7 @@ import {
   SOURCE_TABS, TIME_WINDOW_OPTIONS, MAX_SAMPLES,
   type SourceTab, type TimeWindow, type ImuSample,
 } from "./waveform-chart";
-import { XYZ_COLORS } from "../chart-theme";
+import { XYZ_COLORS } from "@/lib/theme/chart-palette";
 
 export function SensorGraphPanel() {
   const tm = useTranslations("fcPanels.sensorGraphPanel");

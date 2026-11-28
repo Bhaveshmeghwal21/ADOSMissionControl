@@ -41,7 +41,8 @@ export interface LocalState {
   connected: boolean;
   client: AgentClient | null;
   connectionError: string | null;
-  pollInterval: ReturnType<typeof setInterval> | null;
+  /** The poll loop's pending self-rescheduling timeout. */
+  pollInterval: ReturnType<typeof setTimeout> | null;
   /** Consecutive poll failures. Used by the local-mode staleness cascade. */
   consecutiveFailures: number;
   /** MAVLink WebSocket URL derived from agent heartbeat or direct connection. */

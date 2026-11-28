@@ -26,8 +26,7 @@ describe("parseNodeHost", () => {
   });
 
   it("treats a personal host with no flag as not shared", () => {
-    // A node written by an older agent, or one whose config has no `host:`
-    // block, must not be read as exposed.
+    // A config with no `host:` block must not be read as exposed.
     expect(parseNodeHost({ host_kind: "personal" })).toEqual({
       hostKind: "personal",
       shareOnLan: false,

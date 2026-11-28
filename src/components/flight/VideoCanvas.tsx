@@ -4,9 +4,9 @@ import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useVideoStore } from "@/stores/video-store";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useSettingsStore } from "@/stores/settings-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { CAMERA_RECOVERY_ACTIVE_STATES } from "@/lib/agent/camera-recovery";
 import { useClockTick } from "@/lib/agent/freshness";
 import {

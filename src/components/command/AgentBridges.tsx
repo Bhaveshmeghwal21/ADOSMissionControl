@@ -14,7 +14,7 @@
  */
 
 import dynamic from "next/dynamic";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { usePairingStore } from "@/stores/pairing-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";

@@ -11,6 +11,7 @@
 
 import { createHash } from "node:crypto";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { testProtocolEnv } from "../../helpers/protocol-env";
 
 import {
   MavlinkSigner,
@@ -195,7 +196,7 @@ describe("MAVLinkAdapter outbound signing", () => {
 
   it("signs every frame on the wire while a signer is set, and stops when cleared", async () => {
     const t = new FakeTransport();
-    const adapter = new MAVLinkAdapter();
+    const adapter = new MAVLinkAdapter(testProtocolEnv);
     const signer = new MavlinkSigner("drone-a", 1, "keyid", KEY);
     adapter.setSigner(signer);
 

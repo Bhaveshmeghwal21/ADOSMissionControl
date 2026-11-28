@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, AlertCircle, Info } from "lucide-react";
 import type { PidAnalysisResult } from "@/lib/analysis/types";
-import { CHART_ERROR, CHART_GRID, CHART_SUCCESS, CHART_WARNING } from "../chart-theme";
+import { CHART_ERROR, CHART_GRID, CHART_SUCCESS, CHART_WARNING } from "@/lib/theme/chart-palette";
 
 interface PidAnalysisSummaryProps {
   result: PidAnalysisResult;

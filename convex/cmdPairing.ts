@@ -42,7 +42,7 @@ import {
   noteAttempt,
   sha256Hex,
 } from "./lib/rateLimit";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import { claimForBrowser, claimForUser } from "./lib/pairingClaim";
 
 /**
@@ -109,8 +109,7 @@ export const claimPairingCode = mutation({
 export const preGenerateCode = mutation({
   args: { code: v.optional(v.string()) },
   handler: async (ctx, { code }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     let pairingCode = code ? normalizePairingCode(code) : "";
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -146,7 +145,7 @@ export const preGenerateCode = mutation({
 export const getMyPendingCodes = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
     const rows = await ctx.db
       .query("cmd_pairingRequests")
@@ -176,7 +175,7 @@ export const getMyPendingCodes = query({
 export const getPreGeneratedClaim = query({
   args: { requestId: v.id("cmd_pairingRequests") },
   handler: async (ctx, { requestId }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const request = await ctx.db.get(requestId);
     if (!request || request.createdBy !== userId) return null;
@@ -218,8 +217,7 @@ export const wipePairStateForOwnedDevice = mutation({
     removedLogWindows: number;
     truncated: boolean;
   }> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const existingDrone = await ctx.db
       .query("cmd_drones")

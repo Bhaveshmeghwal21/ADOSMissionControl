@@ -60,12 +60,11 @@ vi.mock("@/lib/protocol/mavlink-adapter", () => ({
     }
   },
 }));
-vi.mock("@/lib/api/ground-station/ws-ticket", () => ({
-  WS_TICKET_PROTOCOL: "ados-ws-ticket",
+vi.mock("@/lib/api/ground-station/ws-ticket-mint", () => ({
   mintWsTicket: (agent: { baseUrl: string; apiKey: string }, scope: string) =>
     h.mintWsTicket(agent, scope),
 }));
-vi.mock("@/stores/agent-connection-store", () => {
+vi.mock("@/stores/agent-connection", () => {
   const hook = (sel: (s: ConnState) => unknown) => sel(h.conn.current);
   hook.getState = () => h.conn.current;
   return { useAgentConnectionStore: hook };

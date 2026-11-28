@@ -1,12 +1,11 @@
 /**
  * @module drone-detail/battery/battery-format
  * @description Display helpers for the Battery page: the unit each anomaly
- * rule reports its value and limit in, and the localized rule name with a raw
- * fallback for a rule a newer agent added.
+ * rule reports its value and limit in, and the localized rule name.
  * @license GPL-3.0-only
  */
 
-import { BATTERY_RULES } from "@/lib/agent/schemas/battery";
+import type { RuleId } from "@/lib/agent/agent-api.generated";
 
 /** A `useTranslations("batteryHealth")` translator. */
 export type BatteryTranslator = (
@@ -41,10 +40,7 @@ export function formatRuleValue(rule: string, value: number): string {
   }
 }
 
-/** The localized rule name, or the agent's raw id for a rule this build does
- * not know. */
-export function ruleLabel(t: BatteryTranslator, rule: string): string {
-  return (BATTERY_RULES as readonly string[]).includes(rule)
-    ? t(`rule.${rule}`)
-    : rule;
+/** The localized rule name. */
+export function ruleLabel(t: BatteryTranslator, rule: RuleId): string {
+  return t(`rule.${rule}`);
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useToast } from "@/components/ui/toast";
 import { useArmedLock } from "@/hooks/use-armed-lock";

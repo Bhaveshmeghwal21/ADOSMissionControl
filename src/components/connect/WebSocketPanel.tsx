@@ -17,6 +17,7 @@ import { getPreset } from "@/lib/presets/presets";
 import { BuildPresetPicker } from "./BuildPresetPicker";
 import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { cmdDroneStatusApi } from "@/lib/community-api-drones";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import { useAuthStore } from "@/stores/auth-store";
 
 /**
@@ -180,7 +181,7 @@ export function WebSocketPanel({
       }
 
       const { adapter, vehicleInfo, firmwareType } =
-        await connectWithDetection(transport);
+        await connectWithDetection(transport, protocolEnv);
       const droneId = resolveNodeId();
 
       // A build preset names a SITL vehicle; the firmware string names

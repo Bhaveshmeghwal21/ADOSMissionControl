@@ -3,16 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { isDemoMode } from "@/lib/utils";
 import { nextPollDelay } from "@/stores/agent-connection/poll-backoff";
 import { AgentClient } from "@/lib/agent/client";
 import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
-import {
-  ChannelHistoryChart,
-  type HoppingState,
-} from "@/components/hardware/ChannelHistoryChart";
+import { ChannelHistoryChart } from "@/components/hardware/ChannelHistoryChart";
+import type { VideoConfig, VideoLatencyReading } from "@/lib/agent/agent-client/types";
 import { normalizeHopKeyStatus } from "@/stores/agent-capabilities/normalize-radio";
 import {
   hopKeyStatusLabel,
@@ -24,86 +22,6 @@ import {
 // polls at 1 Hz, so a few missed polls still reads fresh; this only trips
 // when the agent has gone quiet for a meaningful stretch.
 const TELEMETRY_STALE_MS = 6000;
-
-type VideoConfigRadio = {
-  channel: number | null;
-  band: string | null;
-  mcs_index: number | null;
-  fec_k: number | null;
-  fec_n: number | null;
-  tx_power_dbm: number | null;
-  preset: string | null;
-};
-
-type VideoConfigEncoder = {
-  bitrate_kbps: number | null;
-  width: number | null;
-  height: number | null;
-  fps: number | null;
-  codec: string | null;
-};
-
-type AdaptiveTier = {
-  idx: number;
-  name: string;
-  bitrate_kbps: number;
-  fec_k: number;
-  fec_n: number;
-};
-
-type VideoConfigAdaptive = {
-  available: boolean;
-  enabled?: boolean;
-  auto?: boolean;
-  tier_idx?: number;
-  tier_name?: string;
-  bitrate_kbps?: number;
-  fec_k?: number;
-  fec_n?: number;
-  bad_streak?: number;
-  clean_streak?: number;
-  last_action_reason?: string;
-  tiers?: AdaptiveTier[];
-};
-
-// Link-liveness fields the agent reports alongside the config. All
-// optional and defaulted — older agents omit them and the panel reads
-// them defensively so it still renders on older firmware.
-type VideoConfigLink = {
-  // Per-stream transmit/receive throughput counters. Flat counters while
-  // the link reports connected indicate a silently dead radio pipe.
-  tx_bytes_per_s?: number | null;
-  valid_rx_packets_per_s?: number | null;
-  video_inbound_bytes_per_s?: number | null;
-  rx_silent_seconds?: number | null;
-  // Single-node acquisition signal. Each agent reports only its own
-  // radio state: the channel it sits on, whether it has locked onto the
-  // peer, and where it is in the acquisition flow. There is no peer
-  // channel on this payload, so lock is the only cross-link truth.
-  channel?: number | null;
-  channel_locked?: boolean | null;
-  acquire_state?: string | null;
-};
-
-type VideoConfig = {
-  // Absent when the agent could not load its config file; `configError`
-  // then names the fault instead of reporting defaults.
-  radio?: VideoConfigRadio;
-  encoder?: VideoConfigEncoder;
-  configError?: string;
-  adaptive: VideoConfigAdaptive;
-  link?: VideoConfigLink;
-  hopping?: HoppingState;
-  warnings?: string[];
-};
-
-type VideoLatency = {
-  latency_ms: number | null;
-  ewma_ms?: number | null;
-  samples?: number | null;
-  source?: string;
-};
-
 const _POLL_INTERVAL_MS = 1000;
 
 /**
@@ -116,9 +34,8 @@ const _POLL_INTERVAL_MS = 1000;
  * controls let an operator pin a specific tier or toggle the
  * controller into manual mode.
  *
- * Renders nothing when the agent doesn't expose /api/video/config
- * (older agent build) — fail-quiet so the Hardware tab still loads
- * on older firmware.
+ * Renders nothing until the first `/api/video/config` read lands, so a node
+ * that cannot be read leaves the rest of the Hardware tab in place.
  */
 export function VideoLinkPanel() {
   const tq = useTranslations("hardware.videoLinkPanel");
@@ -128,7 +45,7 @@ export function VideoLinkPanel() {
   const apiKey = useAgentConnectionStore((s) => s.apiKey);
 
   const [config, setConfig] = useState<VideoConfig | null>(null);
-  const [latency, setLatency] = useState<VideoLatency | null>(null);
+  const [latency, setLatency] = useState<VideoLatencyReading | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Wall-clock of the last successful config fetch. Drives the
@@ -153,8 +70,8 @@ export function VideoLinkPanel() {
     if (!client) return;
     try {
       const [cfg, lat] = await Promise.all([
-        client.getVideoConfig() as Promise<VideoConfig | null>,
-        client.getVideoLatency() as Promise<VideoLatency | null>,
+        client.getVideoConfig(),
+        client.getVideoLatency(),
       ]);
       if (cfg) {
         setConfig(cfg);
@@ -443,7 +360,7 @@ export function VideoLinkPanel() {
     </section>
     {armedOverrideDialog}
     <ChannelHistoryChart
-      hopping={config.hopping}
+      hopping={config.hopping ?? undefined}
       currentChannel={radio?.channel ?? null}
     />
     </>

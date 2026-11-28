@@ -86,7 +86,7 @@ export interface LocalBindSession {
   last_frame_age_s?: number | null;
   last_rssi_dbm?: number | null;
   // Injection-iface monitor-mode prep result, stamped once the bind prep runs
-  // (null until then; older agents omit these). `bind_precheck_ok === false`
+  // (null until then). `bind_precheck_ok === false`
   // means the injection adapter did not reach verified monitor mode, so the
   // bind will time out radiating nothing — surfaced so the operator sees the
   // real cause instead of a bare 90s timeout. `injection_mode` is the iface's

@@ -10,7 +10,7 @@ import {
 } from "@/lib/protocol/firmware/ap-periph-manifest";
 import { useDroneCanFlashStore } from "@/stores/dronecan/flash-store";
 import { useDroneCanNodeStore } from "@/stores/dronecan/node-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useSlcanModeStore } from "@/stores/slcan-mode-store";
 import { isDemoMode } from "@/lib/utils";

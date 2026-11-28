@@ -124,7 +124,7 @@ export const DEMO_LORA_REGIONS: LoraRegionPlan[] = [
   { code: "JP", name: "Japan", plan_id: "AS923-1-JP", band_mhz: [920.5, 923.5], rules: ["lbt", "dwell_time", "max_power"], supported_by_module: false, elrs_domains: { "2g4": null, "900": null }, meshtastic_preset: "JP" },
   { code: "KR", name: "South Korea", plan_id: "KR920", band_mhz: [920.9, 923.3], rules: ["lbt", "dwell_time", "max_power"], supported_by_module: false, elrs_domains: { "2g4": null, "900": null }, meshtastic_preset: "KR" },
   { code: "TW", name: "Taiwan", plan_id: "AS923-1-TW", band_mhz: [920.0, 925.0], rules: ["dwell_time", "max_power"], supported_by_module: false, elrs_domains: { "2g4": null, "900": null }, meshtastic_preset: "TW" },
-  { code: "CN", name: "China", plan_id: "CN470", band_mhz: [470.0, 510.0], rules: [], supported_by_module: false, elrs_domains: null, meshtastic_preset: "CN" },
+  { code: "CN", name: "China", plan_id: "CN470", band_mhz: [470.0, 510.0], rules: [], supported_by_module: false, elrs_domains: { "2g4": null, "900": null }, meshtastic_preset: "CN" },
 ];
 
 function demoBeacons(now: number): LoraBeacon[] {

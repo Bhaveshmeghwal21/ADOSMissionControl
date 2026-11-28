@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { renderHook } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { useArmedLock } from "@/hooks/use-armed-lock";
-import { confirmArmedParamWrite } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite } from "@/lib/fc/param-write";
 import { useDroneStore } from "@/stores/drone-store";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useNodeRegistryStore } from "@/stores/node-registry";

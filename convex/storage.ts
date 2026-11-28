@@ -1,20 +1,10 @@
 import { mutation } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireAdmin } from "./lib/callerAuth";
 
 export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
-
+    await requireAdmin(ctx);
     return await ctx.storage.generateUploadUrl();
   },
 });

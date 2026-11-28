@@ -39,6 +39,7 @@ import {
 import { acquireGamepadPolling } from "@/lib/input/gamepad-poller";
 import { shortPadName, usePadStatusStore } from "@/lib/input/pad-status";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 import {
   bindingsSaveError,
   effectiveBindings,
@@ -60,6 +61,12 @@ type Hotspot = {
 };
 
 const GESTURES: readonly Exclude<Ds4Gesture, "analog">[] = ["press", "tap", "hold", "double_tap"];
+
+/** Where a locked safety binding may move: any button, never a stick or the lightbar. */
+const LOCKED_TARGETS = DS4_CONTROLS.filter((c) => !c.startsWith("stick") && c !== "lightbar").map((c) => ({
+  value: c,
+  label: c,
+}));
 /** The drawing's colours, from the cockpit spec's controller tokens. */
 const PRESSED = tokens.controller.pressed;
 const CONFLICT = tokens.controller.conflict;
@@ -257,22 +264,18 @@ function ControlSheet({
               {b.when ? ` · ${b.when.replace(/_/g, " ")}` : ""}
             </span>
             {b.locked ? (
-              <label className="flex items-center gap-2 text-xs">
+              <div className="flex items-center gap-2 text-xs" title={specString("controls.locked")}>
                 <span className="w-24 truncate">{actionLabel(b.action)}</span>
-                <select
-                  value={b.control}
-                  onChange={(e) => setRow(i, { control: e.target.value })}
-                  className="min-h-12 flex-1 rounded border border-border-default bg-bg-secondary px-2"
-                  aria-label={tq("moveToControl")}
-                  title={specString("controls.locked")}
-                >
-                  {DS4_CONTROLS.filter((c) => !c.startsWith("stick") && c !== "lightbar").map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="flex-1">
+                  <Select
+                    value={b.control}
+                    onChange={(control) => setRow(i, { control })}
+                    options={LOCKED_TARGETS}
+                    className="min-h-12 text-xs"
+                    ariaLabel={tq("moveToControl")}
+                  />
+                </div>
+              </div>
             ) : (
               <ActionPicker
                 value={b.action}

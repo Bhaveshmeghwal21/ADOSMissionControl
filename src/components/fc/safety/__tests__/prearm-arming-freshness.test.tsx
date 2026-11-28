@@ -27,7 +27,7 @@ vi.mock("@/stores/drone-manager", () => ({
 import { PreArmPanel } from "../PreArmPanel";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useClockStore } from "@/stores/clock-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const NOW = 1_800_000_000_000;
 

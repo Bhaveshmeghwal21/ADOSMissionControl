@@ -14,6 +14,7 @@ import type {
   CommandResult,
   ConfigError,
 } from "@/lib/agent/types";
+import { isLogStoreOff } from "@/lib/agent/agent-client/logging";
 import { appendHistorySample } from "@/lib/agent/history";
 import type { ArmedOverrideOptions } from "@/lib/agent/agent-client/transport";
 import { agentConnectionLink, isCurrentAgentClient } from "./agent-connection/link";
@@ -25,6 +26,11 @@ interface AgentSystemState {
   services: ServiceInfo[];
   resources: SystemResources | null;
   logs: LogEntry[];
+  /** True when the node answered that its Black Box store is not running,
+   * so it has no log rows to serve (the store is off by default; the system
+   * journal on the node is then the log of record). The log viewer says so
+   * instead of "No logs". */
+  logStoreOff: boolean;
   cpuHistory: number[];
   memoryHistory: number[];
   /** Services whose config file failed to parse on the agent (it ran on
@@ -68,6 +74,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   services: [],
   resources: null,
   logs: [],
+  logStoreOff: false,
   cpuHistory: [],
   memoryHistory: [],
   configErrors: [],
@@ -160,33 +167,29 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
       return;
     }
     if (!client) return;
-    // Prefer the durable store reader (three-tier: LAN-direct → proxy →
-    // legacy). Its legacy tier transparently maps the old /api/logs shape,
-    // so a pre-store agent still answers. Fall back to the direct getLogs
-    // call only if the logging surface is entirely absent (e.g. a mock that
-    // predates it).
+    // The durable store reader; every agent client (real and mock) carries
+    // the `logging` surface.
     try {
-      if (client.logging) {
-        const envelope = await client.logging.query({ level, limit: 200 });
-        if (!isCurrentAgentClient(client)) return;
-        // Newest-first from the store; the viewer expects chronological.
-        const logs: LogEntry[] = [...envelope.data]
-          .reverse()
-          .map((row) => ({
-            timestamp: row.ts,
-            level: row.level,
-            service: row.source,
-            message: row.message,
-          }));
-        set({ logs, lastUpdatedAt: Date.now(), stale: false });
-        link.noteFetchSuccess();
-        return;
-      }
-      const logs = await client.getLogs({ level, limit: 200 });
+      const envelope = await client.logging.query({ level, limit: 200 });
       if (!isCurrentAgentClient(client)) return;
-      set({ logs, lastUpdatedAt: Date.now(), stale: false });
+      // Newest-first from the store; the viewer expects chronological.
+      const logs: LogEntry[] = [...envelope.data]
+        .reverse()
+        .map((row) => ({
+          timestamp: row.ts,
+          level: row.level,
+          service: row.source,
+          message: row.message,
+        }));
+      set({ logs, logStoreOff: false, lastUpdatedAt: Date.now(), stale: false });
       link.noteFetchSuccess();
-    } catch { /* silent — logs are best-effort */ }
+    } catch (err) {
+      // A store-off answer is a reading (the node answered); any other
+      // failure leaves the last state, since logs are best-effort.
+      if (isLogStoreOff(err) && isCurrentAgentClient(client)) {
+        set({ logs: [], logStoreOff: true });
+      }
+    }
   },
 
   async restartService(name: string, opts?: ArmedOverrideOptions) {
@@ -238,6 +241,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
       services: [],
       resources: null,
       logs: [],
+      logStoreOff: false,
       cpuHistory: [],
       memoryHistory: [],
       configErrors: [],

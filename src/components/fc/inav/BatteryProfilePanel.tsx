@@ -79,11 +79,11 @@ export function BatteryProfilePanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getBatteryConfig || !protocol.getActiveProfiles) { setError("Battery config not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Battery config not supported"); return; }
     setLoading(true); setError(null);
     try {
       // The FC edits the battery profile it is flying, so both are read together.
-      const [profiles, data] = await Promise.all([protocol.getActiveProfiles(), protocol.getBatteryConfig()]);
+      const [profiles, data] = await Promise.all([protocol.facets.inav.getActiveProfiles(), protocol.facets.inav.getBatteryConfig()]);
       setActiveProfile(profiles.batteryProfile);
       setCfg(data); setHasLoaded(true); setDirty(false);
     } catch (err) {
@@ -95,10 +95,10 @@ export function BatteryProfilePanel() {
 
   const handleWrite = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.setBatteryConfig) { setError("Battery config not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Battery config not supported"); return; }
     setLoading(true); setError(null);
     try {
-      const result = await protocol.setBatteryConfig(cfg);
+      const result = await protocol.facets.inav.setBatteryConfig(cfg);
       if (!result.success) { setError(result.message); return; }
       setDirty(false);
     } catch (err) {
@@ -110,16 +110,16 @@ export function BatteryProfilePanel() {
 
   const handleSwitchProfile = useCallback(async (idx: number) => {
     const protocol = selectedProtocol;
-    if (!protocol?.selectBatteryProfile || !protocol.getActiveProfiles || !protocol.getBatteryConfig) {
+    if (!protocol?.facets.inav) {
       setError("Profile switch not supported");
       return;
     }
     setLoading(true); setError(null);
     try {
-      const result = await protocol.selectBatteryProfile(idx);
+      const result = await protocol.facets.inav.selectBatteryProfile(idx);
       if (!result.success) { setError(result.message); return; }
       // Show the profile the FC reports, not the one requested.
-      const [profiles, data] = await Promise.all([protocol.getActiveProfiles(), protocol.getBatteryConfig()]);
+      const [profiles, data] = await Promise.all([protocol.facets.inav.getActiveProfiles(), protocol.facets.inav.getBatteryConfig()]);
       setActiveProfile(profiles.batteryProfile);
       if (profiles.batteryProfile !== idx) setError(`The flight controller stayed on profile ${profiles.batteryProfile + 1}`);
       setCfg(data); setHasLoaded(true); setDirty(false);

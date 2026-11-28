@@ -24,12 +24,12 @@ import { useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
   capabilityPresence,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useUiStore } from "@/stores/ui-store";
 import { Button } from "@/components/ui/button";
 import { DroneStatusBadge } from "@/components/shared/drone-status-badge";

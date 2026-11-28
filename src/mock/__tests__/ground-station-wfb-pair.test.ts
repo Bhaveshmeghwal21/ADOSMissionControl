@@ -7,7 +7,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { GroundStationApiError } from "@/lib/api/ground-station-api";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { errorCode } from "@/stores/ground-station/error-handler";
 import {
   DEMO_PAIR_DEVICE_ID,
@@ -20,8 +20,8 @@ async function codeOf(p: Promise<unknown>): Promise<[number, string | null]> {
     () => null,
     (e: unknown) => e,
   );
-  expect(err).toBeInstanceOf(GroundStationApiError);
-  return [(err as GroundStationApiError).status, errorCode(err)];
+  expect(err).toBeInstanceOf(AgentHttpError);
+  return [(err as AgentHttpError).status, errorCode(err)];
 }
 
 beforeEach(() => demo.reset());
@@ -94,9 +94,9 @@ describe("demo fleet-key pair", () => {
       await demo.pairDrone(DEMO_PAIR_KEY_B64, `demo-drone-${String(i).padStart(2, "0")}`);
     }
     const err = await demo.pairDrone(DEMO_PAIR_KEY_B64, "demo-drone-25").catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(GroundStationApiError);
+    expect(err).toBeInstanceOf(AgentHttpError);
     expect(errorCode(err)).toBe("E_FLEET_FULL");
-    const body = JSON.parse((err as GroundStationApiError).body);
+    const body = JSON.parse((err as AgentHttpError).body);
     expect(body.detail.error.slots).toHaveLength(24);
     expect(body.detail.error.slots.map((s: { slot: number }) => s.slot)).toEqual(
       Array.from({ length: 24 }, (_, i) => i + 1),

@@ -16,7 +16,7 @@ vi.mock("next-intl", () => ({
 import { useNodeBrand } from "../node-brand";
 import { useDroneStore } from "@/stores/drone-store";
 import { useClockStore } from "@/stores/clock-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const NOW = 1_700_000_000_000;
 

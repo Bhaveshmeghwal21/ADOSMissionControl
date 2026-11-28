@@ -20,7 +20,7 @@ vi.mock("@/lib/plugins/node-agent-reach", () => ({
   resolveNodeAgentReach: () => ({ kind: "lan" }),
   pluginClientForReach: () => ({ pluginHttp }),
 }));
-vi.mock("@/components/drone-detail/map/sweep-cloud", () => ({
+vi.mock("@/lib/reconstruct/sweep-cloud", () => ({
   emptySweepCloud: () => ({ seq: null }),
   applySweep: (c: unknown) => c,
   parseSweep: () => null,

@@ -17,7 +17,7 @@ import { Activity, Upload } from "lucide-react";
 import { useSettingsParams } from "@/hooks/use-settings-params";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import {
-  emptySettingGroup, rangeError, readSettingGroup, writeSettingGroup,
+  emptySettingGroup, inavSettings, inavSettingsSupported, rangeError, readSettingGroup, writeSettingGroup,
   type SettingGroup, type SettingSpec,
 } from "./inav-setting-fields";
 
@@ -35,9 +35,8 @@ const FIELDS: ReadonlyArray<SettingSpec<RateDynamicsKey> & { label: string; hint
   { key: "weightEnd", name: "rate_dynamics_end_weight", label: "Weight end", hint: "Full-stick weighting" },
 ];
 
-const settingsSupported = (p: DroneProtocol): boolean => !!p.settings;
-const readRateDynamics = (p: DroneProtocol) => readSettingGroup(p.settings!, FIELDS);
-const writeRateDynamics = (p: DroneProtocol, g: SettingGroup<RateDynamicsKey>) => writeSettingGroup(p.settings!, FIELDS, g);
+const readRateDynamics = (p: DroneProtocol) => readSettingGroup(inavSettings(p), FIELDS);
+const writeRateDynamics = (p: DroneProtocol, g: SettingGroup<RateDynamicsKey>) => writeSettingGroup(inavSettings(p), FIELDS, g);
 
 export function RateDynamicsPanel() {
   const tr = useTranslations("fcPanels.rateDynamicsPanel");
@@ -49,7 +48,7 @@ export function RateDynamicsPanel() {
     initial: emptySettingGroup(),
     read: readRateDynamics,
     write: writeRateDynamics,
-    supported: settingsSupported,
+    supported: inavSettingsSupported,
     unsupportedMessage: "Settings not available on this firmware",
   });
 

@@ -59,7 +59,7 @@ vi.mock("@/lib/protocol/firmware/ados-agent-manifest", () => ({
   },
 }));
 
-vi.mock("@/lib/protocol/firmware/stm32-dfu", () => ({
+vi.mock("@/lib/firmware/stm32-dfu", () => ({
   STM32DfuFlasher: {
     isSupported: () => false,
     getKnownDevices: async () => [],

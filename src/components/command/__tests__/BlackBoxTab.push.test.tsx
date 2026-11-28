@@ -28,7 +28,7 @@ vi.mock("convex/react", () => ({
 }));
 
 import { BlackBoxTab } from "../BlackBoxTab";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useBlackBoxStore } from "@/stores/blackbox-store";
 import { usePairingStore, type PairedDrone } from "@/stores/pairing-store";
 import type { AgentClient } from "@/lib/agent/client";

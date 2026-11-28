@@ -11,9 +11,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { routeFrame, type FrameHandlerState } from "@/lib/protocol/mavlink-adapter-frame-handlers";
-import { getParameter, setParameter, type ParamContext } from "@/lib/protocol/mavlink-adapter-params";
-import { createCallbackStore } from "@/lib/protocol/mavlink-adapter-callbacks";
+import { routeFrame, type FrameHandlerState } from "@/lib/protocol/mavlink-adapter/frame-handlers";
+import { getParameter, setParameter, type ParamContext } from "@/lib/protocol/mavlink-adapter/params";
+import { createCallbackStore } from "@/lib/protocol/mavlink-adapter/callbacks";
 import { StatusTextAssembler } from "@/lib/protocol/handlers/info-handlers";
 import { createFirmwareHandlerByType } from "@/lib/protocol/firmware/ardupilot";
 import type { MAVLinkFrame } from "@/lib/protocol/mavlink-parser";

@@ -11,7 +11,7 @@
  */
 
 import type { MAVLinkFrame } from './mavlink-parser'
-import type { FrameHandlerState } from './mavlink-adapter-frame-handlers'
+import type { FrameHandlerState } from './mavlink-adapter/frame-handlers'
 import { decodeHeartbeat } from './messages'
 
 /** MAV_AUTOPILOT_INVALID: the sender is not a flight controller. */

@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { flyHereRoute, mapPointOffer } from "../map-point";
+import { flyHereRoute, mapPointOffer } from "@/lib/map/map-point";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
 import { useNavStreamStore } from "@/stores/nav-stream-store";

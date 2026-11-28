@@ -33,7 +33,7 @@ import {
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
 const SESSION_STYLE: Record<PerceptionSessionState, string> = {

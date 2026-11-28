@@ -21,7 +21,7 @@ import {
   cmdSetHome,
   cmdSendSerialData,
   type CommandContext,
-} from "../mavlink-adapter-commands";
+} from "../mavlink-adapter/commands";
 import { CommandQueue } from "../command-queue";
 import { createPX4Handler } from "../firmware/px4";
 import type { CommandResult, FirmwareType } from "../types";

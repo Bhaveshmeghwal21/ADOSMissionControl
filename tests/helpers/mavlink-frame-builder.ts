@@ -1,5 +1,5 @@
 import { crc16, crc16Accumulate } from '@/lib/protocol/mavlink-parser';
-import { CRC_EXTRA } from '@/lib/protocol/mavlink-crc-extra';
+import { CRC_EXTRA } from '@/lib/protocol/mavlink-wire.generated';
 
 export function buildMavlinkFrame(opts: {
   msgId: number;

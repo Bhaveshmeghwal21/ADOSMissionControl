@@ -10,7 +10,7 @@
  */
 
 import { useTranslations } from "next-intl";
-import type { BatteryHealth } from "@/lib/agent/schemas/battery";
+import type { BatteryHealth } from "@/lib/agent/agent-api.generated";
 import type {
   CaptureSessionSummary,
   ClockStatus,

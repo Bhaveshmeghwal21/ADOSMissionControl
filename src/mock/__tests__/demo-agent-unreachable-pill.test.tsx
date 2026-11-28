@@ -17,12 +17,12 @@ import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../locales/en.json";
 
-vi.mock("@/components/layout/DemoMissionSync", () => ({ DemoMissionSync: () => null }));
+vi.mock("@/mock/demo-mission-sync", () => ({ DemoMissionSync: () => null }));
 
-import { DemoProvider } from "@/components/layout/DemoProvider";
+import { DemoProvider } from "@/mock/demo-provider";
 import { usePillAlerts } from "@/components/cockpit/flight/StatusPill";
 import { POLL_BASE_MS } from "@/stores/agent-connection/poll-backoff";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useDroneManager } from "@/stores/drone-manager";
 import { resolveNodeId } from "@/stores/node-registry";
 
@@ -63,7 +63,8 @@ describe("demo agent unreachable", () => {
 
     await act(async () => {
       window.__adosDemo!.failAgentPolls(3);
-      await vi.advanceTimersByTimeAsync(POLL_BASE_MS);
+      // One failed poll is one failure; three polls reach the stale threshold.
+      await vi.advanceTimersByTimeAsync(3 * POLL_BASE_MS);
     });
     expect(useAgentConnectionStore.getState().consecutiveFailures).toBeGreaterThanOrEqual(3);
     const { result } = renderHook(() => usePillAlerts(ALPHA), { wrapper });

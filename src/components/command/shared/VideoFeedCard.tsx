@@ -17,8 +17,8 @@ import { cn } from "@/lib/utils";
 import { useSurfaceGate } from "@/hooks/use-surface-gate";
 import { useVideoStore } from "@/stores/video-store";
 import { useSettingsStore } from "@/stores/settings-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { CAMERA_RECOVERY_ACTIVE_STATES } from "@/lib/agent/camera-recovery";
 // Static import for webrtc-client. Dynamic
 // imports inside useEffect were causing Turbopack to HMR-reload the

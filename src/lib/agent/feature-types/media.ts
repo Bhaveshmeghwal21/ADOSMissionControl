@@ -70,18 +70,16 @@ export interface InstalledModel {
 }
 
 /**
- * Compact live-detection summary the agent forwards every heartbeat
- * when the vision engine is running a detection model. Distinct from
- * the richer `VisionState` block: this is the at-a-glance throughput
- * the drone-detail Vision tab shows without subscribing to a frame or
- * detection stream. All fields optional so an agent that predates the
- * vision surface leaves the whole block undefined.
+ * Compact vision-engine summary from the heartbeat, present while the engine
+ * answers. Distinct from the richer `VisionState` block: this is the
+ * at-a-glance state the drone-detail Vision tab shows without subscribing to
+ * a frame or detection stream. Undefined while the engine is not reported.
  */
 export interface VisionSummary {
-  /** Active model id the engine has loaded, or null when idle. */
+  /** The detector the engine loaded, or null when it runs none. */
   activeModel?: string | null;
-  /** Inference backend in use: "ort" | "rknn" | "mock". Free-form so a
-   * future agent can advertise another backend without a GCS release. */
+  /** Inference backend in use ("onnx", "onnx-cuda", "rknn", "hailo",
+   * "mock"). Free-form so another backend shows without a GCS release. */
   backend?: string | null;
   /** Rolling detections-per-second the engine is publishing. */
   detectionsPerSec?: number;

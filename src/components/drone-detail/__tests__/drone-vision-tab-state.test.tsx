@@ -23,7 +23,7 @@ const countProps = vi.fn();
 vi.mock("@/lib/agent/vision-detections-ws", () => ({
   connectVisionDetections: () => ({ close: vi.fn() }),
 }));
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({
       client: null,
@@ -32,7 +32,7 @@ vi.mock("@/stores/agent-connection-store", () => ({
       nodeDeviceId: state.attachedDeviceId,
     }),
 }));
-vi.mock("@/stores/agent-capabilities-store", () => ({
+vi.mock("@/stores/agent-capabilities", () => ({
   useAgentCapabilitiesStore: (sel: (s: unknown) => unknown) => sel({ byDevice: state.caps }),
   selectDeviceCapabilities: (s: { byDevice: Record<string, unknown> }, id: string | null) =>
     id ? (s.byDevice[id] ?? null) : null,

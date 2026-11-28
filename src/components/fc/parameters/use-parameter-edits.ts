@@ -12,7 +12,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { useDroneManager } from "@/stores/drone-manager";
-import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
 import type { ParameterValue } from "@/lib/protocol/types";
 import { exportParamFile } from "./param-file-io";
 import { vehicleMayBeArmed } from "../shared/RebootFcButton";

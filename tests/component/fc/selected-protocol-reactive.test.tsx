@@ -20,14 +20,14 @@ describe("FC panel selection", () => {
     expect(screen.queryByRole("button", { name: /read/i })).toBeNull();
 
     const getActiveProfiles = vi.fn(async () => ({ controlProfile: 1, batteryProfile: 0, mixerProfile: 0 }));
-    act(() => selectTestProtocol({ getActiveProfiles }));
+    act(() => selectTestProtocol({ facets: { inav: { getActiveProfiles } } }));
 
     fireEvent.click(screen.getByRole("button", { name: /read/i }));
     await waitFor(() => expect(getActiveProfiles).toHaveBeenCalledTimes(1));
   });
 
   it("drops the read controls when the drone disconnects", () => {
-    selectTestProtocol({ getActiveProfiles: vi.fn() });
+    selectTestProtocol({ facets: { inav: { getActiveProfiles: vi.fn() } } });
     renderWithIntl(<ControlProfilePanel />);
     expect(screen.getByRole("button", { name: /read/i })).toBeTruthy();
 

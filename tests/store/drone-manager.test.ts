@@ -9,7 +9,7 @@ vi.mock('@/stores/drone-manager-bridge', () => ({
 }));
 vi.mock('@/stores/telemetry-store', () => ({
   useTelemetryStore: {
-    getState: () => ({ clear: vi.fn() }),
+    getState: () => ({ showDrone: vi.fn(), removeDrone: vi.fn() }),
     setState: vi.fn(),
   },
 }));
@@ -26,6 +26,7 @@ vi.mock('@/stores/drone-store', () => ({
     }),
     setState: vi.fn(),
   },
+  syncSelectedFlightState: vi.fn(),
 }));
 vi.mock('@/stores/settings-store', () => ({
   useSettingsStore: {
@@ -50,6 +51,7 @@ function makeMockProtocol(): DroneProtocol {
   return {
     isConnected: true,
     disconnect: vi.fn(),
+    onDisconnect: vi.fn(() => () => {}),
     getAllParameters: vi.fn().mockResolvedValue([]),
   } as unknown as DroneProtocol;
 }

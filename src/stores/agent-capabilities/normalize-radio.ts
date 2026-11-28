@@ -60,7 +60,7 @@ const RADIO_HOP_KEY_STATUSES: ReadonlySet<RadioHopKeyStatus> =
 
 /**
  * Read `hopping.key_status` from a `/api/video/config` body. Null when the
- * block or field is absent (drone side, older agents, no beacon heard yet)
+ * block or field is absent (drone side, no beacon heard yet)
  * or carries a value this build does not recognise.
  */
 export function normalizeHopKeyStatus(hopping: unknown): RadioHopKeyStatus | null {
@@ -131,8 +131,8 @@ export function normalizeRadio(raw: unknown): RadioState | null {
         ? r.regDomain
         : null,
     // Operating-region posture. "unrestricted" | "region" only; any other
-    // string (or absent field) normalizes to null so an older agent that
-    // omits it renders the unrestricted default without a bad badge.
+    // string (or absent field) normalizes to null so a radio that has not
+    // reported it renders the unrestricted default without a bad badge.
     regPosture:
       r.regPosture === "unrestricted" || r.regPosture === "region"
         ? r.regPosture
@@ -182,7 +182,7 @@ export function normalizeRadio(raw: unknown): RadioState | null {
     channelLocked:
       typeof r.channelLocked === "boolean" ? r.channelLocked : null,
     // The radio's own transmit-proof verdict. Anything that is not a real
-    // boolean — an absent key on an older agent, a null the agent sends when
+    // boolean — an absent key, a null the agent sends when
     // it has no radio view, a stale snapshot — normalizes to null, which the
     // UI reads as "no verdict". Defaulting to false here would fabricate a
     // claim that the transmit path had been proven.
@@ -204,11 +204,11 @@ export function normalizeRadio(raw: unknown): RadioState | null {
     // WFB adapter selection surface. The chipset is null when unknown.
     // `adapterInjectionOk` distinguishes an explicit false (no
     // injection-capable adapter found — the agent refuses to transmit)
-    // from absent (older agent that doesn't report it) so the UI only
-    // warns when the agent actually says the adapter can't inject.
-    // Newer agents nest these as adapterChipset / adapterInjectionOk; the
-    // top-level wfbAdapterChipset / wfbAdapterInjectionOk are accepted as
-    // a fallback for the same reading.
+    // from absent (not reported) so the UI only warns when the agent
+    // actually says the adapter can't inject. Both spellings are read: the
+    // radio block's adapterChipset / adapterInjectionOk, then the
+    // heartbeat's top-level wfbAdapterChipset / wfbAdapterInjectionOk for
+    // the same reading.
     adapterChipset:
       typeof r.adapterChipset === "string" && r.adapterChipset.length > 0
         ? r.adapterChipset
@@ -237,9 +237,9 @@ export function normalizeRadio(raw: unknown): RadioState | null {
     // Optional on the wire; null when absent so the UI distinguishes "no
     // reading" from a real false. Defensive boolean pass-through like txActive.
     phyMuted: typeof r.phyMuted === "boolean" ? r.phyMuted : null,
-    // Pair-state fields are optional on the wire (older agents omit
-    // them). Treat absent / null as "unpaired, auto-pair unknown" so
-    // the UI never confuses a missing field with an explicit false.
+    // Pair-state fields are optional on the wire. Treat absent / null as
+    // "unpaired, auto-pair unknown" so the UI never confuses a missing
+    // field with an explicit false.
     paired: r.paired === true,
     pairedWithDeviceId:
       typeof r.pairedWithDeviceId === "string" ? r.pairedWithDeviceId : null,
@@ -249,11 +249,10 @@ export function normalizeRadio(raw: unknown): RadioState | null {
         ? r.publicKeyFingerprint
         : null,
     // autoPairEnabled defaults to false when absent so the UI does
-    // not show a misleading "armed" badge against an old agent that
-    // doesn't actually run the auto-pair supervisor.
+    // not show a misleading "armed" badge it was not told about.
     autoPairEnabled: r.autoPairEnabled === true,
     // Live radio tuning surface. Optional on the wire; null when absent so the
-    // tuning card knows "no reading" from a real value on an older agent.
+    // tuning card knows "no reading" from a real value.
     fecK: num(r.fecK),
     fecN: num(r.fecN),
     linkPreset: typeof r.linkPreset === "string" ? r.linkPreset : null,

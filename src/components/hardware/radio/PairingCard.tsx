@@ -31,7 +31,7 @@ export interface PairingCardProps {
   unpairBusy: boolean;
   onOpenLocalBind: () => void;
   onUnpair: () => void;
-  wfbFailoverState: "local" | "cloud_relay" | "failed";
+  wfbFailoverState: "local" | "cloud_relay" | "failed" | undefined;
   onRetryLocal: () => void;
   retryBusy: boolean;
 }

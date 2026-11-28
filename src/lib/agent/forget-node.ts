@@ -33,7 +33,7 @@
  * @license GPL-3.0-only
  */
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useReconnectStore } from "@/stores/reconnect-store";
 import { useDroneMetadataStore } from "@/stores/drone-metadata-store";

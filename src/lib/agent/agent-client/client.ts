@@ -8,21 +8,39 @@
 
 import type {
   AgentStatus,
-  AgentVersionInfo,
-  ClaimResponse,
   CommandResult,
   FcSource,
   LanStatusFull,
   LogEntry,
-  MavlinkPort,
   NetworkPeer,
-  PairingInfo,
   PeripheralInfo,
   ServiceInfo,
   SystemResources,
-  VideoStatus,
 } from "../types";
-import type { HardwareCheckStatus, SetupStatus } from "../agent-api.generated";
+import type {
+  AgentTime,
+  AgentVersion,
+  BatteryHealth,
+  ClaimAnswer,
+  DisableAnswer,
+  EnrollAnswer,
+  HardwareCheckStatus,
+  MavlinkPort,
+  PairingInfo,
+  RecordingList,
+  RecordingStarted,
+  RecordingStopped,
+  ServiceRestart,
+  SetupStatus,
+  SigningCapability,
+  SigningCounters,
+  SupervisorRestart,
+  VideoCameraList,
+  VideoConfigBody,
+  VideoProfile,
+  VideoProfileState,
+  VideoStatus,
+} from "../agent-api.generated";
 import * as system from "./system";
 import * as setup from "./setup";
 import * as extras from "./extras";
@@ -32,25 +50,15 @@ import { LoggingService } from "./logging";
 import type { ArmedOverrideOptions, RequestContext } from "./transport";
 import { agentSupports, fetchVersionInfo } from "./version-cache";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "../agent-diagnostics";
-import type {
-  CameraListResponse,
-  RecordingControlResponse,
-  RecordingListResponse,
-  SigningCapability,
-  SigningCounters,
-  SigningDisableResult,
-  SigningEnrollResult,
-} from "./types";
+import type { VideoConfig, VideoLatencyReading } from "./types";
 import type { CameraLegInput, RosterCamera } from "../camera-roster-types";
-import type { BatteryHealth } from "../schemas/battery";
 
 export class AgentClient {
   private ctx: RequestContext;
 
   /**
-   * Durable log / telemetry / event / hardware store reader. Reads the
-   * store through the agent's proxy bridge, falling back to the legacy
-   * `/api/logs` path so older agents keep working.
+   * Durable log / telemetry / event / hardware store reader, through the
+   * agent's observability proxy bridge.
    */
   readonly logging: LoggingService;
 
@@ -81,11 +89,10 @@ export class AgentClient {
   }
 
   /**
-   * Fetch the agent's wire-protocol version + capability flags.
-   * Returns null when the agent is older than 0.8.6 (does not have
-   * the endpoint). Cached for 5 minutes per baseUrl+apiKey.
+   * Fetch the agent's wire-protocol version + capability flags. Returns null
+   * when the read fails. Cached for 5 minutes per baseUrl+apiKey.
    */
-  getVersion(opts?: { force?: boolean }): Promise<AgentVersionInfo | null> {
+  getVersion(opts?: { force?: boolean }): Promise<AgentVersion | null> {
     return fetchVersionInfo(this.ctx, opts);
   }
 
@@ -129,23 +136,21 @@ export class AgentClient {
     return system.setConfigValue(this.ctx, key, value, opts);
   }
 
-  restartService(name: string, opts?: ArmedOverrideOptions): Promise<system.ServiceRestartResult> {
+  restartService(name: string, opts?: ArmedOverrideOptions): Promise<ServiceRestart> {
     return system.restartService(this.ctx, name, opts);
   }
 
-  restartSupervisor(opts?: ArmedOverrideOptions): Promise<system.SupervisorRestartResult> {
+  restartSupervisor(opts?: ArmedOverrideOptions): Promise<SupervisorRestart> {
     return system.restartSupervisor(this.ctx, opts);
   }
 
-  getFullStatus(): Promise<LanStatusFull | null> {
+  getFullStatus(): Promise<LanStatusFull> {
     return system.getFullStatus(this.ctx);
   }
 
-  /** The agent's command-path verdicts off `/api/status/full`, or null on an
-   * agent that predates the consolidated status. */
+  /** The agent's command-path verdicts off `/api/status/full`. */
   async getAgentDiagnostics(): Promise<AgentDiagnostics | null> {
-    const full = await system.getFullStatus(this.ctx);
-    return full ? parseAgentDiagnostics(full) : null;
+    return parseAgentDiagnostics(await system.getFullStatus(this.ctx));
   }
 
   /** Enumerate serial devices the router can bind as the FC link. */
@@ -232,21 +237,21 @@ export class AgentClient {
     return extras.getVideoStatus(this.ctx);
   }
 
-  listCameras(): Promise<CameraListResponse> {
+  listCameras(): Promise<VideoCameraList> {
     return extras.listCameras(this.ctx);
   }
 
   /** Set this drone's video attention profile, or take/renew a hero lease
    * when `lease` is given (`POST /api/video/profile`). */
   setVideoProfile(
-    profile: extras.VideoAttentionProfile,
+    profile: VideoProfile,
     lease?: extras.VideoProfileLeaseRequest,
-  ): Promise<extras.VideoProfileApplied> {
+  ): Promise<VideoProfileState> {
     return extras.setVideoProfile(this.ctx, profile, lease);
   }
 
   /** Release one holder's hero lease (`DELETE /api/video/profile?holder=`). */
-  releaseVideoProfile(holder: string): Promise<extras.VideoProfileApplied> {
+  releaseVideoProfile(holder: string): Promise<VideoProfileState> {
     return extras.releaseVideoProfile(this.ctx, holder);
   }
 
@@ -269,45 +274,33 @@ export class AgentClient {
     return camera.switchPrimaryCamera(this.ctx, devicePath);
   }
 
-  getVideoConfig(): Promise<unknown | null> {
+  getVideoConfig(): Promise<VideoConfig | null> {
     return extras.getVideoConfig(this.ctx);
   }
 
-  setVideoConfig(
-    body: Partial<{
-      bitrate_kbps: number;
-      fec_k: number;
-      fec_n: number;
-      mcs: number;
-      auto: boolean;
-      tier_idx: number;
-    }>,
-    opts?: ArmedOverrideOptions,
-  ): Promise<unknown | null> {
+  setVideoConfig(body: VideoConfigBody, opts?: ArmedOverrideOptions): Promise<VideoConfig | null> {
     return extras.setVideoConfig(this.ctx, body, opts);
   }
 
-  getVideoLatency(): Promise<unknown | null> {
+  getVideoLatency(): Promise<VideoLatencyReading | null> {
     return extras.getVideoLatency(this.ctx);
   }
 
-  getTime(): Promise<
-    { time_ns: number; monotonic_ns: number; ntp_synced: boolean } | null
-  > {
+  getTime(): Promise<AgentTime | null> {
     return extras.getTime(this.ctx);
   }
 
   // ── Recording ──────────────────────────────────────────────────
 
-  startRecording(): Promise<RecordingControlResponse> {
+  startRecording(): Promise<RecordingStarted> {
     return extras.startRecording(this.ctx);
   }
 
-  stopRecording(): Promise<RecordingControlResponse> {
+  stopRecording(): Promise<RecordingStopped> {
     return extras.stopRecording(this.ctx);
   }
 
-  listRecordings(): Promise<RecordingListResponse> {
+  listRecordings(): Promise<RecordingList> {
     return extras.listRecordings(this.ctx);
   }
 
@@ -317,7 +310,7 @@ export class AgentClient {
     return extras.getPairingInfo(this.ctx);
   }
 
-  claimLocally(userId: string): Promise<ClaimResponse> {
+  claimLocally(userId: string): Promise<ClaimAnswer> {
     return extras.claimLocally(this.ctx, userId);
   }
 
@@ -331,11 +324,11 @@ export class AgentClient {
     keyHex: string,
     linkId: number,
     agentHoldsKey = false,
-  ): Promise<SigningEnrollResult> {
+  ): Promise<EnrollAnswer> {
     return extras.enrollSigningKey(this.ctx, keyHex, linkId, agentHoldsKey);
   }
 
-  disableSigningOnFc(): Promise<SigningDisableResult> {
+  disableSigningOnFc(): Promise<DisableAnswer> {
     return extras.disableSigningOnFc(this.ctx);
   }
 

@@ -38,7 +38,7 @@ describe("mapCloudStatus gated MAVLink truth", () => {
     expect(out.fc_link_hint).toBe("no_heartbeat");
   });
 
-  it("leaves the gated fields undefined when the agent omits them (older agents)", () => {
+  it("leaves the gated fields undefined when the heartbeat omits them (no router extras)", () => {
     const out = mapCloudStatus({ ...BASE });
     expect(out.transport_open).toBeUndefined();
     expect(out.mavlink_alive).toBeUndefined();

@@ -18,7 +18,7 @@ import { useTranslations } from "next-intl";
 import { useConvex } from "convex/react";
 import type { ConvexReactClient } from "convex/react";
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useSigningStore } from "@/stores/signing-store";
 import { useAuthStore } from "@/stores/auth-store";

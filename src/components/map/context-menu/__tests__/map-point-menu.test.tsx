@@ -40,7 +40,7 @@ import { useLaunchRequestStore } from "@/stores/launch-request-store";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { handleLaunchHere } from "../actions/navigation";
 import { useMenuContext, useMenuItems } from "../use-menu-items";
-import { latLonToNed } from "../../map-point";
+import { latLonToNed } from "@/lib/map/map-point";
 
 const DRONE = "d-point-menu";
 const ORIGIN = { timestamp: 0, lat: 12.97, lon: 77.59, alt: 900 };

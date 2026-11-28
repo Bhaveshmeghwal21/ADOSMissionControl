@@ -42,7 +42,6 @@ import type { NodeProfile } from "@/lib/nodes/node-profile";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import type { HostKind } from "./use-node-host";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
-import { configMayAdvertise } from "./use-node-config";
 import { ProfilePage, CloudPage, AdvancedPage } from "./CorePages";
 import { VideoSection } from "./VideoSection";
 import { RadioSection } from "./RadioSection";
@@ -275,12 +274,8 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     readsConfig: true,
     // Swarm coordination is a drone-fleet surface — it does not apply to a
     // ground station or workstation even when their stored config carries the
-    // block. Drone profile AND the node advertising the block (or demo). A
-    // config still loading or failed is unknown, not absent: the page stays
-    // and the config banner explains the gap.
-    when: (ctx) =>
-      isDroneProfile(ctx) &&
-      (configMayAdvertise(ctx.config, "swarm") || ctx.demoMode),
+    // block. Every agent config carries the `swarm` block (schema defaults).
+    when: (ctx) => isDroneProfile(ctx),
     render: (ctx) => (
       <SwarmSection
         config={ctx.config}
@@ -299,11 +294,8 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     icon: <BatteryMedium size={14} />,
     readsConfig: true,
     // The battery engine reads the flight controller's battery reports, so
-    // only a drone runs it. Drone profile AND the node advertising the block
-    // (or demo), the same gate the swarm page uses.
-    when: (ctx) =>
-      isDroneProfile(ctx) &&
-      (configMayAdvertise(ctx.config, "battery") || ctx.demoMode),
+    // only a drone runs it, the same profile gate the swarm page uses.
+    when: (ctx) => isDroneProfile(ctx),
     render: (ctx) => (
       <BatterySection
         config={ctx.config}

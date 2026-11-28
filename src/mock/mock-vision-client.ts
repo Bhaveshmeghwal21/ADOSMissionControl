@@ -90,7 +90,7 @@ const CUSTOM_SEED: VisionCustomModel[] = [
 
 /** A session-scoped mock that mutates its own in-memory registry/active set so
  * the picker reacts to operator actions in demo mode. */
-class DemoVisionClient implements VisionClient {
+export class DemoVisionClient implements VisionClient {
   private installed = new Set(INSTALLED.map((m) => m.id));
   private custom: VisionCustomModel[] = CUSTOM_SEED.map((m) => ({ ...m }));
   private active: string | null = "yolov8n-coco-320";
@@ -215,7 +215,7 @@ let singleton: DemoVisionClient | null = null;
 
 /** The shared demo vision client for the session (so a set-active in one
  * surface is visible from another). */
-export function demoVisionClient(): VisionClient {
+export function demoVisionClient(): DemoVisionClient {
   if (!singleton) singleton = new DemoVisionClient();
   return singleton;
 }

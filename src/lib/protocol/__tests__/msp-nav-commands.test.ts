@@ -19,7 +19,7 @@ import {
   mspResumeMission,
   mspGuidedGoto,
   type MspCommandContext,
-} from "../msp-adapter-commands";
+} from "../msp-adapter/commands";
 import type { ModeRange } from "../msp/msp-mode-map";
 import type { FirmwareType, CommandResult } from "../types";
 

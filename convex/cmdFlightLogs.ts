@@ -19,7 +19,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import { RECORD_VALIDATOR } from "./lib/flightLogValidator";
 import { sealTransition } from "./lib/flightLogSeal";
 import {
@@ -28,12 +28,6 @@ import {
   scanAggregateFallback,
   subtractContribution,
 } from "./lib/flightLogAggregate";
-
-async function requireUser(ctx: QueryCtx): Promise<string> {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
-  return userId;
-}
 
 // ── Queries ──────────────────────────────────────────────────
 
@@ -55,7 +49,7 @@ export const listPaginated = query({
     since: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) {
       return {
         page: [] as Array<never>,
@@ -88,7 +82,7 @@ export const listPaginated = query({
 export const getCount = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return 0;
     const aggregate = await ctx.db
       .query("cmd_flightLogAggregates")
@@ -103,7 +97,7 @@ export const getCount = query({
 export const get = query({
   args: { clientId: v.string() },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     return await ctx.db
       .query("cmd_flightLogs")
@@ -117,7 +111,7 @@ export const get = query({
 export const stats = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) {
       return { totalFlights: 0, totalHours: 0, totalKm: 0, batteryHours: 0 };
     }

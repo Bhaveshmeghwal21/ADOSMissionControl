@@ -102,7 +102,7 @@ async function decompressAuto(bytes: Uint8Array): Promise<Uint8Array> {
  */
 async function fetchUriBytes(protocol: DroneProtocol, uri: string): Promise<Uint8Array | null> {
   if (uri.startsWith("mftp://")) {
-    if (!protocol.downloadFileViaFtp) return null;
+    if (!protocol.facets.ftp) return null;
     // mftp://[comp=N:]<path> per the MAVLink FTP URL scheme. This client
     // always downloads from the already-connected autopilot component, so a
     // comp= target prefix (cross-component metadata, rare in practice) is
@@ -114,7 +114,7 @@ async function fetchUriBytes(protocol: DroneProtocol, uri: string): Promise<Uint
     if (compMatch) rest = rest.slice(compMatch[0].length);
     const path = rest.startsWith("/") ? rest : `/${rest}`;
     try {
-      return await protocol.downloadFileViaFtp(path);
+      return await protocol.facets.ftp.downloadFileViaFtp(path);
     } catch {
       return null;
     }

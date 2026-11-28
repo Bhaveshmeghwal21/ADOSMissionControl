@@ -29,8 +29,8 @@ export interface LoraRegion {
   band_mhz: [number, number];
   citation: string | null;
   /** The Meshtastic region preset this region maps to (`IN`, `EU_868`, `US`,
-   * `ANZ`, ...), or null when the region has none. Absent on older agents. */
-  meshtastic_preset?: string | null;
+   * `ANZ`, ...), or null when the region has none. */
+  meshtastic_preset: string | null;
 }
 
 export interface LoraChannel {
@@ -128,11 +128,10 @@ export interface LoraRegionPlan {
   supported_by_module: boolean | null;
   /** The ELRS domain this region expects per band (`2g4`: `ISM2G4` |
    * `CE_LBT`; `900`: `FCC915` | `AU915` | `EU868` | `IN866` | `AU433` |
-   * `EU433`). Null for a band (or the whole field, on an older agent) when
-   * the region has no expected domain. */
-  elrs_domains?: { "2g4": string | null; "900": string | null } | null;
+   * `EU433`). Null for a band when the region has no expected domain. */
+  elrs_domains: { "2g4": string | null; "900": string | null };
   /** The Meshtastic region preset for this region, or null when none. */
-  meshtastic_preset?: string | null;
+  meshtastic_preset: string | null;
 }
 
 export interface LoraRegionsResponse {

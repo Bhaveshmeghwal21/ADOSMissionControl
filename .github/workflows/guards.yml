@@ -23,6 +23,7 @@ jobs:
   leak-guard:
     name: Tree and commit hygiene
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -147,6 +148,7 @@ jobs:
   changelog-order:
     name: CHANGELOG is newest-first
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -200,6 +202,7 @@ jobs:
   agent-contract:
     name: Agent contract (client routes and generated mirrors)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # The agent repository owns the route table and the generator for the
       # three *.generated.ts mirrors in this tree. Its own CI compares them, but
@@ -247,6 +250,7 @@ jobs:
   file-size:
     name: Source files stay within the size ratchet
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # Every .ts/.tsx under src/, electron/ and convex/ is held to 500 lines;
       # the files already past it are listed in .file-size-baseline and may
@@ -276,6 +280,7 @@ jobs:
   convex-exposure:
     name: Convex exposure and authorization
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 

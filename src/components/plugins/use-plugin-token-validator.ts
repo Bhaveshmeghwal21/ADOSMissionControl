@@ -65,7 +65,7 @@ import {
   type IssuerKind,
 } from "@/lib/plugins/capability-token-claims";
 import { cmdDronesApi } from "@/lib/community-api-drones";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { api as convexApi } from "../../../convex/_generated/api";

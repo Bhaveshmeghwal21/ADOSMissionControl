@@ -47,7 +47,7 @@ import {
   type CreateJobMutation,
 } from "@/components/plugins/transports/cloud-relay";
 import { resolveLanTarget } from "@/components/plugins/transports/resolve-lan-url";
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 

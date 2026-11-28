@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { testProtocolEnv } from "../../../helpers/protocol-env";
 import {
   parseEndpointSpec,
   NetMavlinkTransport,
@@ -59,12 +60,12 @@ describe("parseEndpointSpec", () => {
 
 describe("NetMavlinkTransport", () => {
   it("reports udp-proxy / tcp transport types from the proto", () => {
-    expect(new NetMavlinkTransport("udp").type).toBe("udp-proxy");
-    expect(new NetMavlinkTransport("tcp").type).toBe("tcp");
+    expect(new NetMavlinkTransport("udp", testProtocolEnv.diagnostics).type).toBe("udp-proxy");
+    expect(new NetMavlinkTransport("tcp", testProtocolEnv.diagnostics).type).toBe("tcp");
   });
 
   it("starts disconnected and refuses send before connect", () => {
-    const t = new NetMavlinkTransport("udp");
+    const t = new NetMavlinkTransport("udp", testProtocolEnv.diagnostics);
     expect(t.isConnected).toBe(false);
     expect(() => t.send(new Uint8Array([1, 2, 3]))).toThrow();
   });

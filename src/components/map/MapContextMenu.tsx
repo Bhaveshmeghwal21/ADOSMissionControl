@@ -45,7 +45,7 @@ import {
 } from "./context-menu/actions/markers";
 import { useRallyStore } from "@/stores/rally-store";
 import { haversineDistance } from "@/lib/geo/distance";
-import { attachLongPress, isTouchContextMenu, mapPointOffer } from "./map-point";
+import { attachLongPress, isTouchContextMenu, mapPointOffer } from "@/lib/map/map-point";
 import { menuViewportStyle } from "./context-menu/menu-position";
 import { specString } from "@/lib/cockpit/spec-strings";
 

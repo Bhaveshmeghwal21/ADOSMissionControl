@@ -5,8 +5,8 @@
  * otherwise derived from the receive adapters) and one card per adapter.
  */
 
-import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup, act, renderHook } from "@testing-library/react";
+import { describe, it, expect, afterEach } from "vitest";
+import { render, screen, cleanup, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../../../locales/en.json";
 import {
@@ -15,7 +15,6 @@ import {
   normalizeRadioAdapters,
 } from "@/lib/api/ground-station/radio-adapters";
 import { RadioAdaptersView } from "../RadioAdaptersView";
-import { useRadioAdapters } from "../use-radio-adapters";
 import {
   RSSI_HISTORY_CAPACITY,
   useAdapterRssiHistoryStore,
@@ -108,32 +107,5 @@ describe("RadioAdaptersView", () => {
     expect(hist.wlan1[0].length).toBe(RSSI_HISTORY_CAPACITY);
     const spark = screen.getByRole("img", { name: "wlan1 RSSI A history" });
     expect(spark.querySelector("polyline")).not.toBeNull();
-  });
-});
-
-describe("useRadioAdapters", () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  it("stops polling an agent that answers 404 until the agent changes", async () => {
-    const fetchMock = vi.fn(async () => new Response("not found", { status: 404 }));
-    vi.stubGlobal("fetch", fetchMock);
-    const { rerender, unmount } = renderHook(({ url }) => useRadioAdapters(url, "k"), {
-      initialProps: { url: "http://192.168.1.50:8080" },
-    });
-    await act(async () => {});
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      vi.advanceTimersByTime(20_000);
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    rerender({ url: "http://192.168.1.51:8080" });
-    await act(async () => {});
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    unmount();
   });
 });

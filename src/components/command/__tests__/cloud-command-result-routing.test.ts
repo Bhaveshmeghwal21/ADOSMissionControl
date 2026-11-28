@@ -12,7 +12,7 @@ import { useAgentSystemStore } from "@/stores/agent-system-store";
 
 describe("cloud command result routing", () => {
   beforeEach(() => {
-    useAgentSystemStore.setState({ logs: [], services: [] });
+    useAgentSystemStore.setState({ logs: [], logStoreOff: false, services: [] });
   });
 
   it("maps get_logs entries to chronological log rows", () => {
@@ -30,6 +30,21 @@ describe("cloud command result routing", () => {
       { timestamp: "2026-01-01T00:00:01+00:00", level: "info", service: "ados.video", message: "early" },
       { timestamp: "2026-01-01T00:00:02+00:00", level: "warning", service: "ados.mavlink", message: "late" },
     ]);
+  });
+
+  it("marks an empty get_logs page with a store warning as store off", () => {
+    // Body of GET /api/logs when the Black Box store does not serve the read.
+    routeCommandResult("get_logs", {
+      entries: [],
+      total: 0,
+      limit: 200,
+      offset: 0,
+      warning: "logging store unavailable",
+    });
+    expect(useAgentSystemStore.getState().logStoreOff).toBe(true);
+
+    routeCommandResult("get_logs", { entries: [], total: 0, limit: 200, offset: 0 });
+    expect(useAgentSystemStore.getState().logStoreOff).toBe(false);
   });
 
   it("maps get_services from the services array of the route body", () => {

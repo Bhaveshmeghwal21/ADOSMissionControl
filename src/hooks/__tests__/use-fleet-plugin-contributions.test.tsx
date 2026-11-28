@@ -10,7 +10,7 @@
  *   - non-demo mode delegates to the live producer (passes through its value)
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 
 import { slotToCapability, type PluginSlotName } from "@/lib/plugins/types";
@@ -33,6 +33,7 @@ vi.mock("@/hooks/use-plugin-contributions", () => ({
 
 import { useFleetPluginContributions } from "@/hooks/use-fleet-plugin-contributions";
 import { getDemoFleetPluginContributions } from "@/mock/mock-plugins";
+import { loadDemo } from "@/lib/demo/load";
 
 const FLEET_SLOTS: PluginSlotName[] = [
   "settings.section",
@@ -44,6 +45,10 @@ const FLEET_SLOTS: PluginSlotName[] = [
 ];
 
 describe("useFleetPluginContributions", () => {
+  beforeAll(async () => {
+    await loadDemo("plugins");
+  });
+
   beforeEach(() => {
     demoRef.value = false;
     liveRef.value = [];

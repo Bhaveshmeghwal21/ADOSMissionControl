@@ -18,11 +18,11 @@
 
 import { describe, it, expect } from "vitest";
 import definitions from "./fixtures/mavlink-definitions.json";
-import { CRC_EXTRA, PAYLOAD_LENGTHS } from "../mavlink-crc-extra";
+import { CRC_EXTRA, PAYLOAD_LENGTHS } from "../mavlink-wire.generated";
 import { MSG_NAMES } from "../messages/msg-names";
 import * as decoders from "../messages";
-import * as cmds from "../mavlink-adapter-commands";
-import { setCurrentMissionItem, type MissionContext } from "../mavlink-adapter-missions";
+import * as cmds from "../mavlink-adapter/commands";
+import { setCurrentMissionItem, type MissionContext } from "../mavlink-adapter/missions";
 import { CommandQueue, MAV_RESULT } from "../command-queue";
 import { MAV_PARAM_TYPE } from "../param-value-codec";
 import { mspGpsFixToMavlink } from "../msp/msp-mavlink-semantics";

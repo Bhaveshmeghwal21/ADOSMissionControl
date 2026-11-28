@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { registerBuiltins } from "@/lib/skills";

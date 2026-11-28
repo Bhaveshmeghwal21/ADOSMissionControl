@@ -73,14 +73,14 @@ export function BfReceiverPanel() {
 
   const read = useCallback(async () => {
     const p = selectedProtocol;
-    if (!p?.getRxConfig || !p.getRxMap) {
+    if (!p?.facets.msp) {
       setError("Receiver config is not available on this connection");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const [c, m] = await Promise.all([p.getRxConfig(), p.getRxMap()]);
+      const [c, m] = await Promise.all([p.facets.msp.getRxConfig(), p.facets.msp.getRxMap()]);
       setCfg(c);
       setRxMap(m);
       setBaseline(snapshot(c, m));
@@ -95,13 +95,13 @@ export function BfReceiverPanel() {
 
   const write = useCallback(async () => {
     const p = selectedProtocol;
-    if (!p?.setRxConfig || !p.setRxMap || !cfg || !isRxMapPermutation(rxMap)) return;
+    if (!p?.facets.msp || !cfg || !isRxMapPermutation(rxMap)) return;
     setLoading(true);
     setError(null);
     try {
       const out = { ...cfg, rxMinUsec: clampPulse(cfg.rxMinUsec), rxMaxUsec: clampPulse(cfg.rxMaxUsec) };
-      const r1 = await p.setRxConfig(out);
-      const r2 = await p.setRxMap(rxMap);
+      const r1 = await p.facets.msp.setRxConfig(out);
+      const r2 = await p.facets.msp.setRxMap(rxMap);
       if (r1.success && r2.success) {
         setCfg(out);
         setBaseline(snapshot(out, rxMap));

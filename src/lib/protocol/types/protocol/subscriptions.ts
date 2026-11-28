@@ -6,6 +6,16 @@
 
 import type { CommandResult } from '../core';
 import type { AttitudeCallback, PositionCallback, BatteryCallback, GpsCallback, VfrCallback, RcCallback, StatusTextCallback, EventCallback, HeartbeatCallback, ParameterCallback, SerialDataCallback, SysStatusCallback, RadioCallback, MissionProgressCallback, EkfCallback, VibrationCallback, ServoOutputCallback, WindCallback, TerrainCallback, MagCalProgressCallback, MagCalReportCallback, AccelCalPosCallback, HomePositionCallback, GpsOriginCallback, AutopilotVersionCallback, PowerStatusCallback, DistanceSensorCallback, FenceStatusCallback, NavControllerCallback, ScaledImuCallback, ScaledPressureCallback, EstimatorStatusCallback, CameraTriggerCallback, LinkStateCallback, LocalPositionCallback, DebugCallback, GimbalAttitudeCallback, ObstacleDistanceCallback, AdsbVehicleCallback, CameraImageCapturedCallback, CameraInformationCallback, ExtendedSysStateCallback, FencePointCallback, SystemTimeCallback, RawImuCallback, RcChannelsRawCallback, RcChannelsOverrideCallback, MissionItemCallback, AltitudeCallback, WindCovCallback, AisVesselCallback, GimbalManagerInfoCallback, GimbalManagerStatusCallback, CanFrameCallback, CanFdFrameCallback, OpticalFlowCallback, OpticalFlowRadCallback, OdometryCallback, VisionPositionEstimateCallback, VisionPositionDeltaCallback } from '../callbacks';
+import type { MAVLinkFrame } from '../../mavlink-parser';
+
+/**
+ * The FC's arming-disable word. `count` is Betaflight's
+ * ARMING_DISABLE_FLAGS_COUNT, which fixes its bit layout; iNav sends null.
+ */
+export type ArmingFlagsCallback = (flags: number, count: number | null) => void;
+
+/** iNav MSP_NAV_STATUS: navigation mode, state and the active waypoint action. */
+export type NavStatusCallback = (mode: number, state: number, action: number) => void;
 
 /** Telemetry subscription members of {@link DroneProtocol}. */
 export interface DroneProtocolSubscriptions {
@@ -87,4 +97,16 @@ export interface DroneProtocolSubscriptions {
   onVisionPositionEstimate?(callback: VisionPositionEstimateCallback): () => void;
   onVisionPositionDelta?(callback: VisionPositionDeltaCallback): () => void;
 
+  // ── MSP status streams ────────────────────────────────────
+  /** Subscribe to the FC's arming-disable flags (iNav MSP2_INAV_STATUS, Betaflight MSP_STATUS_EX). MSP only. */
+  onArmingFlags?(cb: ArmingFlagsCallback): () => void;
+  /** Subscribe to iNav's navigation status (MSP_NAV_STATUS). iNav only. */
+  onNavStatus?(cb: NavStatusCallback): () => void;
+
+  /**
+   * Subscribe to every inbound MAVLink frame after the link's parser has
+   * reassembled it across chunks, checked its CRC and stripped any signature.
+   * Defined only on MAVLink links; undefined on MSP.
+   */
+  onMavlinkFrame?(callback: (frame: MAVLinkFrame) => void): () => void;
 }

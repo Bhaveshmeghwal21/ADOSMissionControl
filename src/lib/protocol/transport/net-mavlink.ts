@@ -18,7 +18,7 @@
 import type { Transport } from "../types";
 import { WebSocketTransport } from "./websocket";
 import { isElectron } from "@/lib/utils";
-import { useDiagnosticsStore } from "@/stores/diagnostics-store";
+import type { DiagnosticsSink } from "../env";
 
 export type NetProto = "udp" | "tcp";
 export type UdpMode = "listen" | "target";
@@ -112,7 +112,8 @@ export class NetMavlinkTransport implements Transport {
   // Browser (bridge) path
   private ws: WebSocketTransport | null = null;
 
-  constructor(proto: NetProto) {
+  /** @param diagnostics Where a re-learned UDP peer is reported. */
+  constructor(proto: NetProto, private readonly diagnostics: Pick<DiagnosticsSink, "logEvent">) {
     this.proto = proto;
     this.type = proto === "udp" ? "udp-proxy" : "tcp";
   }
@@ -158,9 +159,7 @@ export class NetMavlinkTransport implements Transport {
     // after the old one fell silent (router, SITL or DHCP restart).
     this.offPeer = net.onPeer((msg) => {
       if (msg.id !== id) return;
-      useDiagnosticsStore
-        .getState()
-        .logEvent("link_restored", `UDP peer re-learned: ${msg.host}:${msg.port}`);
+      this.diagnostics.logEvent("link_restored", `UDP peer re-learned: ${msg.host}:${msg.port}`);
     });
     this.offClose = net.onClose((msg) => {
       if (msg.id !== id) return;

@@ -64,14 +64,14 @@ export function MixerProfilePanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getMixerConfig || !protocol.getActiveProfiles) {
+    if (!protocol?.facets.inav) {
       setProfileError("Mixer config not supported");
       return;
     }
     setProfileLoading(true);
     setProfileError(null);
     try {
-      const [data, profiles] = await Promise.all([protocol.getMixerConfig(), protocol.getActiveProfiles()]);
+      const [data, profiles] = await Promise.all([protocol.facets.inav.getMixerConfig(), protocol.facets.inav.getActiveProfiles()]);
       setMixer(data);
       setActiveProfile(profiles.mixerProfile);
       setProfileLoaded(true);
@@ -85,14 +85,14 @@ export function MixerProfilePanel() {
   const handleSwitchProfile = useCallback(
     async (idx: number) => {
       const protocol = selectedProtocol;
-      if (!protocol?.selectMixerProfile || !protocol.getMixerConfig || !protocol.getActiveProfiles) {
+      if (!protocol?.facets.inav) {
         setProfileError("Mixer profile switch not supported");
         return;
       }
       setProfileLoading(true);
       setProfileError(null);
       try {
-        const result = await protocol.selectMixerProfile(idx);
+        const result = await protocol.facets.inav.selectMixerProfile(idx);
         if (!result.success) {
           setProfileError(result.message);
           return;
@@ -100,7 +100,7 @@ export function MixerProfilePanel() {
         // The FC's current mixer tables are now the new profile's, so the
         // editor's copy may not be written back until it has been re-read.
         setTablesStale(true);
-        const [data, profiles] = await Promise.all([protocol.getMixerConfig(), protocol.getActiveProfiles()]);
+        const [data, profiles] = await Promise.all([protocol.facets.inav.getMixerConfig(), protocol.facets.inav.getActiveProfiles()]);
         setMixer(data);
         setActiveProfile(profiles.mixerProfile);
         if (profiles.mixerProfile !== idx) {

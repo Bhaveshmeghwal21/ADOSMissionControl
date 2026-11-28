@@ -4,8 +4,12 @@
  * @license GPL-3.0-only
  */
 
-import type { z } from "zod";
-import { ServiceRestartResultSchema, SupervisorRestartResultSchema } from "../../schemas";
+import {
+  AGENT_ROUTES,
+  agentPath,
+  type ServiceRestart,
+  type SupervisorRestart,
+} from "../../agent-api.generated";
 import {
   AgentHttpError,
   agentRequest,
@@ -20,7 +24,7 @@ import {
 } from "@/lib/agent/config-write";
 
 export function getConfig(ctx: RequestContext): Promise<Record<string, unknown>> {
-  return agentRequest<Record<string, unknown>>(ctx, "/api/config");
+  return agentRequest<Record<string, unknown>>(ctx, AGENT_ROUTES.getConfig.path);
 }
 
 /**
@@ -41,7 +45,7 @@ export async function setConfigValue(
   opts?: ArmedOverrideOptions,
 ): Promise<ConfigWriteResult> {
   try {
-    return await agentRequest<ConfigWriteResult>(ctx, "/api/config", {
+    return await agentRequest<ConfigWriteResult>(ctx, AGENT_ROUTES.putConfig.path, {
       method: "PUT",
       body: JSON.stringify(opts?.force ? { key, value, force: true } : { key, value }),
     });
@@ -60,9 +64,6 @@ export async function setConfigValue(
   }
 }
 
-export type ServiceRestartResult = z.infer<typeof ServiceRestartResultSchema>;
-export type SupervisorRestartResult = z.infer<typeof SupervisorRestartResultSchema>;
-
 /** The single-unit restart runs `systemctl restart` (up to 30 s) and then
  * waits up to ~5 s for a fresh MainPID before it answers, so the request
  * deadline sits above both. */
@@ -76,16 +77,13 @@ export async function restartService(
   ctx: RequestContext,
   name: string,
   opts?: ArmedOverrideOptions,
-): Promise<ServiceRestartResult> {
-  const res = await agentRequest(
-    ctx,
-    withForceQuery(`/api/services/${encodeURIComponent(name)}/restart`, opts),
-    {
-      method: "POST",
-      schema: ServiceRestartResultSchema,
-      timeoutMs: SERVICE_RESTART_TIMEOUT_MS,
-    },
-  );
+): Promise<ServiceRestart> {
+  const route = AGENT_ROUTES.postServicesByNameRestart;
+  const res = await agentRequest(ctx, withForceQuery(agentPath(route.path, { name }), opts), {
+    method: "POST",
+    schema: route.response,
+    timeoutMs: SERVICE_RESTART_TIMEOUT_MS,
+  });
   if (res.status !== "ok") throw new Error(res.message);
   return res;
 }
@@ -97,10 +95,11 @@ export async function restartService(
 export async function restartSupervisor(
   ctx: RequestContext,
   opts?: ArmedOverrideOptions,
-): Promise<SupervisorRestartResult> {
-  const res = await agentRequest(ctx, withForceQuery("/api/v1/system/restart-supervisor", opts), {
+): Promise<SupervisorRestart> {
+  const route = AGENT_ROUTES.postV1SystemRestartSupervisor;
+  const res = await agentRequest(ctx, withForceQuery(route.path, opts), {
     method: "POST",
-    schema: SupervisorRestartResultSchema,
+    schema: route.response,
   });
   if (!res.ok) throw new Error(res.message);
   return res;

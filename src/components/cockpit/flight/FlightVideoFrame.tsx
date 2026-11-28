@@ -16,7 +16,7 @@ import type { CockpitViewId } from "@/lib/cockpit/views";
 import { useFlightGrid } from "./flight-context";
 import { PLACEHOLDER_DROP_PX, rectStyle, splitMapRect, videoRect, type FlightGrid } from "./flight-grid";
 import { SplitDivider } from "./SplitDivider";
-import { useViewZoomStore } from "./view-zoom-store";
+import { useViewZoomStore } from "@/stores/view-zoom-store";
 
 /** Where the main picture sits for a view at this grid. */
 export function videoPlacement(view: CockpitViewId, grid: FlightGrid): CSSProperties {

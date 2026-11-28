@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { getFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 

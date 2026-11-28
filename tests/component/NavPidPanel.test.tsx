@@ -22,21 +22,25 @@ const REAL_SETTINGS = new Set([
   'nav_mc_heading_p',
 ])
 
-/** A settings stub that refuses unknown names the way MSP2_COMMON_SETTING does. */
+/** An iNav link whose settings stub refuses unknown names the way MSP2_COMMON_SETTING does. */
 function stubProtocol(requested: string[]) {
   const known = (name: string) => {
     requested.push(name)
     if (!REAL_SETTINGS.has(name)) throw new SettingsError(`Failed to read setting "${name}"`, name)
   }
   return {
-    settings: {
-      getSetting: vi.fn(async (name: string) => { known(name); return { type: 'uint8' as const, value: 42 } }),
-      setSetting: vi.fn().mockResolvedValue({ success: true, resultCode: 0, message: 'OK' }),
-      getSettingInfo: vi.fn(async (name: string) => {
-        known(name)
-        return { name, pgId: 0, type: 0, section: 0, mode: 0, min: 0, max: 255, index: 0, profileCurrent: 0, profileCount: 1 }
-      }),
-      enumerate: vi.fn().mockResolvedValue([]),
+    facets: {
+      inav: {
+        settings: {
+          getSetting: vi.fn(async (name: string) => { known(name); return { type: 'uint8' as const, value: 42 } }),
+          setSetting: vi.fn().mockResolvedValue({ success: true, resultCode: 0, message: 'OK' }),
+          getSettingInfo: vi.fn(async (name: string) => {
+            known(name)
+            return { name, pgId: 0, type: 0, section: 0, mode: 0, min: 0, max: 255, index: 0, profileCurrent: 0, profileCount: 1 }
+          }),
+          enumerate: vi.fn().mockResolvedValue([]),
+        },
+      },
     },
   }
 }

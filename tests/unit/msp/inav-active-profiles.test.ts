@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { inavGetActiveProfiles, inavSelectControlProfile } from '@/lib/protocol/msp-adapter-inav'
+import { inavGetActiveProfiles, inavSelectControlProfile } from '@/lib/protocol/msp-adapter/inav'
 import { INAV_MSP } from '@/lib/protocol/msp/msp-decoders-inav'
 import { MSP } from '@/lib/protocol/msp/msp-constants'
 import type { MspSerialQueue } from '@/lib/protocol/msp/msp-serial-queue'

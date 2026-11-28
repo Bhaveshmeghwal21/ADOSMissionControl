@@ -26,9 +26,15 @@ describe("MockAgentClient parity", () => {
     const mock = new MockAgentClient();
     await expect(mock.getVersion()).resolves.toBeNull();
     await expect(mock.supports("anything")).resolves.toBe(false);
-    await expect(mock.getFullStatus()).resolves.toBeNull();
     await expect(mock.getVideoStatus()).resolves.toBeNull();
     await expect(mock.getTime()).resolves.toBeNull();
+  });
+
+  it("serves the consolidated status the poll reads", async () => {
+    const full = await new MockAgentClient().getFullStatus();
+    expect(full.board.name).toBeTruthy();
+    expect(full.services.length).toBeGreaterThan(0);
+    expect(full.resources).toBeTruthy();
   });
 
   it("tracks a demo recording from start to stop", async () => {

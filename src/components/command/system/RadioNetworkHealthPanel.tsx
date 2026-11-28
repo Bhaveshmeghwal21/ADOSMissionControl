@@ -10,9 +10,9 @@
  * state) come from the heartbeat-backed agent-capabilities store; a compact
  * recent-activity feed of the radio/network events (reg re-asserts, bind
  * failures, RF-unverified entry/clear, WiFi self-heals) comes from the
- * durable on-device store via `client.logging`. Degrades gracefully: an
- * older agent or cloud mode shows the live indicators with an empty,
- * muted-note feed instead of crashing.
+ * durable on-device store via `client.logging`. Degrades gracefully: a node
+ * whose Black Box store is off, or cloud mode, shows the live indicators
+ * with an empty, muted-note feed instead of crashing.
  * @license GPL-3.0-only
  */
 
@@ -20,7 +20,7 @@ import { useEffect } from "react";
 import { Radio, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useRadioNetworkHealthStore } from "@/stores/radio-network-health-store";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import type { RadioEventSeverity } from "@/lib/agent/radio-network-events";
@@ -88,6 +88,7 @@ function Indicator({
 export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string | null }) {
   const tq = useTranslations("command.radioNetworkHealthPanel");
   const t = useTranslations("hardware.radio");
+  const tStore = useTranslations("blackbox");
   const radio = useAgentCapabilitiesStore((s) => s.radio);
   const radioStackState = useAgentCapabilitiesStore((s) => s.radioStackState);
   const macStability = useAgentCapabilitiesStore((s) => s.macStability);
@@ -312,7 +313,7 @@ export function RadioNetworkHealthPanel({ nodeDeviceId }: { nodeDeviceId: string
             <p className="px-3 py-6 text-center text-xs text-text-tertiary">
               {available
                 ? "No recent radio or network events."
-                : "Activity history unavailable (agent may not support the durable log store)."}
+                : tStore("historyNeedsStore")}
             </p>
           ) : (
             recentEvents.map((e) => (

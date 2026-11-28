@@ -16,11 +16,11 @@ import {
   decodeMspINavGeozoneVertex,
   INAV_WP_FLAG_LAST,
   INAV_WP_ACTION,
+  encodeMspSetWp,
+  encodeMspINavSetSafehome,
 } from '../../msp/msp-decoders-inav'
 import type { INavWaypoint, INavSafehome, INavGeozone, INavGeozoneVertex } from '@/lib/protocol/types/inav'
 import {
-  encodeMspSetWp,
-  encodeMspINavSetSafehome,
   encodeMspINavSetGeozone,
   encodeMspINavSetGeozoneVertex,
 } from '../../msp/msp-encoders-inav'

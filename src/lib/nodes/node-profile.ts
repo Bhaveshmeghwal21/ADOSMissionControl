@@ -12,8 +12,9 @@ type GcsProfileSpelling<P extends AgentProfileId> = P extends "ground_station"
 export type KnownNodeProfile = GcsProfileSpelling<AgentProfileId>;
 
 /**
- * The GCS node profile. `"unknown"` is a profile this build does not know — a
- * newer agent — and is never coerced onto a known one: it renders with a
+ * The GCS node profile. `"unknown"` is a profile this build does not know (a
+ * newer agent) or one not reported yet (a paired node before its first
+ * heartbeat), and is never coerced onto a known one: it renders with a
  * neutral glyph and only the Agent surface. Drives node grouping, tab
  * selection and plugin targeting.
  */
@@ -40,11 +41,12 @@ const seenUnknownProfiles = new Set<string>();
 
 /**
  * Parse a wire profile (either spelling) into a {@link NodeProfile}. A missing
- * field is a legacy agent that predates profiles and reads as `"drone"`; any
- * other unrecognised value reads as `"unknown"` and warns once per value.
+ * field means the profile is not reported yet and reads as `"unknown"`, the
+ * same as a value this build does not recognise (which also warns once per
+ * value). Every agent reports its profile on each heartbeat and status read.
  */
 export function parseNodeProfile(raw: unknown): NodeProfile {
-  if (raw === undefined || raw === null || raw === "") return "drone";
+  if (raw === undefined || raw === null || raw === "") return "unknown";
   if (typeof raw === "string" && Object.hasOwn(WIRE_PROFILES, raw)) {
     return WIRE_PROFILES[raw];
   }

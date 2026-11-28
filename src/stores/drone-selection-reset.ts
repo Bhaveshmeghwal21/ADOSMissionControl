@@ -8,10 +8,11 @@
  */
 
 import { useTelemetryStore } from "./telemetry-store";
-import { useDroneStore } from "./drone-store";
+import { useDroneStore, syncSelectedFlightState } from "./drone-store";
+import { droneSelection } from "./drone-selection";
 import { useVideoStore } from "./video-store";
 import { useVideoStreamsStore } from "./video-streams-store";
-import { useAgentCapabilitiesStore } from "./agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "./agent-capabilities";
 import { useTrailStore } from "./trail-store";
 import { usePrearmBufferStore } from "./prearm-buffer-store";
 import { useGroundStationStore } from "./ground-station-store";
@@ -24,21 +25,22 @@ import { invalidateParamList } from "./param-list-cache";
 import { forgetInavConfigStores } from "./inav-config-binding";
 
 /**
- * The selection moved to a different drone: clear cross-drone singleton state
- * so the newly selected drone never shows the previous one's data before its
- * first frame arrives.
+ * The selection moved to a different drone. Telemetry is kept per drone, so
+ * the store just shows the new drone's own record; the remaining cross-drone
+ * singletons clear so the new drone never shows the previous one's state.
  */
 export function resetForSelectionChange(previousId: string | null): void {
-  useTelemetryStore.getState().clear();
-  // The trail ring is single-slot global state written under the same
-  // selection gate as the telemetry rings, so it clears on the same
-  // transition; otherwise the new drone inherits the previous track and home.
+  useTelemetryStore.getState().showDrone(droneSelection().selectedDroneId);
+  // The trail ring is single-slot global state fed only by the selected
+  // drone, so it clears on the same transition; otherwise the new drone
+  // inherits the previous track and home.
   useTrailStore.getState().clear();
   // The checklist session is per drone: the leaving drone's ticks and
   // verdicts must not read as the new drone's readiness.
   useChecklistStore.getState().resetSession();
-  // Nothing has been measured for the new selection: arm state and mode read
-  // unknown and the previous heartbeat must not age into a LINK STALE.
+  // The link fields reset to unmeasured (the previous heartbeat must not age
+  // into a LINK STALE); arm state and mode re-project from the new drone's
+  // registry entry.
   useDroneStore.getState().resetForSelection();
   // FENCE_STATUS is latched; the FC stops sending it once a breach clears,
   // so a previous drone's breach would stay lit over the new aircraft.
@@ -57,14 +59,15 @@ export function resetForSelectionChange(previousId: string | null): void {
 }
 
 /**
- * A drone's session went away. `wasSelected` is whether it was the selected
- * drone at removal: the singleton telemetry ring, trail and latched breach
- * only ever hold the selected drone's state, so a background removal must not
- * wipe the drone the operator is watching.
+ * A drone's session went away: its telemetry record goes with it (the store
+ * shows an empty record when it was the one shown). `wasSelected` is whether
+ * it was the selected drone at removal: the trail and latched breach only
+ * ever hold the selected drone's state, so a background removal must not wipe
+ * the drone the operator is watching.
  */
 export function resetForRemovedDrone(id: string, wasSelected: boolean): void {
+  useTelemetryStore.getState().removeDrone(id);
   if (wasSelected) {
-    useTelemetryStore.getState().clear();
     useTrailStore.getState().clear();
     useGeofenceStore.getState().clearBreachState();
   }
@@ -82,20 +85,26 @@ export function resetForRemovedDrone(id: string, wasSelected: boolean): void {
 /** The selected node has no session any more: decay its flight state. */
 export function resetSelectedFlightState(): void {
   useDroneStore.getState().setConnectionState("disconnected");
-  // Heartbeat age, arm state and mode are claims about a link the GCS no
-  // longer has; decay them the way a link loss does.
-  useDroneStore.setState({ lastHeartbeat: 0, armState: "unknown", flightMode: "UNKNOWN" });
+  // Heartbeat age is a claim about a link the GCS no longer has; arm state
+  // and mode re-project from the registry, whose FC entry was detached.
+  useDroneStore.setState({ lastHeartbeat: 0 });
+  syncSelectedFlightState();
+  // Show the selection's record: an empty one while the node has no session,
+  // none at all once the node left the fleet.
+  useTelemetryStore.getState().showDrone(droneSelection().selectedDroneId);
 }
 
 /** The whole fleet was torn down. */
 export function resetAllDroneState(droneIds: Iterable<string>): void {
+  const telemetry = useTelemetryStore.getState();
   for (const id of droneIds) {
+    telemetry.removeDrone(id);
     useUploadReceiptsStore.getState().clearForDrone(id);
     forgetInavConfigStores(id);
   }
+  telemetry.showDrone(droneSelection().selectedDroneId);
   invalidateParamList();
   useDroneStore.getState().resetForSelection();
-  useTelemetryStore.getState().clear();
   useTrailStore.getState().clear();
   usePrearmBufferStore.getState().clearAll();
   useChecklistStore.getState().resetSession();

@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef } from "react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useAgentPeripheralsStore } from "@/stores/agent-peripherals-store";
 import { useFleetNetworkStore } from "@/stores/fleet-network-store";
@@ -28,7 +28,8 @@ const asRecord = (v: unknown): Record<string, unknown> | null =>
  * Route one completed command's `data` into its store. The agent completes a
  * relayed read with the body of the route it ran on the loopback: `/api/logs`
  * answers `{ entries: [{ seq, timestamp, level, logger, message }], … }`
- * (newest first, upper-case level) and `/api/services` answers
+ * (newest first, upper-case level), plus a `warning` when its Black Box
+ * store did not serve the read, and `/api/services` answers
  * `{ services: [...], systemd_available, process }`.
  */
 export function routeCommandResult(command: string, data: unknown): void {
@@ -41,11 +42,16 @@ export function routeCommandResult(command: string, data: unknown): void {
       if (Array.isArray(data)) useFleetNetworkStore.setState({ peers: data });
       return;
     case "get_logs": {
-      const entries = asRecord(data)?.entries;
+      const body = asRecord(data);
+      const entries = body?.entries;
       if (!Array.isArray(entries)) return;
+      // `/api/logs` reads the Black Box store; a `warning` means the store
+      // did not serve the read (it is off by default), so the empty page is
+      // "no store", never "no logs".
+      const logStoreOff = typeof body?.warning === "string" && entries.length === 0;
       // The viewer expects chronological order.
       const logs: LogEntry[] = [...entries].reverse().map((raw) => legacyLogEntry(raw));
-      useAgentSystemStore.setState({ logs, lastUpdatedAt: Date.now(), stale: false });
+      useAgentSystemStore.setState({ logs, logStoreOff, lastUpdatedAt: Date.now(), stale: false });
       return;
     }
     case "get_services": {

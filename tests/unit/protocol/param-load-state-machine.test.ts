@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { routeFrame } from '@/lib/protocol/mavlink-adapter-frame-handlers';
-import type { FrameHandlerState } from '@/lib/protocol/mavlink-adapter-frame-handlers';
-import { getAllParameters, getParameter, ParamAbsentError, ParamDownloadIncompleteError, type ParamContext } from '@/lib/protocol/mavlink-adapter-params';
+import { routeFrame } from '@/lib/protocol/mavlink-adapter/frame-handlers';
+import type { FrameHandlerState } from '@/lib/protocol/mavlink-adapter/frame-handlers';
+import { getAllParameters, getParameter, ParamAbsentError, ParamDownloadIncompleteError, type ParamContext } from '@/lib/protocol/mavlink-adapter/params';
 import type { MAVLinkFrame } from '@/lib/protocol/mavlink-parser';
-import { createCallbackStore } from '@/lib/protocol/mavlink-adapter-callbacks';
+import { createCallbackStore } from '@/lib/protocol/mavlink-adapter/callbacks';
 import { StatusTextAssembler } from '@/lib/protocol/handlers/info-handlers';
 import type { ParameterValue, FirmwareHandler, UnifiedFlightMode } from '@/lib/protocol/types';
 

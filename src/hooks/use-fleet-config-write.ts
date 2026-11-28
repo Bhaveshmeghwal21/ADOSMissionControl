@@ -26,7 +26,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import { isDemoMode } from "@/lib/utils";

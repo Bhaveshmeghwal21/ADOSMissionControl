@@ -10,7 +10,7 @@
 
 import { useTranslations } from "next-intl";
 
-import type { BatteryPack } from "@/lib/agent/schemas/battery";
+import type { PackHealth } from "@/lib/agent/agent-api.generated";
 import { cn } from "@/lib/utils";
 import { formatLogTime } from "@/components/command/shared/LogViewer";
 import { formatRuleValue, ruleLabel } from "./battery-format";
@@ -18,7 +18,7 @@ import { formatRuleValue, ruleLabel } from "./battery-format";
 /** Rows rendered; enough to see a flight's worth of transitions. */
 const MAX_ROWS = 20;
 
-export function BatteryHistoryList({ packs }: { packs: BatteryPack[] }) {
+export function BatteryHistoryList({ packs }: { packs: PackHealth[] }) {
   const t = useTranslations("batteryHealth");
   const rows = packs
     .flatMap((pack) => pack.history.map((event) => ({ pack: pack.id, event })))

@@ -10,10 +10,9 @@
 import { z } from "zod";
 
 /**
- * Numeric coercion for fields an older agent shipped as a string but which are
- * ALWAYS present on the wire.
+ * A number for a field the agent ALWAYS sends as a JSON number.
  *
- * Falls back to 0 on parse failure. Use this ONLY where 0 is a real reading —
+ * Anything else reads as 0. Use this ONLY where 0 is a real reading —
  * never for a field the agent may omit, because Zod's object parser invokes
  * every non-optional shape entry with `input[key]` even when the key is
  * absent, so an omitted field parses clean as `0` with no schema issue and the
@@ -22,31 +21,17 @@ import { z } from "zod";
  * {@link OptionalNumberLike} is the form for anything that can be absent.
  */
 export const NumberLike = z.preprocess(
-  (val) => {
-    if (typeof val === "number") return val;
-    if (typeof val === "string") {
-      const n = Number(val);
-      return Number.isFinite(n) ? n : 0;
-    }
-    return 0;
-  },
+  (val) => (typeof val === "number" ? val : 0),
   z.number(),
 );
 
 /**
- * Same string tolerance as {@link NumberLike}, but an absent or unparseable
- * value yields `undefined` rather than a fabricated 0, so a surface renders
- * the no-data glyph instead of a plausible measurement.
+ * A number for a field the agent may omit or send as null: anything but a
+ * finite number yields `undefined` rather than a fabricated 0, so a surface
+ * renders the no-data glyph instead of a plausible measurement.
  */
 export const OptionalNumberLike = z.preprocess(
-  (val) => {
-    if (typeof val === "number") return Number.isFinite(val) ? val : undefined;
-    if (typeof val === "string") {
-      const n = Number(val);
-      return Number.isFinite(n) ? n : undefined;
-    }
-    return undefined;
-  },
+  (val) => (typeof val === "number" && Number.isFinite(val) ? val : undefined),
   z.number().optional(),
 );
 

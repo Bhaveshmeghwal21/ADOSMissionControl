@@ -77,7 +77,7 @@ describe("cloud relay authorization helpers", () => {
         }) as never,
         "device-a",
       ),
-    ).rejects.toThrow("Not authenticated");
+    ).rejects.toThrow("unauthenticated");
 
     await expect(
       requireOwnedDroneByDeviceId(

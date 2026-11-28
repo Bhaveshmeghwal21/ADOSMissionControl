@@ -6,12 +6,13 @@
  */
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 
 import messages from "../../../../../../locales/en.json";
 import { PhoneReceiversCard } from "../PhoneReceiversCard";
 import { DEMO_PHONE_INVITES } from "@/mock/demo-seed/ground-station";
+import { loadDemo } from "@/lib/demo/load";
 
 const demo = vi.hoisted(() => ({ on: false }));
 vi.mock("@/hooks/use-demo-mode", () => ({ useDemoMode: () => demo.on }));
@@ -38,6 +39,10 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 describe("PhoneReceiversCard", () => {
   let fetchMock: Mock;
+
+  beforeAll(async () => {
+    await loadDemo("groundStationSeed");
+  });
 
   beforeEach(() => {
     demo.on = false;

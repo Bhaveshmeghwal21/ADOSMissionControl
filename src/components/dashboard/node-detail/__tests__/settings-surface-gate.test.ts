@@ -75,8 +75,8 @@ describe("Agent page hosts the companion surfaces", () => {
 });
 
 describe("Configuration pages in the merged Agent sidebar", () => {
-  /** The pages a node offers, with a loaded config advertising every optional
-   *  feature block so profile fit is the only variable. */
+  /** The pages a node offers; the gates read the profile alone, so profile
+   *  fit is the only variable. */
   const configPageIds = (c: SurfaceContext) => {
     const settingsCtx: SettingsPageContext = {
       droneId: c.droneId,

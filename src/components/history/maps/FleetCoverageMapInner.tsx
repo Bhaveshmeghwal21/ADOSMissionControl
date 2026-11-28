@@ -19,6 +19,7 @@ import { DEFAULT_CENTER } from "@/lib/map-constants";
 import { pointInPolygon } from "@/lib/geo/distance";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
 import { FitToBounds } from "@/components/map/FitToBounds";
+import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 
 // leaflet.heat adds heatLayer to the L namespace at import time and ships no
 // type declarations of its own.
@@ -239,15 +240,9 @@ function SearchPolygonOverlay({
   );
 }
 
-// ── Color palette for N flights ──────────────────────────────
-
-const FLIGHT_COLORS = [
-  "#3a82ff", "#eab308", "#22c55e", "#ef4444", "#a855f7",
-  "#f59e0b", "#06b6d4", "#ec4899", "#14b8a6", "#f97316",
-];
 
 function flightColor(idx: number): string {
-  return FLIGHT_COLORS[idx % FLIGHT_COLORS.length];
+  return SERIES_COLORS[idx % SERIES_COLORS.length];
 }
 
 // ── Main component ───────────────────────────────────────────

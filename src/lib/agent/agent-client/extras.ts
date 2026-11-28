@@ -9,20 +9,26 @@
  */
 
 import type { z } from "zod";
-import type {
-  ClaimResponse,
-  NetworkPeer,
-  PairingInfo,
-  PeripheralInfo,
-  VideoStatus,
-} from "../types";
 import {
-  ClaimResponseSchema,
-  NetworkPeerListSchema,
-  PairingInfoSchema,
-  PeripheralListSchema,
-  VideoStatusSchema,
-} from "../schemas";
+  AGENT_ROUTES,
+  type AgentTime,
+  type ClaimAnswer,
+  type DisableAnswer,
+  type EnrollAnswer,
+  type PairingInfo,
+  type RecordingList,
+  type RecordingStarted,
+  type RecordingStopped,
+  type SigningCapability,
+  type SigningCounters,
+  type VideoCameraList,
+  type VideoConfigBody,
+  type VideoProfile,
+  type VideoProfileState,
+  type VideoStatus,
+} from "../agent-api.generated";
+import type { NetworkPeer, PeripheralInfo } from "../types";
+import { NetworkPeerListSchema, PeripheralListSchema } from "../schemas";
 import {
   AgentArmedRefusal,
   AgentHttpError,
@@ -30,15 +36,7 @@ import {
   type ArmedOverrideOptions,
   type RequestContext,
 } from "./transport";
-import type {
-  CameraListResponse,
-  RecordingControlResponse,
-  RecordingListResponse,
-  SigningCapability,
-  SigningCounters,
-  SigningDisableResult,
-  SigningEnrollResult,
-} from "./types";
+import type { VideoConfig, VideoLatencyReading } from "./types";
 
 // ── Peripherals ───────────────────────────────────────────────
 
@@ -60,7 +58,7 @@ export function scanPeripherals(ctx: RequestContext): Promise<PeripheralInfo[]> 
 // ── Fleet ─────────────────────────────────────────────────────
 
 export function getPeers(ctx: RequestContext): Promise<NetworkPeer[]> {
-  return agentRequest<NetworkPeer[]>(ctx, "/api/fleet/peers", {
+  return agentRequest<NetworkPeer[]>(ctx, AGENT_ROUTES.getFleetPeers.path, {
     schema: NetworkPeerListSchema as z.ZodType<NetworkPeer[]>,
     allowSchemaFallback: true,
   });
@@ -68,32 +66,42 @@ export function getPeers(ctx: RequestContext): Promise<NetworkPeer[]> {
 
 // ── Video ─────────────────────────────────────────────────────
 
+/** The video pipeline state, or null when the read fails (a ground station
+ * or a rig with no video pipeline). */
 export async function getVideoStatus(
   ctx: RequestContext,
 ): Promise<VideoStatus | null> {
+  const route = AGENT_ROUTES.getVideo;
   try {
-    return await agentRequest<VideoStatus>(ctx, "/api/video", {
-      schema: VideoStatusSchema as z.ZodType<VideoStatus>,
+    return await agentRequest(ctx, route.path, {
+      schema: route.response,
       allowSchemaFallback: true,
     });
   } catch {
-    return null; // Agent may not support this endpoint
+    return null;
   }
 }
 
 /** Enumerate cameras the agent has detected, plus the current
- * primary/secondary role assignments. Returns an empty list shape
- * when the agent has no video pipeline yet. */
-export function listCameras(ctx: RequestContext): Promise<CameraListResponse> {
-  return agentRequest<CameraListResponse>(ctx, "/api/video/cameras");
+ * primary/secondary role assignments. */
+export function listCameras(ctx: RequestContext): Promise<VideoCameraList> {
+  const route = AGENT_ROUTES.getVideoCameras;
+  return agentRequest(ctx, route.path, { schema: route.response, allowSchemaFallback: true });
 }
 
 /** Live snapshot of the adaptive bitrate / FEC / radio config. */
 export async function getVideoConfig(
   ctx: RequestContext,
-): Promise<unknown | null> {
+): Promise<VideoConfig | null> {
+  const route = AGENT_ROUTES.getVideoConfig;
   try {
-    return await agentRequest<unknown>(ctx, "/api/video/config");
+    // The schema checks the closed fields; `VideoConfig` names the
+    // `adaptive` / `link` / `hopping` blocks the contract leaves open.
+    const view = await agentRequest(ctx, route.path, {
+      schema: route.response,
+      allowSchemaFallback: true,
+    });
+    return view as unknown as VideoConfig;
   } catch {
     return null;
   }
@@ -105,64 +113,38 @@ export async function getVideoConfig(
  * failure reads as null. */
 export async function setVideoConfig(
   ctx: RequestContext,
-  body: Partial<{
-    bitrate_kbps: number;
-    fec_k: number;
-    fec_n: number;
-    mcs: number;
-    auto: boolean;
-    tier_idx: number;
-  }>,
+  body: VideoConfigBody,
   opts?: ArmedOverrideOptions,
-): Promise<unknown | null> {
+): Promise<VideoConfig | null> {
+  const route = AGENT_ROUTES.postVideoConfig;
   try {
-    return await agentRequest<unknown>(ctx, "/api/video/config", {
+    const view = await agentRequest(ctx, route.path, {
       method: "POST",
       body: JSON.stringify(opts?.force ? { ...body, force: true } : body),
+      schema: route.response,
+      allowSchemaFallback: true,
     });
+    return view as unknown as VideoConfig;
   } catch (err) {
     if (err instanceof AgentArmedRefusal) throw err;
     return null;
   }
 }
 
-/** Glass-to-glass video latency reading sourced from the SEI
- * probe on the drone-side LocalVideoTap. */
+/** Publish-side video latency reading sourced from the SEI probe on the
+ * drone-side LocalVideoTap. */
 export async function getVideoLatency(
   ctx: RequestContext,
-): Promise<unknown | null> {
+): Promise<VideoLatencyReading | null> {
+  const route = AGENT_ROUTES.getVideoLatency;
   try {
-    return await agentRequest<unknown>(ctx, "/api/video/latency");
+    return (await agentRequest(ctx, route.path, {
+      schema: route.response,
+      allowSchemaFallback: true,
+    })) as VideoLatencyReading;
   } catch {
     return null;
   }
-}
-
-/** A drone's video attention profile: `hero` runs the camera's full encoder
- * settings, `thumbnail` the 1 fps share every non-hero drone of a WFB fleet
- * streams. */
-export type VideoAttentionProfile = "hero" | "thumbnail";
-
-/** One live hold on the hero profile. `expires_in_s` is null for an agent-internal
- * hold (a vision engine attached to the tap). */
-export interface VideoProfileLease {
-  holder: string;
-  expires_in_s: number | null;
-}
-
-/** The encoder state every `/api/video/profile` verb answers with. `profile`
- * is the effective one: hero while any lease is live, else `base_profile`.
- * The lease fields are absent on an agent that predates profile leases. */
-export interface VideoProfileApplied {
-  profile: VideoAttentionProfile;
-  base_profile?: VideoAttentionProfile;
-  width: number;
-  height: number;
-  fps: number;
-  bitrate_kbps: number;
-  /** The adaptive ladder's clamp; null when unclamped. */
-  ceiling_kbps: number | null;
-  leases?: VideoProfileLease[];
 }
 
 /** A hero lease request: `holder` is 1-64 chars of `[A-Za-z0-9._:-]`,
@@ -182,16 +164,18 @@ const VIDEO_PROFILE_TIMEOUT_MS = 12_000;
  * video pipeline 503. */
 export function setVideoProfile(
   ctx: RequestContext,
-  profile: VideoAttentionProfile,
+  profile: VideoProfile,
   lease?: VideoProfileLeaseRequest,
-): Promise<VideoProfileApplied> {
+): Promise<VideoProfileState> {
   const body = lease
     ? { profile, holder: lease.holder, lease_s: lease.leaseS }
     : { profile };
-  return agentRequest<VideoProfileApplied>(ctx, "/api/video/profile", {
+  const route = AGENT_ROUTES.postVideoProfile;
+  return agentRequest(ctx, route.path, {
     method: "POST",
     body: JSON.stringify(body),
     timeoutMs: VIDEO_PROFILE_TIMEOUT_MS,
+    schema: route.response,
   });
 }
 
@@ -200,26 +184,22 @@ export function setVideoProfile(
 export function releaseVideoProfile(
   ctx: RequestContext,
   holder: string,
-): Promise<VideoProfileApplied> {
-  return agentRequest<VideoProfileApplied>(
-    ctx,
-    `/api/video/profile?holder=${encodeURIComponent(holder)}`,
-    { method: "DELETE", timeoutMs: VIDEO_PROFILE_TIMEOUT_MS },
-  );
+): Promise<VideoProfileState> {
+  const route = AGENT_ROUTES.deleteVideoProfile;
+  return agentRequest(ctx, `${route.path}?holder=${encodeURIComponent(holder)}`, {
+    method: "DELETE",
+    timeoutMs: VIDEO_PROFILE_TIMEOUT_MS,
+    schema: route.response,
+  });
 }
 
 /** Wall-clock + monotonic timestamps from the drone. */
 export async function getTime(
   ctx: RequestContext,
-): Promise<
-  { time_ns: number; monotonic_ns: number; ntp_synced: boolean } | null
-> {
+): Promise<AgentTime | null> {
   try {
-    return await agentRequest<{
-      time_ns: number;
-      monotonic_ns: number;
-      ntp_synced: boolean;
-    }>(ctx, "/api/time");
+    const route = AGENT_ROUTES.getTime;
+    return await agentRequest(ctx, route.path, { schema: route.response });
   } catch {
     return null;
   }
@@ -233,54 +213,47 @@ export async function getTime(
  * recorder (its `/api/video/record/*` routes answer 501, and this route 404s
  * off a ground station). The route parses a JSON body, so an empty object is
  * sent when there is no filename hint. A capture already running is a 409. */
-export function startRecording(
-  ctx: RequestContext,
-): Promise<RecordingControlResponse> {
-  return agentRequest<RecordingControlResponse>(
-    ctx,
-    "/api/v1/ground-station/recording/start",
-    { method: "POST", body: "{}" },
-  );
+export function startRecording(ctx: RequestContext): Promise<RecordingStarted> {
+  const route = AGENT_ROUTES.postV1GroundStationRecordingStart;
+  return agentRequest(ctx, route.path, {
+    method: "POST",
+    body: "{}",
+    schema: route.response,
+  });
 }
 
-/** Stop the ground station's in-flight capture. No active capture is a 409. */
-export function stopRecording(
-  ctx: RequestContext,
-): Promise<RecordingControlResponse> {
-  return agentRequest<RecordingControlResponse>(
-    ctx,
-    "/api/v1/ground-station/recording/stop",
-    { method: "POST" },
-  );
+/** Stop the ground station's in-flight capture. No active capture is a 409.
+ * A capture whose ffmpeg exited while wanted continued in a new segment file:
+ * `segments` lists every file in order and `interrupted_count` how often that
+ * happened. */
+export function stopRecording(ctx: RequestContext): Promise<RecordingStopped> {
+  const route = AGENT_ROUTES.postV1GroundStationRecordingStop;
+  return agentRequest(ctx, route.path, { method: "POST", schema: route.response });
 }
 
 /** List the ground station's recording files. A failure throws so the caller
  * can say the list could not be read instead of showing an empty, idle list. */
-export function listRecordings(
-  ctx: RequestContext,
-): Promise<RecordingListResponse> {
-  return agentRequest<RecordingListResponse>(
-    ctx,
-    "/api/v1/ground-station/recording/list",
-  );
+export function listRecordings(ctx: RequestContext): Promise<RecordingList> {
+  const route = AGENT_ROUTES.getV1GroundStationRecordingList;
+  return agentRequest(ctx, route.path, { schema: route.response });
 }
 
 // ── Pairing ───────────────────────────────────────────────────
 
 export function getPairingInfo(ctx: RequestContext): Promise<PairingInfo> {
-  return agentRequest<PairingInfo>(ctx, "/api/pairing/info", {
-    schema: PairingInfoSchema as z.ZodType<PairingInfo>,
-  });
+  const route = AGENT_ROUTES.getPairingInfo;
+  return agentRequest(ctx, route.path, { schema: route.response });
 }
 
 export function claimLocally(
   ctx: RequestContext,
   userId: string,
-): Promise<ClaimResponse> {
-  return agentRequest<ClaimResponse>(ctx, "/api/pairing/claim", {
+): Promise<ClaimAnswer> {
+  const route = AGENT_ROUTES.postPairingClaim;
+  return agentRequest(ctx, route.path, {
     method: "POST",
     body: JSON.stringify({ user_id: userId }),
-    schema: ClaimResponseSchema as z.ZodType<ClaimResponse>,
+    schema: route.response,
   });
 }
 
@@ -302,10 +275,8 @@ const SIGNING_WRITE_TIMEOUT_MS = 30_000;
 export function getSigningCapability(
   ctx: RequestContext,
 ): Promise<SigningCapability> {
-  return agentRequest<SigningCapability>(
-    ctx,
-    "/api/mavlink/signing/capability",
-  );
+  const route = AGENT_ROUTES.getMavlinkSigningCapability;
+  return agentRequest(ctx, route.path, { schema: route.response });
 }
 
 /** The FC may already hold the new key: the agent sent the first
@@ -323,32 +294,32 @@ export class SigningPartialEnrollError extends Error {
   }
 }
 
-/** Enroll a signing key on the FC. With `agentHoldsKey` the node also keeps
- * the key so its own traffic (heartbeat, stream rates, param sweep, swarm
- * setpoints) is signed; that only takes effect where the node enables agent
- * signing. Throws `SigningPartialEnrollError` when the agent reports a
- * partially-applied enrollment; every other non-2xx answer stays an
- * `AgentHttpError`. */
+/** Enroll a signing key on the FC. ArduPilot never acknowledges SETUP_SIGNING,
+ * so after sending the agent watches the FC for a few seconds: `verified` is
+ * true only when a frame from the FC arrived signed with the new key. With
+ * `agentHoldsKey` the node also keeps the key so its own traffic (heartbeat,
+ * stream rates, param sweep, swarm setpoints) is signed; that only takes
+ * effect where the node enables agent signing. Throws
+ * `SigningPartialEnrollError` when the agent reports a partially-applied
+ * enrollment; every other non-2xx answer stays an `AgentHttpError`. */
 export async function enrollSigningKey(
   ctx: RequestContext,
   keyHex: string,
   linkId: number,
   agentHoldsKey = false,
-): Promise<SigningEnrollResult> {
+): Promise<EnrollAnswer> {
+  const route = AGENT_ROUTES.postMavlinkSigningEnrollFc;
   try {
-    return await agentRequest<SigningEnrollResult>(
-      ctx,
-      "/api/mavlink/signing/enroll-fc",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          key_hex: keyHex,
-          link_id: linkId,
-          agent_holds_key: agentHoldsKey,
-        }),
-        timeoutMs: SIGNING_WRITE_TIMEOUT_MS,
-      },
-    );
+    return await agentRequest(ctx, route.path, {
+      method: "POST",
+      body: JSON.stringify({
+        key_hex: keyHex,
+        link_id: linkId,
+        agent_holds_key: agentHoldsKey,
+      }),
+      timeoutMs: SIGNING_WRITE_TIMEOUT_MS,
+      schema: route.response,
+    });
   } catch (err) {
     if (err instanceof AgentHttpError && err.status === 500) {
       let body: { detail?: unknown; partially_applied?: unknown; key_id?: unknown } = {};
@@ -368,18 +339,25 @@ export async function enrollSigningKey(
   }
 }
 
+/** Clear the FC's signing key. `verified` is true only when an unsigned frame
+ * from the FC arrived after the empty key was sent. */
 export function disableSigningOnFc(
   ctx: RequestContext,
-): Promise<SigningDisableResult> {
-  return agentRequest<SigningDisableResult>(
-    ctx,
-    "/api/mavlink/signing/disable-on-fc",
-    { method: "POST", timeoutMs: SIGNING_WRITE_TIMEOUT_MS },
-  );
+): Promise<DisableAnswer> {
+  const route = AGENT_ROUTES.postMavlinkSigningDisableOnFc;
+  return agentRequest(ctx, route.path, {
+    method: "POST",
+    timeoutMs: SIGNING_WRITE_TIMEOUT_MS,
+    schema: route.response,
+  });
 }
 
+/** Passive signed-frame counters. An agent with no signed-frame observer
+ * reports `observed: false` with every count null: the counts were not
+ * measured, which is not the same as zero. */
 export function getSigningCounters(
   ctx: RequestContext,
 ): Promise<SigningCounters> {
-  return agentRequest<SigningCounters>(ctx, "/api/mavlink/signing/counters");
+  const route = AGENT_ROUTES.getMavlinkSigningCounters;
+  return agentRequest(ctx, route.path, { schema: route.response });
 }

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../ws-ticket", () => ({
-  WS_TICKET_PROTOCOL: "ados.ticket",
+vi.mock("../ws-ticket-mint", () => ({
   mintWsTicket: vi.fn(() => Promise.resolve("ticket")),
 }));
 

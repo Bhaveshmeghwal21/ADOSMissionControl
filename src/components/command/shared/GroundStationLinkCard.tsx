@@ -14,10 +14,10 @@
 
 import { useTranslations } from "next-intl";
 import { useGroundStationStore } from "@/stores/ground-station-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useClockStore } from "@/stores/clock-store";
 import { STALE_THRESHOLD_MS, useClockTick } from "@/lib/agent/freshness";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { LAN_SNAPSHOT_STALE_MS } from "@/stores/ground-station/link-store";
 import { toneTextClass } from "@/components/hardware/radio/labels";
 import {
@@ -168,8 +168,9 @@ export function GroundStationLinkCard() {
               destructively restarting (valid-packet watchdog) or that
               silently stops decoding while still alive (liveness
               watchdog) is a degraded ground link. Render only when a
-              counter has actually fired so a healthy link, the transmit
-              side, and older agents stay clean. */}
+              counter has actually fired so a healthy link and the transmit
+              side stay clean; the cloud heartbeat does not carry the
+              counters, so they are null there. */}
           {radio.reacquireKills !== null && radio.reacquireKills > 0 && (
             <>
               <dt className="text-text-tertiary">{t("reacquires")}</dt>

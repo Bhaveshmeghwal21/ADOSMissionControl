@@ -13,7 +13,7 @@
 
 import { useTranslations } from "next-intl";
 import { useVideoStore } from "@/stores/video-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useDroneManager } from "@/stores/drone-manager";
 import { linkStateReach } from "@/components/hardware/radio/labels";
 import { useDemoFeedPlaying } from "@/components/cockpit/CockpitDemoStream";

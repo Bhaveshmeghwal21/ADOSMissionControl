@@ -6,7 +6,7 @@
  * durable event history, read from `client.logging` for the radio/network
  * event kinds. The feed is keyed to the device it was read for: a load for
  * another device replaces it, and a late response for a device no longer shown
- * is dropped. Reads degrade gracefully: an older agent (no durable store) or
+ * is dropped. Reads degrade gracefully: the Black Box store off (the default) or
  * no direct connection leaves the feed empty and `available=false` rather
  * than throwing, so the panel falls back to the live heartbeat indicators.
  * @license GPL-3.0-only
@@ -52,7 +52,7 @@ interface RadioNetworkHealthState {
 
 interface RadioNetworkHealthActions {
   /** Query `client`'s durable store for the radio/network event kinds on
-   * behalf of `deviceId`. Swallows unreachable-store errors (older agent / no
+   * behalf of `deviceId`. Swallows unreachable-store errors (store off / no
    * direct connection) so the panel still renders the live heartbeat
    * indicators. */
   loadEvents: (deviceId: string | null, client: AgentClient | null) => Promise<void>;
@@ -80,10 +80,9 @@ export const useRadioNetworkHealthStore = create<RadioNetworkHealthStore>(
     async loadEvents(deviceId, client) {
       // A load for another device drops the previous device's feed at once.
       if (get().deviceId !== deviceId) set({ ...initialState, deviceId });
-      // No logging surface at all (older agent build, or no direct connection
-      // to this node): leave the feed empty and unavailable so the panel shows
-      // live state only.
-      if (!client?.logging) {
+      // No direct connection to this node: leave the feed empty and
+      // unavailable so the panel shows live state only.
+      if (!client) {
         set({ available: false, loading: false });
         return;
       }

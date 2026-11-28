@@ -95,8 +95,8 @@ export function mapCloudStatus(cloudStatus: Record<string, unknown>): AgentStatu
     // heartbeat so a cloud-relayed drone reads the same honest FC state the
     // LAN-direct path does (port-open-but-silent vs a real live link), plus
     // the diagnostic hint that drives the actionable remediation message.
-    // Left undefined when the agent omits them so the render boundary falls
-    // back to fc_connected on older agents.
+    // Left undefined when the heartbeat omits them (the agent read no FC state
+    // that tick), which the link derivation reads as no transport.
     transport_open:
       typeof cloudStatus.transportOpen === "boolean"
         ? cloudStatus.transportOpen
@@ -118,14 +118,15 @@ export function mapCloudStatus(cloudStatus: Record<string, unknown>): AgentStatu
         : undefined,
     // FC protocol family the agent identified ("betaflight" | "inav"), so a
     // cloud-relayed MSP FC drives the MSP adapter the same way the LAN-direct
-    // path does. Undefined on ArduPilot / PX4 / unidentified / older agents.
+    // path does. Undefined for a MAVLink or unidentified FC.
     fc_variant:
       typeof cloudStatus.fcVariant === "string"
         ? cloudStatus.fcVariant
         : undefined,
     // Canonical FC firmware family ("ardupilot" | "px4" | "betaflight" |
-    // "inav" | "unknown"), so a cloud-relayed node names ArduPilot vs PX4 the
-    // same way the LAN-direct path does. Undefined on older agents.
+    // "inav"), so a cloud-relayed node names ArduPilot vs PX4 the same way the
+    // LAN-direct path does. Undefined while the family is not identified (the
+    // heartbeat omits `unknown`).
     fc_firmware:
       typeof cloudStatus.fcFirmware === "string"
         ? cloudStatus.fcFirmware
@@ -138,8 +139,8 @@ export function mapCloudStatus(cloudStatus: Record<string, unknown>): AgentStatu
         : undefined,
     // Install-health + kernel/radio-module surface. Mirrors the
     // boardArch handling: forwarded verbatim from the heartbeat row,
-    // left undefined when the agent omits the field so older agents
-    // render nothing rather than a stale value.
+    // left undefined when the heartbeat omits the field so the surface
+    // renders nothing rather than a stale value.
     kernel_release:
       typeof cloudStatus.kernelRelease === "string" && cloudStatus.kernelRelease
         ? cloudStatus.kernelRelease

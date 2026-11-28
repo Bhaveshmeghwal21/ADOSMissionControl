@@ -5,6 +5,7 @@
 
 import type { GcsCapability } from "./capabilities";
 import type { KnownNodeProfile, NodeProfile } from "@/lib/nodes/node-profile";
+import { PLUGIN_SLOTS, type PluginSlotName } from "./slots.generated";
 
 export type PluginHalf = "agent" | "gcs";
 
@@ -32,36 +33,21 @@ export type PluginSource =
   | "agent_webapp";
 
 /**
- * The well-known UI slots a plugin can mount into.
+ * The well-known UI slots a plugin can mount into, generated from the agent's
+ * `crates/ados-protocol/slots.toml` (the same list the agent's manifest
+ * validators and the plugin SDK use).
  * `node.detail.tab` is the per-node tab a plugin mounts on any node
- * profile (drone / ground-station / workstation / compute); `cockpit.panel` is
- * the cockpit quick-settings surface; `cockpit.widget` is an iframe hosted in
- * one of the cockpit's widget zones; `flight.skill` is the cockpit Skill
- * Bar contribution; `node.agent.page` is a page in a node's Agent sidebar and
- * `node.surface` a top-level node-detail surface for the profiles it declares.
- * The first set is fleet-scoped; the `node.*`, `cockpit.*` and
- * `flight.skill` slots are per-drone scoped.
+ * profile; `cockpit.panel` is the cockpit quick-settings surface;
+ * `cockpit.widget` is an iframe hosted in one of the cockpit's widget zones;
+ * `flight.skill` is the cockpit Skill Bar contribution; `node.agent.page` is
+ * a page in a node's Agent sidebar and `node.surface` a top-level node-detail
+ * surface for the profiles it declares. The first set is fleet-scoped; the
+ * `node.*`, `cockpit.*` and `flight.skill` slots are per-drone scoped.
  *
  * Each slot id maps 1-to-1 to a `ui.slot.<kebab-id>` capability string
  * via `slotToCapability()` below.
  */
-export const PLUGIN_SLOTS = [
-  "fc.tab",
-  "hardware.tab",
-  "mission.template",
-  "map.overlay",
-  "video.overlay",
-  "notification.channel",
-  "settings.section",
-  "node.detail.tab",
-  "cockpit.panel",
-  "cockpit.widget",
-  "flight.skill",
-  "node.agent.page",
-  "node.surface",
-] as const;
-
-export type PluginSlotName = (typeof PLUGIN_SLOTS)[number];
+export { PLUGIN_SLOTS, type PluginSlotName };
 
 /**
  * Slots whose contribution is bound to the currently-selected drone and

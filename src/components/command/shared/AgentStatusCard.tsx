@@ -16,8 +16,8 @@ import type { AgentStatus } from "@/lib/agent/types";
 import type { AgentCapabilities } from "@/lib/agent/feature-types";
 import { showsFcSurfaces, type NodeProfile } from "@/lib/nodes/node-profile";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useFreshness } from "@/lib/agent/freshness";
 import {
   deriveMavlinkLink,
@@ -85,11 +85,10 @@ export function AgentStatusCard({ status, profile }: AgentStatusCardProps) {
   const diskPct = resources?.disk_percent ?? status.health?.disk_percent;
   const temp = resources?.temperature ?? status.health?.temperature ?? null;
   // FC link: derive the GATED truth from the agent's transport_open /
-  // mavlink_alive / heartbeat_age_s fields (newer agents). A bare fc_connected
-  // only means "transport open" — a port can be open with zero MAVLink flowing,
-  // which historically rendered a false "FC Connected". The three states read
+  // mavlink_alive / heartbeat_age_s fields. A bare fc_connected cannot tell a
+  // port open with zero MAVLink flowing from a live link, so the states read
   // distinctly: alive (real link), silent ("Port open · no MAVLink", amber),
-  // down (red). Older agents fall back to fc_connected (alive/down only).
+  // down (red).
   const link = deriveMavlinkLink(status);
   const fcConnected = link.state === "alive";
   const fcMsp = link.state === "msp";
@@ -97,7 +96,7 @@ export function AgentStatusCard({ status, profile }: AgentStatusCardProps) {
   // An identified MSP FC (Betaflight/iNav) reads as connected — it is reachable
   // and drivable over the MSP proxy, labelled by firmware — never the amber
   // "port open · no MAVLink" state (it never emits a MAVLink heartbeat).
-  const fcMspLabel = mspFcLabel(link.state, status.fc_firmware, status.fc_variant);
+  const fcMspLabel = mspFcLabel(link.state, status.fc_firmware);
   // When the link is silent, surface an actionable reason (FC speaking MSP,
   // no heartbeat, etc.) so the operator knows what to fix rather than just
   // seeing "no MAVLink".

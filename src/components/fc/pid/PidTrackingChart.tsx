@@ -13,7 +13,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import type { TrackingAxisResult } from "@/lib/analysis/types";
-import { AXIS_COLORS, CHART_GRID, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, tint } from "../chart-theme";
+import { AXIS_COLORS, CHART_GRID, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, tint } from "@/lib/theme/chart-palette";
 
 interface PidTrackingChartProps {
   data: TrackingAxisResult;

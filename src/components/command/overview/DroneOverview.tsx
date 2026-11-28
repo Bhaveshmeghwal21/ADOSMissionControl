@@ -22,7 +22,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Sliders } from "lucide-react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useUiStore } from "@/stores/ui-store";

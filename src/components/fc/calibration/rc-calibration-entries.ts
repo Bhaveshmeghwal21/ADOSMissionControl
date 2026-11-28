@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import type { ParamBatchEntry } from "@/lib/protocol/param-write";
+import type { ParamBatchEntry } from "@/lib/fc/param-write";
 
 export interface RcChannelCapture {
   min: number;

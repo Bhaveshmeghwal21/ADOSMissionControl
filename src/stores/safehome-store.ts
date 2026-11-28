@@ -93,14 +93,15 @@ export const useSafehomeStore = create<SafehomeStoreState>((set, get) => ({
 
   async loadFromFc(protocol) {
     if (get().loading) return
-    if (!protocol.downloadSafehomes) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Safehomes not supported by this firmware' })
       return
     }
     const droneId = get().droneId
     set({ loading: true, error: null })
     try {
-      const result = await protocol.downloadSafehomes()
+      const result = await inav.downloadSafehomes()
       const safehomes = defaultSlots()
       for (const sh of result) {
         if (sh.index >= 0 && sh.index < SAFEHOME_MAX) {
@@ -115,14 +116,15 @@ export const useSafehomeStore = create<SafehomeStoreState>((set, get) => ({
 
   async uploadToFc(protocol) {
     if (get().loading) return
-    if (!protocol.uploadSafehomes) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Safehomes not supported by this firmware' })
       return
     }
     const droneId = get().droneId
     set({ loading: true, error: null })
     try {
-      const result = await protocol.uploadSafehomes(get().safehomes)
+      const result = await inav.uploadSafehomes(get().safehomes)
       set((st) => slices.patchFor(st, droneId, result.success
         ? { loading: false, dirty: false }
         : { loading: false, error: result.message }))

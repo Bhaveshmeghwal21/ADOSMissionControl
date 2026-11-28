@@ -9,11 +9,11 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
 import { useGroundStationStore } from "@/stores/ground-station-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const RECENT_DEDUP_MS = 1500;
 const DEDUP_MAX_KEYS = 100;
@@ -31,7 +31,7 @@ export function MeshToastBridge() {
   const lastFireRef = useRef<Record<string, number>>({});
   const lastTransient = useGroundStationStore((s) => s.mesh.lastTransientEvent);
 
-  const fire = (key: string, message: string, status: "warning" | "info" | "error") => {
+  const fire = useEffectEvent((key: string, message: string, status: "warning" | "info" | "error") => {
     const now = Date.now();
     const store = lastFireRef.current;
     if (store[key] && now - store[key] < RECENT_DEDUP_MS) {
@@ -51,29 +51,33 @@ export function MeshToastBridge() {
       }
     }
     toast(message, status);
-  };
+  });
 
   // A node switch is not a transition: re-baseline the refs to whatever the
   // newly focused ground station reports, so its first reading is never
   // compared against the previous node's. Declared before the transition
   // effects so it runs first in the same commit.
-  useEffect(() => {
+  const rebaseline = useEffectEvent(() => {
     partitionedRef.current = meshHealth?.partition ?? false;
     gatewayRef.current = selectedGateway;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    rebaseline();
   }, [focusedNode]);
 
   // Partition status transitions.
-  useEffect(() => {
-    if (!meshHealth) {
+  const onPartition = useEffectEvent((partition: boolean | undefined) => {
+    if (partition === undefined) {
       partitionedRef.current = false;
       return;
     }
-    if (meshHealth.partition && !partitionedRef.current) {
+    if (partition && !partitionedRef.current) {
       fire("partitioned", t("partitioned"), "error");
     }
-    partitionedRef.current = meshHealth.partition;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    partitionedRef.current = partition;
+  });
+  useEffect(() => {
+    onPartition(meshHealth?.partition);
   }, [meshHealth?.partition]);
 
   // Gateway failover transitions.
@@ -91,33 +95,34 @@ export function MeshToastBridge() {
   }, [selectedGateway, t]);
 
   // Transient toast-worthy events (receiver_unreachable, relay_revoked).
-  useEffect(() => {
-    if (!lastTransient) return;
-    if (lastTransient.ts <= lastTransientTsRef.current) return;
-    lastTransientTsRef.current = lastTransient.ts;
-    if (lastTransient.kind === "receiver_unreachable") {
-      const last = (lastTransient.payload?.last_receiver as string) || "";
+  const onTransient = useEffectEvent((event: NonNullable<typeof lastTransient>) => {
+    if (event.ts <= lastTransientTsRef.current) return;
+    lastTransientTsRef.current = event.ts;
+    if (event.kind === "receiver_unreachable") {
+      const last = (event.payload?.last_receiver as string) || "";
       fire(
-        `recv-unreachable-${lastTransient.ts}`,
+        `recv-unreachable-${event.ts}`,
         t("receiverUnreachable", { id: last || "?" }),
         "warning",
       );
-    } else if (lastTransient.kind === "relay_revoked") {
-      const id = (lastTransient.payload?.device_id as string) || "?";
+    } else if (event.kind === "relay_revoked") {
+      const id = (event.payload?.device_id as string) || "?";
       fire(
-        `relay-revoked-${lastTransient.ts}`,
+        `relay-revoked-${event.ts}`,
         t("relayRevoked", { id }),
         "info",
       );
-    } else if (lastTransient.kind === "relay_disconnected") {
-      const id = (lastTransient.payload?.relay_mac as string) || "?";
+    } else if (event.kind === "relay_disconnected") {
+      const id = (event.payload?.relay_mac as string) || "?";
       fire(
-        `relay-down-${lastTransient.ts}`,
+        `relay-down-${event.ts}`,
         t("relayDisconnected", { id }),
         "warning",
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (lastTransient) onTransient(lastTransient);
   }, [lastTransient]);
 
   return null;

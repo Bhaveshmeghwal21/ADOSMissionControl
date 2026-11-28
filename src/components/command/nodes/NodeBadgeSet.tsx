@@ -130,7 +130,7 @@ export function nodeBadges(
       break;
     }
     case "flight-controller": {
-      const flavor = fcFlavorLabel(node.fcFirmware, node.fcVariant, node.frameType);
+      const flavor = fcFlavorLabel(node.fcFirmware, node.frameType);
       if (flavor) badges.push({ key: "flavor", label: flavor, variant: "info" });
       badges.push({ key: "fc", label: labels.fc, variant: "info" });
       if (node.tier != null) {
@@ -140,7 +140,7 @@ export function nodeBadges(
     }
     case "drone":
     default: {
-      const flavor = fcFlavorLabel(node.fcFirmware, node.fcVariant, node.frameType);
+      const flavor = fcFlavorLabel(node.fcFirmware, node.frameType);
       if (flavor) badges.push({ key: "flavor", label: flavor, variant: "info" });
       const fcReachable = isFcReachable({
         fcConnected: node.fcConnected,

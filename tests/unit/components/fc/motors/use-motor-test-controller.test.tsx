@@ -15,10 +15,14 @@ import { IntlWrapper as wrapper } from "../../../../helpers/intl-wrapper";
 function fakeProtocol() {
   const frames: number[][] = [];
   const protocol = {
-    setMotorTestOutputs: vi.fn(async (throttles: readonly number[]) => {
-      frames.push([...throttles]);
-      return { success: true, resultCode: 0, message: "ok" };
-    }),
+    facets: {
+      msp: {
+        setMotorTestOutputs: vi.fn(async (throttles: readonly number[]) => {
+          frames.push([...throttles]);
+          return { success: true, resultCode: 0, message: "ok" };
+        }),
+      },
+    },
   } as unknown as DroneProtocol;
   return { protocol, frames };
 }

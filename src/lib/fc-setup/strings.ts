@@ -1,66 +1,17 @@
-/**
- * @module fc-setup/strings
- * @description Setup wizard text and pictures from the cockpit spec:
- * `setup-strings.json` (`{v, locale, strings:{"<dotted.key>": "English {arg}"}}`)
- * and `setup-images/<key>.svg`, where a step's `image` is the file stem. Every
- * surface resolves the engine's text keys through the same file, so the wizard
- * reads the same on all of them. A test checks that {@link SETUP_IMAGES}
- * lists every picture the spec ships.
- * @license GPL-3.0-only
- */
+// Setup wizard text and pictures from the cockpit spec: `setup-strings.json`
+// (`{v, locale, strings:{"<dotted.key>": "English {arg}"}}`) and
+// `setup-images/<key>.svg`, where a step's `image` is the file stem. Every
+// surface resolves the engine's text keys through the same file, so the wizard
+// reads the same on all of them. How the pictures are bundled differs per
+// surface, so they are located through the sibling `setup-images` module each
+// surface provides.
 
-import setupStrings from "@/lib/cockpit-spec/setup-strings.json";
-import accelBack from "@/lib/cockpit-spec/setup-images/accel_back.svg";
-import accelLeft from "@/lib/cockpit-spec/setup-images/accel_left.svg";
-import accelLevel from "@/lib/cockpit-spec/setup-images/accel_level.svg";
-import accelNoseDown from "@/lib/cockpit-spec/setup-images/accel_nose_down.svg";
-import accelNoseUp from "@/lib/cockpit-spec/setup-images/accel_nose_up.svg";
-import accelRight from "@/lib/cockpit-spec/setup-images/accel_right.svg";
-import airspeedCover from "@/lib/cockpit-spec/setup-images/airspeed_cover.svg";
-import compassRotate from "@/lib/cockpit-spec/setup-images/compass_rotate.svg";
-import levelPlane from "@/lib/cockpit-spec/setup-images/level_plane.svg";
-import motorOrderHexaPlus from "@/lib/cockpit-spec/setup-images/motor_order_hexa_plus.svg";
-import motorOrderHexaX from "@/lib/cockpit-spec/setup-images/motor_order_hexa_x.svg";
-import motorOrderOctaPlus from "@/lib/cockpit-spec/setup-images/motor_order_octa_plus.svg";
-import motorOrderOctaX from "@/lib/cockpit-spec/setup-images/motor_order_octa_x.svg";
-import motorOrderQuadH from "@/lib/cockpit-spec/setup-images/motor_order_quad_h.svg";
-import motorOrderQuadPlus from "@/lib/cockpit-spec/setup-images/motor_order_quad_plus.svg";
-import motorOrderQuadX from "@/lib/cockpit-spec/setup-images/motor_order_quad_x.svg";
-import surfacesElevon from "@/lib/cockpit-spec/setup-images/surfaces_elevon.svg";
-import surfacesNormal from "@/lib/cockpit-spec/setup-images/surfaces_normal.svg";
-import surfacesVtail from "@/lib/cockpit-spec/setup-images/surfaces_vtail.svg";
-import vtolTransition from "@/lib/cockpit-spec/setup-images/vtol_transition.svg";
+import setupStrings from "../cockpit-spec/setup-strings.json";
 
+import { MOTOR_MARK_COLOUR, imageUrlFor } from "./setup-images";
 import type { SetupValue } from "./types";
 
 const STRINGS: Readonly<Record<string, string>> = setupStrings.strings;
-
-/** A bundled image import: a URL string (Vite) or `{src}` (Next). */
-type ImageImport = string | { src: string };
-
-/** Every spec setup picture, by file stem. */
-export const SETUP_IMAGES: Readonly<Record<string, ImageImport>> = {
-  accel_back: accelBack,
-  accel_left: accelLeft,
-  accel_level: accelLevel,
-  accel_nose_down: accelNoseDown,
-  accel_nose_up: accelNoseUp,
-  accel_right: accelRight,
-  airspeed_cover: airspeedCover,
-  compass_rotate: compassRotate,
-  level_plane: levelPlane,
-  motor_order_hexa_plus: motorOrderHexaPlus,
-  motor_order_hexa_x: motorOrderHexaX,
-  motor_order_octa_plus: motorOrderOctaPlus,
-  motor_order_octa_x: motorOrderOctaX,
-  motor_order_quad_h: motorOrderQuadH,
-  motor_order_quad_plus: motorOrderQuadPlus,
-  motor_order_quad_x: motorOrderQuadX,
-  surfaces_elevon: surfacesElevon,
-  surfaces_normal: surfacesNormal,
-  surfaces_vtail: surfacesVtail,
-  vtol_transition: vtolTransition,
-};
 
 /** Fill `{arg}` placeholders from `args`; an unknown placeholder stays as written. */
 export function interpolate(template: string, args: Record<string, SetupValue>): string {
@@ -82,6 +33,11 @@ export function setupText(
   const bodyVariant = /^(setup\.[^.]+\.body)\.[^.]+$/.exec(key);
   const template = table[key] ?? (bodyVariant ? table[bodyVariant[1]] : undefined);
   return template === undefined ? key : interpolate(template, args);
+}
+
+/** Whether the spec carries text for `key`. */
+export function hasSetupText(key: string): boolean {
+  return key in STRINGS;
 }
 
 /** Text for an engine refusal or blocker, which may arrive as a full key
@@ -111,7 +67,8 @@ export function optionText(inputLabelKey: string, value: SetupValue, labelKey: s
 }
 
 /** A live-value or result key as a label: the spec's `setup.<group>.<key>`
- *  when it names one, else the key itself resolved as a text key. */
+ *  when it names one, else the key itself resolved as a text key (the engine
+ *  may send a full key such as `setup.live.compass_progress`). */
 export function setupLabel(group: "live" | "result", key: string, args: Record<string, SetupValue> = {}): string {
   const named = `setup.${group}.${key}`;
   return setupText(named in STRINGS ? named : key, args);
@@ -126,27 +83,37 @@ export function paramNote(step: string, name: string): string | null {
 
 /** The bundled URL of `setup-images/<key>.svg`, or null when the spec has none. */
 export function setupImageUrl(key: string | null): string | null {
-  if (!key) return null;
-  const img = SETUP_IMAGES[key];
-  if (!img) return null;
-  return typeof img === "string" ? img : img.src;
+  return key ? imageUrlFor(key) : null;
 }
 
-/** Whether the spec carries text for `key`. */
-export function hasSetupText(key: string): boolean {
-  return key in STRINGS;
+/** The square around a motor-order picture's motors and spin arrows (every
+ *  shipped layout keeps them within x 66..254, y 12..200 of its 320×200
+ *  canvas); the corner title and CW/CCW legend fall outside it. */
+const MOTOR_TILE_VIEWBOX = "66 12 188 188";
+
+/** A motor-order picture's markup (`svg`) as picker-tile markup: cropped
+ *  square to its motors, sized by its container, the motor numbers enlarged
+ *  so they read on a small tile. Null when there is no picture. */
+export function motorOrderTile(svg: string | null): string | null {
+  if (!svg) return null;
+  return svg
+    .replace(/viewBox="[^"]*"\s+width="[^"]*"\s+height="[^"]*"/, `viewBox="${MOTOR_TILE_VIEWBOX}" width="100%" height="100%"`)
+    .replace(/font-size="13"( font-weight="600" text-anchor="middle")/g, 'font-size="18"$1');
 }
 
-/** A motor-order picture's markup with motor `n` (the number drawn on it)
- *  filled in the warning colour, or null when the markup has no motor `n`.
- *  `svg` is the picture's source text (the bundled file, fetched). */
-export function motorOrderMarkup(svg: string, n: number): string | null {
-  const motor = new RegExp(`<circle cx="([\\d.]+)" cy="([\\d.]+)" r="([\\d.]+)"/>(\\s*<text x="\\1" y="\\2" )fill="#EDEDED"([^>]*>${n}</text>)`);
+/** A motor-order picture's markup (`svg`) with motor `n` (the number drawn
+ *  on it) filled in the surface's warning colour, or null when there is no
+ *  picture or it has no motor `n`. */
+export function motorOrderMarkup(svg: string | null, n: number): string | null {
+  if (!svg) return null;
+  const motor = new RegExp(
+    `<circle cx="([\\d.]+)" cy="([\\d.]+)" r="([\\d.]+)"/>\\s*(<text x="\\1" y="\\2" )fill="#EDEDED"([^>]*>${n}</text>)`,
+  );
   if (!motor.test(svg)) return null;
   return svg.replace(
     motor,
     (_all, x: string, y: string, r: string, open: string, rest: string) =>
-      `<circle cx="${x}" cy="${y}" r="${Number(r) + 2}" style="fill:var(--color-status-warning, #f5a524);stroke:var(--color-status-warning, #f5a524)"/>${open}fill="#111111"${rest}`,
+      `<circle cx="${x}" cy="${y}" r="${Number(r) + 2}" style="fill:${MOTOR_MARK_COLOUR};stroke:${MOTOR_MARK_COLOUR}"/>${open}fill="#111111"${rest}`,
   );
 }
 

@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import type { ParamBatchEntry } from "@/lib/protocol/param-write";
+import type { ParamBatchEntry } from "@/lib/fc/param-write";
 import type { CompassResult } from "./calibration-types";
 
 /** MAG_CAL_STATUS value for a fit the flight controller accepted. */

@@ -31,7 +31,7 @@ export function setAp(ctx: RequestContext, update: ApUpdate): Promise<ApStatus> 
 }
 
 /**
- * Get Ethernet config. Returns 404 GroundStationApiError until the
+ * Get Ethernet config. Returns 404 AgentHttpError until the
  * agent endpoint ships.
  */
 export function getEthernetConfig(ctx: RequestContext): Promise<EthernetConfig> {
@@ -39,7 +39,7 @@ export function getEthernetConfig(ctx: RequestContext): Promise<EthernetConfig> 
 }
 
 /**
- * Set Ethernet config. Returns 404 GroundStationApiError until the
+ * Set Ethernet config. Returns 404 AgentHttpError until the
  * agent endpoint ships.
  */
 export function setEthernetConfig(
@@ -123,7 +123,7 @@ export function setShareUplink(ctx: RequestContext, enabled: boolean): Promise<S
 
 /**
  * Subscribe to uplink events via WebSocket.
- * Exponential-backoff reconnect; pairing key is exchanged for a
+ * Fixed-cadence reconnect; pairing key is exchanged for a
  * one-shot ticket and presented through the WebSocket subprotocol.
  */
 export function subscribeUplinkEvents(

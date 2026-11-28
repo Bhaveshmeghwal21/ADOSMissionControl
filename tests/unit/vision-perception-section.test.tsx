@@ -11,7 +11,7 @@ import { screen } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
 import { VisionPerceptionSection } from "@/components/command/settings/VisionPerceptionSection";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnection = useAgentConnectionStore.getState();
 

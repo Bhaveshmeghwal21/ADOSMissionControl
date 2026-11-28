@@ -61,7 +61,7 @@ import { NextIntlClientProvider } from "next-intl";
 import messages from "../../locales/en.json";
 import { VideoCanvas } from "@/components/flight/VideoCanvas";
 import { useVideoStore } from "@/stores/video-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 
 const DRONE = "drone-relayed";

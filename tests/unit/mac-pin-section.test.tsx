@@ -12,7 +12,7 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
 import { MacPinSection } from "@/components/command/settings/MacPinSection";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { MacStability } from "@/lib/agent/feature-types";
 
 const initialCapabilities = useAgentCapabilitiesStore.getState();

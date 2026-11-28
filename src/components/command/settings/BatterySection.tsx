@@ -12,18 +12,15 @@
  * input. The bounds here are the agent's own validation bounds, so an
  * out-of-range value is refused in the field before it reaches the node.
  *
- * Capability-gated by the page registry: offered while the node's config is
- * unknown or advertises the battery block (demo mode always). A loaded
- * document without the block renders nothing here.
+ * Offered by the page registry on a drone; every agent config carries the
+ * `battery` block (schema defaults).
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import { BatteryMedium } from "lucide-react";
 
-import { isDemoMode } from "@/lib/utils";
 import { ConfigIntField, ConfigToggleField } from "./ConfigFields";
-import { configMayAdvertise } from "./use-node-config";
 import { InfoNote, Section } from "./Section";
 
 interface SectionProps {
@@ -46,8 +43,6 @@ const THRESHOLD_FIELDS = [
 
 export function BatterySection({ config, readOnly, setValue }: SectionProps) {
   const t = useTranslations("nodeSettings.battery");
-
-  if (!configMayAdvertise(config, "battery") && !isDemoMode()) return null;
 
   return (
     <Section title={t("title")} icon={BatteryMedium} blurb={t("blurb")}>

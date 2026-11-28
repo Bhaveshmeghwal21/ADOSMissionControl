@@ -18,8 +18,8 @@ import {
   type MockPerceptionOverride,
 } from "@/mock/agent/capabilities";
 import { VISION_OFF_DEMO_DRONE } from "@/mock/mock-detections";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 /**
  * Name the focused demo drone as the node the demo agent connection serves, as

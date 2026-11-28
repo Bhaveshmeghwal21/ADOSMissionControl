@@ -21,7 +21,7 @@ import { isDemoMode } from "@/lib/utils";
 import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
-import { getDemoDroneTargetActions } from "@/mock/mock-plugins";
+import { useDemoModule } from "@/lib/demo/load";
 import type { DroneTargetActionContribution } from "@/lib/skills/target-actions";
 
 /** One denormalized `targetActions[]` entry on an install row (additive). */
@@ -60,10 +60,12 @@ export function useDroneTargetActions(
   // denormalized target actions, so a signed-out operator's cockpit still
   // surfaces a plugin's target actions over the LAN with no cloud.
   const localDetail = useLocalAgentPlugins(agentId ?? null);
+  const demo = isDemoMode();
+  const demoPlugins = useDemoModule("plugins", demo);
 
   return useMemo(() => {
     if (!agentId) return [];
-    if (isDemoMode()) return getDemoDroneTargetActions(agentId);
+    if (demo) return demoPlugins?.getDemoDroneTargetActions(agentId) ?? [];
 
     // Both sources land in the same row shape so the projection is shared.
     const rows: InstallRowWithTargetActions[] = isAuthenticated
@@ -102,5 +104,5 @@ export function useDroneTargetActions(
       }
     }
     return out;
-  }, [agentId, installs, localDetail, isAuthenticated]);
+  }, [agentId, installs, localDetail, isAuthenticated, demo, demoPlugins]);
 }

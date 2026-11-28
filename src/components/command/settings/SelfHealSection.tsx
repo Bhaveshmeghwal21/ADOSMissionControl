@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import type { EventsRow } from "@/lib/agent/agent-client/logging";
 import {
   SELF_HEAL_EVENT_KINDS,
@@ -101,7 +101,7 @@ export function SelfHealSection({
   const [loading, setLoading] = useState(false);
 
   const loadEvents = useCallback(async () => {
-    if (!client?.logging) {
+    if (!client) {
       setAvailable(false);
       setEvents([]);
       return;
@@ -117,8 +117,9 @@ export function SelfHealSection({
       setEvents(mapSelfHealEvents(t, envelope.data, MAX_ACTIVITY));
       setAvailable(true);
     } catch {
-      // The durable store is unreachable (cloud mode, network error, or a
-      // pre-logd agent). The feed states that instead of an empty list.
+      // The durable store is unreachable (the Black Box store is off by
+      // default, cloud mode, or a network error). The feed states that
+      // instead of an empty list.
       setAvailable(false);
       setEvents([]);
     } finally {

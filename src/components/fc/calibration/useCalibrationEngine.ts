@@ -23,7 +23,7 @@ import {
 } from "./calibration-subscriptions";
 import { subscribePx4CalStatus } from "./px4-cal-parser";
 import { compassSaveEntries } from "./compass-save-entries";
-import { describeParamBatch, writeParamBatch } from "@/lib/protocol/param-write";
+import { describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
 
 // ── Calibration snapshot params (before/after comparison) ──
 const CAL_SNAPSHOT_PARAMS: Record<string, string[]> = {

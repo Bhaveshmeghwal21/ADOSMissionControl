@@ -34,7 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useFcPanelState } from "@/hooks/use-fc-panel-state";
 import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
-import { enterSlcanMode, SLCAN_TIMEOUT_MAX_S } from "@/lib/protocol/transport/slcan-flash-arbiter";
+import { enterSlcanMode, SLCAN_TIMEOUT_MAX_S } from "@/lib/fc/slcan-flash-arbiter";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";

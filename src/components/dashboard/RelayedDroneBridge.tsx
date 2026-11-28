@@ -12,8 +12,8 @@
  *
  * The ground-node list is read from the directly-paired stores (pairing +
  * local), NOT the registry, so this bridge's own relayed writes never
- * re-trigger it. The peer data comes from `command-fleet-store` (the scalar
- * peer today, the `linkedPeers[]` list once agents ship it). A later direct
+ * re-trigger it. The peer data comes from `command-fleet-store` (the node's
+ * `linkedPeers[]` list). A later direct
  * pair of the same drone merges onto the same `node:<deviceId>` row — the
  * transitive row upgrades in place (the canonical one-row-per-device dedup); the
  * direct source takes reach precedence and this bridge stops owning the funneled
@@ -175,9 +175,10 @@ export function RelayedDroneBridge() {
       nextNodeIds.add(e.nodeId);
       // The registry skips an upsert that changes nothing, so a self-triggered
       // re-run does not churn it.
-      // A peer the ground station has no identity snapshot for yet reads as a
-      // drone (the relayed peer of a ground station is an aircraft).
-      const relayedProfile = parseNodeProfile(e.realProfile);
+      // A peer the ground station has no identity snapshot for yet is still
+      // an aircraft: a ground station's relayed WFB peers are drones by
+      // construction, so that relation names the profile until the snapshot does.
+      const relayedProfile = e.realProfile ? parseNodeProfile(e.realProfile) : "drone";
       registry.upsertPresence(
         e.nodeId,
         {

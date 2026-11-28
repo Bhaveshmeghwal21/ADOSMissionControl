@@ -31,6 +31,7 @@ import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
 import { useNodePluginList } from "@/hooks/use-node-plugin-list";
 import { isDemoMode } from "@/lib/utils";
+import { loadDemo } from "@/lib/demo/load";
 
 import { PluginInstallDialog } from "@/components/plugins/PluginInstallDialog";
 import type {
@@ -38,7 +39,7 @@ import type {
   InstallManifestSummary,
   InstallSource,
 } from "@/components/plugins/install-dialog/types";
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { toInstallSummary } from "@/components/plugins/transports/manifest-summary";
 
 import type { RegistryPluginRow } from "@/lib/plugins/registry-row";
@@ -51,7 +52,7 @@ import { RegistryPluginCard } from "./RegistryPluginCard";
 // The demo catalog is a fixture set that only ever renders under demo mode.
 // Loaded on demand so its fixtures stay out of the initial bundle.
 const DemoRegistryGrid = dynamic(
-  () => import("./DemoRegistryGrid").then((m) => m.DemoRegistryGrid),
+  () => loadDemo("registryGrid").then((m) => m.DemoRegistryGrid),
   { ssr: false },
 );
 

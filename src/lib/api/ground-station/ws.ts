@@ -8,11 +8,8 @@
 
 import { SOCKET_LIVENESS_TIMEOUT_MS, openReconnectingSocket } from "@/lib/net/reconnecting-socket";
 import type { RequestContext } from "./request";
-import {
-  WS_TICKET_PROTOCOL,
-  mintWsTicket,
-  type WsAuthScope,
-} from "./ws-ticket";
+import { WS_TICKET_PROTOCOL, type WsAuthScope } from "./ws-ticket";
+import { mintWsTicket } from "./ws-ticket-mint";
 
 export type { WsAuthScope } from "./ws-ticket";
 

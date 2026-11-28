@@ -13,7 +13,7 @@ import {
   isRecordingFor,
 } from "@/lib/telemetry-recorder";
 import { bridgeTelemetry } from "./drone-manager-bridge";
-import { bindSigning } from "@/lib/protocol/signing-binding";
+import { bindSigning } from "@/lib/fc/signing-binding";
 import { useNodeRegistryStore } from "./node-registry";
 import { guardFlightActions } from "@/lib/nodes/flight-guard";
 import { bindInavConfigStores } from "./inav-config-binding";
@@ -146,22 +146,18 @@ function handleLinkLost(id: string): void {
 /**
  * Watch one transport of a drone. When it closes while the protocol still
  * holds another link, the drone stays and its command transport follows the
- * protocol's. A protocol without `onDisconnect` has no other loss signal, so
- * for it the close of the last link is the loss.
+ * protocol's. Losing the last link is the protocol's `onDisconnect`, not this.
  */
 function watchTransport(drone: ManagedDrone, transport: Transport): void {
   const onClose = () => {
     if (useDroneManager.getState().drones.get(drone.id) !== drone) return;
-    if (drone.protocol.isConnected) {
-      const next = drone.protocol.commandTransport;
-      if (next && next !== drone.transport) {
-        drone.transport = next;
-        watchTransport(drone, next);
-        touchDrones();
-      }
-      return;
+    if (!drone.protocol.isConnected) return;
+    const next = drone.protocol.commandTransport;
+    if (next && next !== drone.transport) {
+      drone.transport = next;
+      watchTransport(drone, next);
+      touchDrones();
     }
-    if (!drone.protocol.onDisconnect) handleLinkLost(drone.id);
   };
   transport.on("close", onClose as (data: void) => void);
   drone.unsubscribers.push(() => transport.off("close", onClose as (data: void) => void));
@@ -247,13 +243,11 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     // The protocol, not any one transport, says when the drone is gone: a
     // multi-link drone survives losing one link. The transport watch keeps
     // the command transport in step with the protocol's.
-    if (protocol.onDisconnect) {
-      unsubscribers.push(
-        protocol.onDisconnect(() => {
-          if (get().drones.get(id) === drone) handleLinkLost(id);
-        }),
-      );
-    }
+    unsubscribers.push(
+      protocol.onDisconnect(() => {
+        if (get().drones.get(id) === drone) handleLinkLost(id);
+      }),
+    );
     watchTransport(drone, transport);
 
     set((state) => {
@@ -317,7 +311,7 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     registry.updateConnection(id, { fcConnected: false });
     registry.detachFc(id);
 
-    // The singleton telemetry ring, trail and latched breach only hold the
+    // Its telemetry record is dropped; the trail and latched breach hold the
     // selected drone's state, so they reset only when it is the one removed.
     resetForRemovedDrone(id, get().selectedDroneId === id);
 

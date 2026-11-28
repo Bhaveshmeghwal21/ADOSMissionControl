@@ -61,12 +61,7 @@ function renderSection(config: Record<string, unknown> | null = BASE_CONFIG) {
   return { setValue, utils };
 }
 
-describe("SwarmSection gate and honesty", () => {
-  it("renders nothing for a node whose config advertises no swarm block", () => {
-    const { utils } = renderSection({ video: {} });
-    expect(utils.container.innerHTML).toBe("");
-  });
-
+describe("SwarmSection honesty", () => {
   it("keeps the runtime notice honest about what Enabled + GUIDED gate", () => {
     renderSection();
     expect(

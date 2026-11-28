@@ -71,7 +71,7 @@ describe("diagnoseMissingCloudStatus", () => {
   });
 
   it("treats an unreported posture on a cloud-paired node as a silent agent", () => {
-    // An older agent sends no posture. It is cloud-paired and its row is not
+    // No posture is reported. The node is cloud-paired and its row is not
     // updating, which is the one case the offline reading fits.
     const msg = diagnoseMissingCloudStatus({
       cloudPaired: true,

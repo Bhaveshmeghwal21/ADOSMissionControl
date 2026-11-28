@@ -134,7 +134,7 @@ export function useRadioReadings(
   const validRxPacketsPerS = cloudRadio?.validRxPacketsPerS ?? null;
 
   // WFB link-diagnosis verdict + received-frame counters. Null when the
-  // agent doesn't report them (older agents) so the card skips the chip
+  // agent doesn't report them so the card skips the chip
   // and the counter rows rather than fabricating a reading.
   const linkDiag = cloudRadio?.linkDiag ?? null;
   const packetsAll = cloudRadio?.packetsAll ?? null;
@@ -143,7 +143,7 @@ export function useRadioReadings(
   // Channel rendezvous + hop surface. Read-only: the agent owns
   // channel / band / reg-domain config and the hop supervisor decides
   // when to move. The card stays hidden when the agent reports none of
-  // these (older agents).
+  // these.
   const homeChannel = cloudRadio?.homeChannel ?? null;
   const band = cloudRadio?.band ?? null;
   const regDomain = cloudRadio?.regDomain ?? null;

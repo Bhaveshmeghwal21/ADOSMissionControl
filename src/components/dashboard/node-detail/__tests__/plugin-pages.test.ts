@@ -13,11 +13,11 @@ import { describe, expect, it } from "vitest";
 import { resolveAgentNav } from "@/components/dashboard/node-detail/agent/agent-nav-sections";
 import { resolveSurfaces } from "@/components/dashboard/node-detail/surfaces";
 import { STATUS_GROUP } from "@/components/dashboard/node-detail/surface-groups";
-import {
-  pluginPageId,
-  type AgentNavContribution,
-  type ProfileSurfaceContribution,
-  type SurfaceContext,
+import { pluginPageId } from "@/lib/plugins/contributions/node-pages";
+import type {
+  AgentNavContribution,
+  ProfileSurfaceContribution,
+  SurfaceContext,
 } from "@/components/dashboard/node-detail/surface-types";
 import type { NodeProfile } from "@/lib/nodes/node-profile";
 import type { SettingsPageContext } from "@/components/command/settings/settings-nav";

@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { setMavlinkSource } from "@/lib/agent/agent-client/system/mavlink";
 import { setConfigValueViaAccess, type ConfigAccess } from "@/lib/agent/config-access";
 import { AgentArmedRefusal } from "@/lib/agent/agent-client/transport";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { AgentClient } from "@/lib/agent/client";
 import { FcSourcePicker } from "../../shared/FcSourcePicker";
 import { MavlinkRoutingSection } from "../MavlinkRoutingSection";

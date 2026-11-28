@@ -317,10 +317,8 @@ export function normalizeCapabilities(raw: unknown): AgentCapabilities {
   // Pass-through: camera + vision navigation block. The Zod raw
   // schema validates the inner shape (four required keys + optional
   // metrics); a payload that fails the schema falls through to
-  // undefined so downstream selectors see the absence cleanly. The
-  // schema's NumberLike preprocessor coerces stringly-typed metrics
-  // back to numbers, so the parsed shape is safe to surface as a
-  // NavigationCapability.
+  // undefined so downstream selectors see the absence cleanly, so the
+  // parsed shape is safe to surface as a NavigationCapability.
   const navigation: NavigationCapability | undefined = data.navigation
     ? (data.navigation as NavigationCapability)
     : undefined;

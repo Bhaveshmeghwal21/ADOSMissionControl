@@ -14,7 +14,7 @@
 
 import { useTranslations } from "next-intl";
 import type { MacStabilityAdapter } from "@/lib/agent/feature-types";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { StatRow } from "./StatRow";
 
 const STATE_LABEL: Record<string, string> = {

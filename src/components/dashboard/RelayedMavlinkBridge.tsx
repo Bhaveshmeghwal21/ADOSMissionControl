@@ -78,10 +78,9 @@ import {
   planRelayedEnrollment,
   type RelayGroundNode,
 } from "@/lib/agent/relayed-peers";
-import {
-  mintWsTicket,
-  WS_TICKET_PROTOCOL,
-} from "@/lib/api/ground-station/ws-ticket";
+import { WS_TICKET_PROTOCOL } from "@/lib/api/ground-station/ws-ticket";
+import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import type { Transport } from "@/lib/protocol/types/transport";
 
 /** Re-check for a relay-eligible drone whose session isn't up yet (never
@@ -198,7 +197,7 @@ export function RelayedMavlinkBridge() {
         const { createFcAdapter } = await import(
           "@/lib/protocol/select-fc-adapter"
         );
-        const adapter = await createFcAdapter(fcVariant);
+        const adapter = await createFcAdapter(fcVariant, protocolEnv);
         const vehicleInfo = await adapter.connect(transport);
         if (vehicleInfo.systemId !== systemId) {
           // The filter admits only `systemId`, so this cannot lock elsewhere;

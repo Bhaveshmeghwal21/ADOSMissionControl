@@ -6,7 +6,7 @@
  */
 
 import type { FlashProgressCallback, FlashLogCallback, FlashUserAction, FirmwareFlasher } from "../types";
-import { STM32DfuFlasher } from "../stm32-dfu";
+import { STM32DfuFlasher } from "@/lib/firmware/stm32-dfu";
 import { PX4SerialFlasher } from "../px4-serial";
 import { serialPortManager } from "@/lib/serial-port-manager";
 import { ALL_FC_BOOTLOADER_IDS } from "@/lib/serial-bootloader-ids";

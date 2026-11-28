@@ -13,7 +13,7 @@
  * The node API key to present on `whepUrl`, or null. The key is sent only
  * when the WHEP endpoint is on the node's own origin (`agentUrl`): it
  * authorizes that node's front and must never travel to any other host (a
- * manual SITL/Gazebo override, or an absolute URL an older agent advertised).
+ * manual SITL/Gazebo override, or any other absolute URL).
  */
 export function whepKeyFor(
   whepUrl: string | null | undefined,

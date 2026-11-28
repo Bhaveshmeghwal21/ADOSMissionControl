@@ -7,8 +7,8 @@
 import type { DroneProtocol } from "@/lib/protocol/types";
 import { useDroneManager } from "./drone-manager";
 import type { SysStatusData } from "@/lib/types";
-import { useTelemetryStore, computeVioQuality } from "./telemetry-store";
-import { useDroneStore } from "./drone-store";
+import { useTelemetryStore, computeVioQuality, type TelemetryChannel, type TelemetrySampleOf } from "./telemetry-store";
+import { useDroneStore, syncSelectedFlightState } from "./drone-store";
 import { droneSelection } from "./drone-selection";
 import { useNodeRegistryStore } from "./node-registry";
 import { useSettingsStore } from "./settings-store";
@@ -39,27 +39,21 @@ export function bridgeTelemetry(
   droneName: string,
   protocol: DroneProtocol,
 ): (() => void)[] {
-  const telemetry = useTelemetryStore.getState();
+  /**
+   * This drone's own telemetry record. Every frame lands in it whatever the
+   * selection; the store shows the selected drone's record, so a switch shows
+   * the new drone's own history at once and a background drone never writes
+   * into the one being watched. The record is dropped in `removeDrone`.
+   */
+  const telemetry = useTelemetryStore.getState().addDrone(droneId);
   const registry = useNodeRegistryStore.getState();
 
   /**
-   * The telemetry-store ring buffers are a single set of slots shared across
-   * every connected drone (charts read the selected drone's live history from
-   * them). Only the selected drone may write into them, otherwise a second
-   * connected drone's frames interleave into the same attitude/position/battery
-   * rings. Fleet-store updates and the per-drone recorder stay ungated below —
-   * those are keyed by droneId and correctly per-drone. The drone-manager keeps
-   * the singleton store in sync with selection by clearing it on switch.
-   *
-   * The gate reads `drone-manager.selectedDroneId`, which is the ONE owner of
-   * selection. It used to read a `drone-store.selectedId` mirror that the
-   * manager only sometimes updated (`selectDrone(null)` and `clear()` both
-   * skipped it), so the gate could pass for a drone the operator had already
-   * switched away from — the exact interleave it exists to prevent.
-   *
-   * The selection is read through the `drone-selection` leaf, which the
-   * manager binds at creation, so this module never imports the manager that
-   * imports it.
+   * The single-slot stores still fed from here (trail, latched fence breach,
+   * mission progress, the drone-store link fields) hold the selected drone
+   * only, so their writes stay behind this gate. It reads
+   * `drone-manager.selectedDroneId`, the one owner of selection, through the
+   * `drone-selection` leaf so this module never imports the manager.
    */
   const isSelected = () => droneSelection().selectedDroneId === droneId;
 
@@ -73,73 +67,61 @@ export function bridgeTelemetry(
   let latestSysStatus: SysStatusData | undefined;
 
   /**
-   * A plain telemetry channel: the selected drone's frames feed the shared
-   * ring, every drone's frames are recorded. Null when the protocol does not
-   * offer the channel.
+   * A plain telemetry channel: every frame feeds this drone's ring and its
+   * recording under the ring's name. Null when the protocol does not offer it.
    */
-  function plainChannel<T>(
-    subscribe: ((callback: (data: T) => void) => () => void) | undefined,
-    push: (data: T) => void,
-    channel: string,
+  function plainChannel<K extends TelemetryChannel>(
+    subscribe: ((callback: (data: TelemetrySampleOf<K>) => void) => () => void) | undefined,
+    channel: K,
   ): (() => () => void) | null {
     if (!subscribe) return null;
     return () =>
       subscribe((data) => {
-        if (isSelected()) push(data);
+        telemetry.push(channel, data);
         rec(channel, data);
       });
   }
 
-  const onArmingFlags = protocol.onArmingFlags?.bind(protocol);
-  const onNavStatus = protocol.onNavStatus?.bind(protocol);
-
   const plainChannels = [
-    plainChannel(protocol.onAttitude.bind(protocol), telemetry.pushAttitude, "attitude"),
-    plainChannel(protocol.onVfr.bind(protocol), telemetry.pushVfr, "vfr"),
-    plainChannel(protocol.onRadio.bind(protocol), telemetry.pushRadio, "radio"),
-    plainChannel(protocol.onEkf.bind(protocol), telemetry.pushEkf, "ekf"),
-    plainChannel(protocol.onVibration.bind(protocol), telemetry.pushVibration, "vibration"),
-    plainChannel(protocol.onServoOutput.bind(protocol), telemetry.pushServoOutput, "servoOutput"),
-    plainChannel(protocol.onWind.bind(protocol), telemetry.pushWind, "wind"),
-    plainChannel(protocol.onTerrain.bind(protocol), telemetry.pushTerrain, "terrain"),
-    plainChannel(protocol.onHomePosition?.bind(protocol), telemetry.pushHomePosition, "homePosition"),
-    plainChannel(protocol.onPowerStatus?.bind(protocol), telemetry.pushPowerStatus, "powerStatus"),
-    plainChannel(protocol.onDistanceSensor?.bind(protocol), telemetry.pushDistanceSensor, "distanceSensor"),
-    plainChannel(protocol.onEstimatorStatus?.bind(protocol), telemetry.pushEstimatorStatus, "estimatorStatus"),
-    plainChannel(protocol.onCameraTrigger?.bind(protocol), telemetry.pushCameraTrigger, "cameraTrigger"),
-    plainChannel(protocol.onNavController?.bind(protocol), telemetry.pushNavController, "navController"),
-    plainChannel(protocol.onLocalPosition?.bind(protocol), telemetry.pushLocalPosition, "localPosition"),
-    plainChannel(protocol.onDebug?.bind(protocol), telemetry.pushDebug, "debug"),
-    plainChannel(protocol.onGimbalAttitude?.bind(protocol), telemetry.pushGimbal, "gimbal"),
-    plainChannel(protocol.onObstacleDistance?.bind(protocol), telemetry.pushObstacle, "obstacle"),
-    // MSP status words arrive as positional arguments; they ride the same
-    // selection gate as an object, so a second drone's arming blockers or
-    // nav state never reach the selected drone's pre-arm panel.
-    plainChannel<{ flags: number; count: number | null }>(
-      onArmingFlags && ((cb) => onArmingFlags((flags, count) => cb({ flags, count }))),
-      ({ flags, count }) => telemetry.setArmingFlags(flags, count),
-      "armingFlags",
-    ),
-    plainChannel<{ mode: number; state: number; action: number }>(
-      onNavStatus && ((cb) => onNavStatus((mode, state, action) => cb({ mode, state, action }))),
-      ({ mode, state, action }) => telemetry.setNavStatus(mode, state, action),
-      "navStatus",
-    ),
+    plainChannel(protocol.onAttitude.bind(protocol), "attitude"),
+    plainChannel(protocol.onVfr.bind(protocol), "vfr"),
+    plainChannel(protocol.onRadio.bind(protocol), "radio"),
+    plainChannel(protocol.onEkf.bind(protocol), "ekf"),
+    plainChannel(protocol.onVibration.bind(protocol), "vibration"),
+    plainChannel(protocol.onServoOutput.bind(protocol), "servoOutput"),
+    plainChannel(protocol.onWind.bind(protocol), "wind"),
+    plainChannel(protocol.onTerrain.bind(protocol), "terrain"),
+    plainChannel(protocol.onHomePosition?.bind(protocol), "homePosition"),
+    plainChannel(protocol.onPowerStatus?.bind(protocol), "powerStatus"),
+    plainChannel(protocol.onDistanceSensor?.bind(protocol), "distanceSensor"),
+    plainChannel(protocol.onEstimatorStatus?.bind(protocol), "estimatorStatus"),
+    plainChannel(protocol.onCameraTrigger?.bind(protocol), "cameraTrigger"),
+    plainChannel(protocol.onNavController?.bind(protocol), "navController"),
+    plainChannel(protocol.onLocalPosition?.bind(protocol), "localPosition"),
+    plainChannel(protocol.onDebug?.bind(protocol), "debug"),
+    plainChannel(protocol.onGimbalAttitude?.bind(protocol), "gimbal"),
+    plainChannel(protocol.onObstacleDistance?.bind(protocol), "obstacle"),
   ];
 
   return [
     ...plainChannels.flatMap((bind) => (bind ? [bind()] : [])),
 
+    // MSP status words land in this drone's record, so its pre-arm panel shows
+    // its own arming blockers and nav state, never another drone's.
+    ...(protocol.onArmingFlags ? [protocol.onArmingFlags((flags, count) => {
+      telemetry.setArmingFlags(flags, count);
+      rec("armingFlags", { flags, count });
+    })] : []),
+    ...(protocol.onNavStatus ? [protocol.onNavStatus((mode, state, action) => {
+      telemetry.setNavStatus(mode, state, action);
+      rec("navStatus", { mode, state, action });
+    })] : []),
+
     protocol.onPosition((data) => {
-      if (isSelected()) {
-        telemetry.pushPosition(data);
-        // The trail ring is a single global set of slots, exactly like the
-        // telemetry rings, so it belongs inside the same gate. Ungated, two
-        // connected drones interleaved their position streams into one ring
-        // and `TelemetryStrip` read `_ring.get(0)` as "home" — which would be
-        // whichever drone happened to report first.
-        useTrailStore.getState().pushPoint(data.lat, data.lon, data.relativeAlt);
-      }
+      telemetry.push("position", data);
+      // The trail ring is a single global set of slots, so only the selected
+      // drone feeds it; `TelemetryStrip` reads its first point as "home".
+      if (isSelected()) useTrailStore.getState().pushPoint(data.lat, data.lon, data.relativeAlt);
       // Flight telemetry mirrors into the node registry (the single fleet
       // identity write target); the projection turns it into the fleet row.
       // The data is already in degrees — the registry is a pass-through mirror.
@@ -156,13 +138,13 @@ export function bridgeTelemetry(
         rec(`battery${id + 1}`, data);
         return;
       }
-      if (isSelected()) telemetry.pushBattery(data);
+      telemetry.push("battery", data);
       registry.updateFcTelemetry(droneId, { battery: data });
       rec("battery", data);
     }),
 
     protocol.onGps((data) => {
-      if (isSelected()) telemetry.pushGps(data);
+      telemetry.push("gps", data);
       registry.updateFcTelemetry(droneId, { gps: data });
       rec("gps", data);
 
@@ -173,7 +155,7 @@ export function bridgeTelemetry(
     }),
 
     protocol.onRc((data) => {
-      if (isSelected()) telemetry.pushRc(data);
+      telemetry.push("rc", data);
       rec("rc", data);
 
       const settings = useSettingsStore.getState();
@@ -183,7 +165,7 @@ export function bridgeTelemetry(
     }),
 
     protocol.onSysStatus((data) => {
-      if (isSelected()) telemetry.pushSysStatus(data);
+      telemetry.push("sysStatus", data);
       latestSysStatus = data;
       rec("sysStatus", data);
       alerts.batteryRemaining(data.batteryRemaining);
@@ -203,7 +185,7 @@ export function bridgeTelemetry(
     // views subscribe to the protocol directly.
     ...(protocol.onScaledImu ? [protocol.onScaledImu((data) => {
       if (data.imu !== 0) return;
-      if (isSelected()) telemetry.pushScaledImu(data);
+      telemetry.push("scaledImu", data);
       rec("scaledImu", data);
     })] : []),
     // AUTOPILOT_VERSION carries the board id and firmware version after the
@@ -217,22 +199,17 @@ export function bridgeTelemetry(
       });
     })] : []),
     ...(protocol.onFenceStatus ? [protocol.onFenceStatus((data) => {
-      // Single-slot breach state, so it belongs inside the selection gate like
-      // every other singleton push here. Ungated, a FENCE_STATUS from ANY
-      // connected drone raised `CornerAlerts` for
-      // whichever drone the operator was watching.
+      telemetry.push("fenceStatus", data);
+      // The latched breach state is a single slot: only the selected drone
+      // raises `CornerAlerts`.
       if (isSelected()) {
-        telemetry.pushFenceStatus(data);
         useGeofenceStore.getState().updateBreachState(data.breachStatus, data.breachCount, data.breachType);
       }
       rec("fenceStatus", data);
     })] : []),
     ...(protocol.onAdsbVehicle ? (() => {
-      // The traffic list is a single store slot, so only the selected drone
-      // publishes into it, like the telemetry rings above.
-      const traffic = createAdsbTrafficTable((vehicles) => {
-        if (isSelected()) useTelemetryStore.getState().setAdsbVehicles(vehicles);
-      });
+      // Contacts expire through the traffic table into this drone's record.
+      const traffic = createAdsbTrafficTable((vehicles) => telemetry.setAdsbVehicles(vehicles));
       return [protocol.onAdsbVehicle((contact) => traffic.update(contact)), () => traffic.dispose()];
     })() : []),
     ...(protocol.onCanFrame ? [protocol.onCanFrame((data) => {
@@ -250,29 +227,24 @@ export function bridgeTelemetry(
     // stay empty when no data flows.
     ...(protocol.onOpticalFlowRad ? [protocol.onOpticalFlowRad((data) => {
       const ts = Date.now();
-      if (isSelected()) {
-        const t = useTelemetryStore.getState();
-        t.pushFlowQuality(ts, data.quality);
-        // OPTICAL_FLOW_RAD reserves a sentinel when distance is unknown.
-        // The decoded payload may surface this as a non-finite or negative
-        // value; coerce that into null so consumers can mark "no data".
-        const d = data.distance;
-        const known = Number.isFinite(d) && d >= 0;
-        t.pushFlowDistance(ts, known ? d : null);
-      }
+      // OPTICAL_FLOW_RAD reserves a sentinel when distance is unknown. The
+      // decoded payload may surface this as a non-finite or negative value;
+      // coerce that into null so consumers can mark "no data".
+      const d = data.distance;
+      const known = Number.isFinite(d) && d >= 0;
+      telemetry.push("flowQuality", { ts, value: data.quality });
+      telemetry.push("flowDistance", { ts, value: known ? d : null });
       rec("opticalFlowRad", data);
     })] : []),
     ...(protocol.onOdometry ? [protocol.onOdometry((data) => {
       const ts = Date.now();
-      if (isSelected()) {
-        // `-1` is MAVLink's "odometry has failed", not a quality score: it
-        // must reach the surface as 0 (worst), never as 255 or as a fallback.
-        const q =
-          data.quality === undefined
-            ? computeVioQuality(data.poseCovariance)
-            : Math.max(0, data.quality);
-        useTelemetryStore.getState().pushVioQuality(ts, q);
-      }
+      // `-1` is MAVLink's "odometry has failed", not a quality score: it must
+      // reach the surface as 0 (worst), never as 255 or as a fallback.
+      const q =
+        data.quality === undefined
+          ? computeVioQuality(data.poseCovariance)
+          : Math.max(0, data.quality);
+      telemetry.push("vioQuality", { ts, value: q });
       rec("odometry", data);
     })] : []),
 
@@ -340,13 +312,10 @@ export function bridgeTelemetry(
       // known mode: a stale mode name reads as a confirmed vehicle state.
       const mode = asFlightMode(data.mode) ?? "UNKNOWN";
 
-      // drone-store is a single slot scoped to the operator's selection. Every
-      // other push in this bridge is gated on `isSelected()`; this handler was
-      // not, so every connected drone's heartbeat overwrote the selected
-      // drone's arm state, mode, system status and firmware info.
+      // drone-store holds the selected drone's link fields only. Its arm state
+      // and mode are not written here: they project from the registry FC entry
+      // written below (see `drone-store`).
       if (isSelected()) {
-        droneStore.setFlightMode(mode);
-        droneStore.setArmState(data.armed ? "armed" : "disarmed");
         droneStore.setConnectionState(data.armed ? "armed" : "connected");
         droneStore.heartbeat();
         droneStore.setSystemStatus(data.systemStatus);
@@ -365,12 +334,9 @@ export function bridgeTelemetry(
         useDiagnosticsStore.getState().logEvent("disarm", "Vehicle disarmed");
       }
 
-      // per-drone flight lifecycle. Snapshot last-known position so
-      // the draft FlightRecord gets takeoff/landing coords. Read from the
-      // per-node registry FC sub-state rather than the shared singleton
-      // telemetry ring — the ring only holds the selected drone's history, so a
-      // heartbeat from a non-selected drone would otherwise pick up the wrong
-      // coordinates.
+      // Per-drone flight lifecycle. Snapshot this drone's last-known position
+      // from its registry FC sub-state so the draft FlightRecord gets
+      // takeoff/landing coords.
       const lastPos = prevEntry?.position;
       notifyArmed(droneId, droneName, data.armed, {
         lat: lastPos?.lat,
@@ -400,6 +366,9 @@ export function bridgeTelemetry(
         status: data.armed ? "in_mission" : "online",
         lastHeartbeat: Date.now(),
       });
+      // The registry's FC notifications are frame-coalesced; project the
+      // selected drone's arm state and mode now so arm gates read this beat.
+      syncSelectedFlightState();
     }),
 
     // Link-loss decay. On a link that goes silent while the transport stays
@@ -411,12 +380,9 @@ export function bridgeTelemetry(
     // button and drop it from every armed-fleet surface. `useArmedLock()`
     // treats unknown as unlocked, so the FC panels of a gone vehicle unlock.
     ...(protocol.onLinkLost ? [protocol.onLinkLost(() => {
-      if (isSelected()) {
-        const droneStore = useDroneStore.getState();
-        droneStore.setConnectionState("disconnected");
-        droneStore.setArmState("unknown");
-      }
+      if (isSelected()) useDroneStore.getState().setConnectionState("disconnected");
       registry.updateFcTelemetry(droneId, { status: "offline", armState: "unknown" });
+      syncSelectedFlightState();
       useDiagnosticsStore.getState().logEvent("link_lost", `Link lost: ${droneName}`);
       alerts.linkLost();
     })] : []),

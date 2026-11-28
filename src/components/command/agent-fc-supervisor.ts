@@ -19,7 +19,7 @@
  * @license GPL-3.0-only
  */
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -28,6 +28,7 @@ import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { nodeIdForDevice, resolveNodeId } from "@/lib/agent/node-id";
 import { createFcAdapter } from "@/lib/protocol/select-fc-adapter";
 import { dialAgentFc, planDialPaths, type AgentDialPlan } from "./agent-mavlink-dial";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import { planAgentFcTargets, targetLinkKey, type AgentFcTarget } from "./agent-fc-targets";
 
 /** Gap between session checks, and so between re-dials of a missing session. */
@@ -233,7 +234,7 @@ export class AgentFcSupervisor {
       if (loop.cancelled) return false;
       // Betaflight/iNav → MSP over the byte-transparent transport;
       // ArduPilot / PX4 / unidentified → MAVLink.
-      const adapter = await createFcAdapter(target.fcVariant);
+      const adapter = await createFcAdapter(target.fcVariant, protocolEnv);
       const vehicleInfo = await adapter.connect(transport);
       if (loop.cancelled) {
         adapter.disconnect().catch(() => {});

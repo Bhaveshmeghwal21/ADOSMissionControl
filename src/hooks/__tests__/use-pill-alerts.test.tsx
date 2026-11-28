@@ -16,7 +16,7 @@ import { StatusPill, usePillAlerts } from "@/components/cockpit/flight/StatusPil
 import { parsePilotState } from "@/lib/hud/cockpit-frames";
 import { demoPilotWire } from "@/mock/mock-pilot";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";

@@ -10,14 +10,12 @@
  */
 
 import { useTranslations } from "next-intl";
-import type { RecordingControlResponse } from "@/lib/agent/agent-client/types";
+import type { RecordingStopped } from "@/lib/agent/agent-api.generated";
 
-export function RecordingResultList({ result }: { result: RecordingControlResponse }) {
+export function RecordingResultList({ result }: { result: RecordingStopped }) {
   const t = useTranslations("hardware.lcdRecordingMonitor");
-  const segments =
-    result.segments ?? (result.filename ? [result.filename] : []);
-  if (segments.length === 0) return null;
-  const interrupted = result.interrupted_count ?? 0;
+  const segments = result.segments.length > 0 ? result.segments : [result.filename];
+  const interrupted = result.interrupted_count;
   return (
     <div
       className="flex flex-col gap-1 rounded border border-border-default bg-bg-tertiary px-3 py-2"

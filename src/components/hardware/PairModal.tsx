@@ -15,7 +15,7 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { pairApiFromAgent } from "@/lib/api/ground-station/pair-source";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";

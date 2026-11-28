@@ -23,7 +23,7 @@
  * @license GPL-3.0-only
  */
 
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 /** Minimum cameras before a roster earns its space (below this the CAM pill covers it). */
 const ROSTER_MIN_CAMERAS = 2;

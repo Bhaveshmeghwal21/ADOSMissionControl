@@ -60,7 +60,6 @@ describe("isFcReachable", () => {
 describe("deriveMavlinkLink — msp state", () => {
   it("reports the `msp` state for an identified MSP FC with transport open", () => {
     const link = deriveMavlinkLink({
-      fc_connected: false,
       transport_open: true,
       mavlink_alive: false,
       fc_variant: "betaflight",
@@ -73,7 +72,6 @@ describe("deriveMavlinkLink — msp state", () => {
 
   it("reports `silent` for a non-MSP port-open link with no heartbeat", () => {
     const link = deriveMavlinkLink({
-      fc_connected: false,
       transport_open: true,
       mavlink_alive: false,
       fc_variant: undefined,
@@ -84,22 +82,18 @@ describe("deriveMavlinkLink — msp state", () => {
 
 describe("mspFcLabel", () => {
   it("names the firmware family for an MSP link", () => {
-    expect(mspFcLabel("msp", "betaflight", undefined)).toBe("Betaflight (MSP)");
-    expect(mspFcLabel("msp", "inav", undefined)).toBe("iNav (MSP)");
-  });
-
-  it("falls back to the legacy variant field when firmware is absent", () => {
-    expect(mspFcLabel("msp", undefined, "betaflight")).toBe("Betaflight (MSP)");
+    expect(mspFcLabel("msp", "betaflight")).toBe("Betaflight (MSP)");
+    expect(mspFcLabel("msp", "inav")).toBe("iNav (MSP)");
   });
 
   it("degrades to a bare label rather than naming an unread family", () => {
-    expect(mspFcLabel("msp", undefined, undefined)).toBe("FC (MSP)");
-    expect(mspFcLabel("msp", "unknown", undefined)).toBe("FC (MSP)");
+    expect(mspFcLabel("msp", undefined)).toBe("FC (MSP)");
+    expect(mspFcLabel("msp", "unknown")).toBe("FC (MSP)");
   });
 
   it("returns null for every non-MSP state so callers keep MAVLink wording", () => {
-    expect(mspFcLabel("alive", "betaflight", undefined)).toBeNull();
-    expect(mspFcLabel("silent", "betaflight", undefined)).toBeNull();
-    expect(mspFcLabel("down", "betaflight", undefined)).toBeNull();
+    expect(mspFcLabel("alive", "betaflight")).toBeNull();
+    expect(mspFcLabel("silent", "betaflight")).toBeNull();
+    expect(mspFcLabel("down", "betaflight")).toBeNull();
   });
 });

@@ -5,7 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import { MAV_PARAM_TYPE, MAV_PARAM_TYPE_LABELS } from "@/lib/protocol/param-value-codec";
-import { inavTypeToMavType } from "@/lib/protocol/msp-adapter-params";
+import { inavTypeToMavType } from "@/lib/protocol/msp-adapter/params";
 
 describe("MAV_PARAM_TYPE", () => {
   it("labels every wire value with its common.xml name", () => {

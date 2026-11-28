@@ -43,7 +43,7 @@ export interface AdapterUsbReading {
 export interface AdapterUsbInputs {
   /**
    * The node's own verdict on its adapter's USB link. Null or undefined means
-   * no verdict — an older agent, or a node with no adapter view to report
+   * no verdict — not reported yet, or a node with no adapter view to report
    * from. It is NOT a proven false.
    */
   degraded: boolean | null | undefined;

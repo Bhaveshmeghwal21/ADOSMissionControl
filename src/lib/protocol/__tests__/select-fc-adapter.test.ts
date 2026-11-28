@@ -4,6 +4,7 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { testProtocolEnv } from "../../../../tests/helpers/protocol-env";
 import { createFcAdapter, isMspVariant } from "../select-fc-adapter";
 import { MSPAdapter } from "../msp-adapter";
 import { MAVLinkAdapter } from "../mavlink-adapter";
@@ -27,28 +28,28 @@ describe("isMspVariant", () => {
 
 describe("createFcAdapter", () => {
   it("selects the MSP adapter for a Betaflight FC", async () => {
-    expect(await createFcAdapter("betaflight")).toBeInstanceOf(MSPAdapter);
+    expect(await createFcAdapter("betaflight", testProtocolEnv)).toBeInstanceOf(MSPAdapter);
   });
 
   it("selects the MSP adapter for an iNav FC", async () => {
-    expect(await createFcAdapter("inav")).toBeInstanceOf(MSPAdapter);
+    expect(await createFcAdapter("inav", testProtocolEnv)).toBeInstanceOf(MSPAdapter);
   });
 
   it("is case- and whitespace-insensitive", async () => {
-    expect(await createFcAdapter("INAV")).toBeInstanceOf(MSPAdapter);
-    expect(await createFcAdapter(" Betaflight ")).toBeInstanceOf(MSPAdapter);
+    expect(await createFcAdapter("INAV", testProtocolEnv)).toBeInstanceOf(MSPAdapter);
+    expect(await createFcAdapter(" Betaflight ", testProtocolEnv)).toBeInstanceOf(MSPAdapter);
   });
 
   it("defaults to the MAVLink adapter when the variant is absent", async () => {
-    expect(await createFcAdapter(undefined)).toBeInstanceOf(MAVLinkAdapter);
-    expect(await createFcAdapter(null)).toBeInstanceOf(MAVLinkAdapter);
+    expect(await createFcAdapter(undefined, testProtocolEnv)).toBeInstanceOf(MAVLinkAdapter);
+    expect(await createFcAdapter(null, testProtocolEnv)).toBeInstanceOf(MAVLinkAdapter);
   });
 
   it("selects the MAVLink adapter for ArduPilot / PX4 / unknown FCs", async () => {
-    expect(await createFcAdapter("ardupilot-copter")).toBeInstanceOf(
+    expect(await createFcAdapter("ardupilot-copter", testProtocolEnv)).toBeInstanceOf(
       MAVLinkAdapter,
     );
-    expect(await createFcAdapter("px4")).toBeInstanceOf(MAVLinkAdapter);
-    expect(await createFcAdapter("")).toBeInstanceOf(MAVLinkAdapter);
+    expect(await createFcAdapter("px4", testProtocolEnv)).toBeInstanceOf(MAVLinkAdapter);
+    expect(await createFcAdapter("", testProtocolEnv)).toBeInstanceOf(MAVLinkAdapter);
   });
 });

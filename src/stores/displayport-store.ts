@@ -36,14 +36,15 @@ export const useDisplayPortStore = create<DisplayPortState>((set, get) => ({
 
   attach(protocol) {
     get().detach();
-    if (!protocol.onDisplayPort) {
+    const msp = protocol.facets.msp;
+    if (!msp) {
       set({ attached: false });
       return;
     }
     screen = new DisplayPortScreen();
     resolutionIdx = 0;
     set({ lines: [], cols: screen.cols, rows: screen.rows, lastFrameAt: null, attached: true });
-    unsub = protocol.onDisplayPort((op) => {
+    unsub = msp.onDisplayPort((op) => {
       const drew = screen.applyOp(op);
       if (op.kind === "options") resolutionIdx = op.resolution;
       // A released display shows nothing and is no longer a live frame.

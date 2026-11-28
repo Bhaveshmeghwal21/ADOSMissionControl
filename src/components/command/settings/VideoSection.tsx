@@ -69,8 +69,8 @@ export interface CameraLegEntry {
 }
 
 /** Parse the top-level `cameras[]` config list. Returns null when the config
- * does not carry a list (older agent / config not loaded) — distinct from a
- * present-but-empty list (a single-stream node). */
+ * has not loaded or does not carry a list — distinct from a present-but-empty
+ * list (a single-stream node). */
 export function parseCameraLegs(
   config: Record<string, unknown> | null,
 ): CameraLegEntry[] | null {

@@ -26,7 +26,7 @@ import {
   UNKNOWN_ENGINE_STATUS,
   type EngineStatus,
 } from "@/lib/agent/vision-client";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 /** How often to re-read the engine status. A registered model changing is
  * rare (a detector swap / a plugin registering), so a slow poll is plenty. */
@@ -41,7 +41,7 @@ export interface VisionEngineConnection {
 /**
  * The engine's status (registered models + NPU utilization + model count),
  * refreshed on a slow poll while mounted. Returns the unknown status until the
- * first read lands, on any failure (unreachable engine / older agent /
+ * first read lands, on any failure (stopped or unreachable engine /
  * HTTPS-blocked), and when no LAN client is resolvable. The value is stable
  * between reads.
  *
@@ -75,7 +75,7 @@ export function useVisionEngineStatus(conn?: VisionEngineConnection | null): Eng
         const next = await client.getEngineStatus!();
         if (!cancelled) setStatus(next);
       } catch {
-        // Unreachable engine / older agent / mixed-content on HTTPS: drop back
+        // Stopped or unreachable engine / mixed-content on HTTPS: drop back
         // to the unknown status and let the live-stream view carry the panel.
         if (!cancelled) setStatus(UNKNOWN_ENGINE_STATUS);
       }
@@ -88,7 +88,7 @@ export function useVisionEngineStatus(conn?: VisionEngineConnection | null): Eng
     };
   }, [client]);
 
-  // With no engine read-back (older agent / cloud-only) the last-good status is
+  // With no engine read-back (cloud-only) the last-good status is
   // never cleared by the effect, so gate it here rather than with a setState.
   return canRead ? status : UNKNOWN_ENGINE_STATUS;
 }

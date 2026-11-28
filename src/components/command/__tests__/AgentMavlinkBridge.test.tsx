@@ -105,8 +105,7 @@ vi.mock("@/lib/protocol/mavlink-adapter", () => ({
 
 // --- Mocked ticket mint -----------------------------------------------------
 
-vi.mock("@/lib/api/ground-station/ws-ticket", () => ({
-  WS_TICKET_PROTOCOL: "ados-ws-ticket",
+vi.mock("@/lib/api/ground-station/ws-ticket-mint", () => ({
   mintWsTicket: (...args: unknown[]) => h.mintWsTicket(...(args as [])),
 }));
 
@@ -118,7 +117,7 @@ vi.mock("@/lib/agent/local-pair/probe", () => ({
 
 // --- Mocked stores ----------------------------------------------------------
 
-vi.mock("@/stores/agent-connection-store", () => {
+vi.mock("@/stores/agent-connection", () => {
   const hook = (sel: (s: ConnState) => unknown) => sel(h.conn.current);
   hook.getState = () => h.conn.current;
   return { useAgentConnectionStore: hook };

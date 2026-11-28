@@ -1,6 +1,18 @@
+/**
+ * @module telemetry-store
+ * @description Telemetry ring buffers kept per drone. Every connected drone
+ * owns a record (`byDrone`): its 29 rings, its MSP status words and its ADS-B
+ * list. The bridge writes each drone's frames into its own record, so nothing
+ * is gated on selection and nothing is cleared on a switch. The top-level
+ * fields show one record, the selected drone's: `showDrone` points them at it,
+ * so the many surfaces that read `useTelemetryStore((s) => s.position)` see the
+ * new drone's own history the moment the selection moves.
+ * @license GPL-3.0-only
+ */
+
 import { create } from "zustand";
 import { RingBuffer } from "@/lib/ring-buffer";
-import { createVersionBumper } from "./coalesced-version";
+import { createVersionBumper, type VersionBumper } from "./coalesced-version";
 import type { AttitudeData, PositionData, BatteryData, GpsData, VfrData, RcData, SysStatusData, RadioData, EkfData, VibrationData, ServoOutputData, WindData, TerrainData, LocalPositionData, DebugData, GimbalData, ObstacleData, ScaledImuData, HomePositionData, PowerStatusData, DistanceSensorData, FenceStatusData, EstimatorStatusData, CameraTriggerData, NavControllerData } from "@/lib/types";
 import type { INavAdsbVehicle } from "@/lib/protocol/types/inav";
 
@@ -69,7 +81,7 @@ export const CHANNEL_CAPACITY = {
 } as const satisfies Record<keyof TelemetryRings, number>;
 
 /** Every telemetry ring buffer, keyed by channel. */
-interface TelemetryRings {
+export interface TelemetryRings {
   attitude: RingBuffer<AttitudeData>;
   position: RingBuffer<PositionData>;
   battery: RingBuffer<BatteryData>;
@@ -137,8 +149,90 @@ function makeRings(): TelemetryRings {
   };
 }
 
-interface TelemetryStoreState extends TelemetryRings {
+/** A telemetry channel name. */
+export type TelemetryChannel = keyof TelemetryRings;
+
+/** The sample type a channel's ring holds. */
+export type TelemetrySampleOf<K extends TelemetryChannel> =
+  TelemetryRings[K] extends RingBuffer<infer T> ? T : never;
+
+/** The rings, keyed by channel with each element type restored. */
+export type RingsByChannel = { [K in TelemetryChannel]: RingBuffer<TelemetrySampleOf<K>> };
+
+/** A single structural downcast: the rings carry exactly these channels. */
+export function ringsByChannel(rings: TelemetryRings): RingsByChannel {
+  return rings;
+}
+
+/** The MSP status words and ADS-B list a drone reports beside its rings. */
+interface TelemetryStatus {
+  // iNav-specific fields (MSP_NAV_STATUS mode/state/activeWpAction)
+  navMode: number | null;
+  navState: number | null;
+  navAction: number | null;
+  navStatusUpdated: number;
+  armingFlags: number | null;
+  /** Betaflight ARMING_DISABLE_FLAGS_COUNT sent beside the word (the last flag
+   * is ARM_SWITCH, so it fixes the bit layout); null for iNav, which has none. */
+  armingFlagCount: number | null;
+  /** When `armingFlags` was last received; 0 before any MSP status. */
+  armingFlagsUpdatedAt: number;
+  adsbVehicles: INavAdsbVehicle[];
+  /** When `adsbVehicles` was last replaced; 0 before any traffic list. */
+  adsbUpdatedAt: number;
+}
+
+const NO_STATUS: TelemetryStatus = {
+  navMode: null,
+  navState: null,
+  navAction: null,
+  navStatusUpdated: 0,
+  armingFlags: null,
+  armingFlagCount: null,
+  armingFlagsUpdatedAt: 0,
+  adsbVehicles: [],
+  adsbUpdatedAt: 0,
+};
+
+/** One drone's telemetry. */
+export interface DroneTelemetry {
+  rings: TelemetryRings;
+  status: TelemetryStatus;
+  /** Advances (coalesced to one step per frame) whenever this drone records. */
+  version: number;
+}
+
+interface DroneRecord extends DroneTelemetry {
+  bumper: VersionBumper;
+}
+
+/** Writes one drone's frames into its own record. */
+export interface DroneTelemetryWriter {
+  push: <K extends TelemetryChannel>(channel: K, sample: TelemetrySampleOf<K>) => void;
+  setNavStatus: (mode: number, state: number, action: number) => void;
+  setArmingFlags: (flags: number, flagCount: number | null) => void;
+  setAdsbVehicles: (vehicles: INavAdsbVehicle[]) => void;
+}
+
+interface TelemetryStoreState extends TelemetryRings, TelemetryStatus {
+  /**
+   * Advances when the shown drone records a sample (once per frame at most)
+   * and synchronously when the shown record changes or is cleared.
+   */
   _version: number;
+  /** Every connected drone's record, created by the bridge, dropped on removal. */
+  byDrone: ReadonlyMap<string, DroneTelemetry>;
+  /** The drone the top-level fields show; null for an unbound record (replay). */
+  shownDroneId: string | null;
+
+  /** Create (or return) a drone's record and a writer bound to it. */
+  addDrone: (droneId: string) => DroneTelemetryWriter;
+  /** Drop a drone's record; when it is shown, show an empty one in its place. */
+  removeDrone: (droneId: string) => void;
+  /** Show a drone's record (an empty one when it has none yet, or for null). */
+  showDrone: (droneId: string | null) => void;
+
+  // Writes into the shown record: replay and the demo engine feed these.
   pushAttitude: (data: AttitudeData) => void;
   pushPosition: (data: PositionData) => void;
   pushBattery: (data: BatteryData) => void;
@@ -168,167 +262,144 @@ interface TelemetryStoreState extends TelemetryRings {
   pushFlowQuality: (ts: number, q: number) => void;
   pushFlowDistance: (ts: number, d: number | null) => void;
   pushVioQuality: (ts: number, q: number) => void;
-
-  // iNav-specific fields (MSP_NAV_STATUS mode/state/activeWpAction)
-  navMode: number | null;
-  navState: number | null;
-  navAction: number | null;
-  navStatusUpdated: number;
-  armingFlags: number | null;
-  /** Betaflight ARMING_DISABLE_FLAGS_COUNT sent beside the word (the last flag
-   * is ARM_SWITCH, so it fixes the bit layout); null for iNav, which has none. */
-  armingFlagCount: number | null;
-  /** When `armingFlags` was last received; 0 before any MSP status. */
-  armingFlagsUpdatedAt: number;
-  adsbVehicles: INavAdsbVehicle[];
-  /** When `adsbVehicles` was last replaced; 0 before any traffic list. */
-  adsbUpdatedAt: number;
-
   setNavStatus: (mode: number, state: number, action: number) => void;
   setArmingFlags: (flags: number, flagCount: number | null) => void;
   setAdsbVehicles: (vehicles: INavAdsbVehicle[]) => void;
-
-  pushBatch: (batch: Partial<{
-    attitude: AttitudeData;
-    position: PositionData;
-    battery: BatteryData;
-    gps: GpsData;
-    gps2: GpsData;
-    vfr: VfrData;
-    rc: RcData;
-    sysStatus: SysStatusData;
-    radio: RadioData;
-    ekf: EkfData;
-    vibration: VibrationData;
-    servoOutput: ServoOutputData;
-    wind: WindData;
-    terrain: TerrainData;
-    localPosition: LocalPositionData;
-    debug: DebugData;
-    gimbal: GimbalData;
-    obstacle: ObstacleData;
-    scaledImu: ScaledImuData;
-    homePosition: HomePositionData;
-    powerStatus: PowerStatusData;
-    distanceSensor: DistanceSensorData;
-    fenceStatus: FenceStatusData;
-    estimatorStatus: EstimatorStatusData;
-    cameraTrigger: CameraTriggerData;
-    navController: NavControllerData;
-  }>) => void;
+  /** Empty the shown record. */
   clear: () => void;
 }
 
-// Coalesce version bumps — at 35+ pushes/sec, batch into one Zustand set() per
-// animation frame. The bumper itself is the shared store primitive; every store
-// fed by live telemetry uses it (see `./coalesced-version`).
-const bumper = createVersionBumper(() =>
-  useTelemetryStore.setState((s) => ({ _version: s._version + 1 })),
-);
-const scheduleVersionBump = bumper.scheduleVersionBump;
+const records = new Map<string, DroneRecord>();
 
-/** Test/debug affordance: true while a coalesced bump is pending. */
-export const telemetryBumpPending = bumper.hasPendingBump;
+/**
+ * A fresh record. Its coalesced bumper advances the record's own version and,
+ * while the record is shown, the store's `_version`: at 35+ pushes/sec that is
+ * one Zustand set() per animation frame, and a background drone's frames cost
+ * no React notification at all (see `./coalesced-version`).
+ */
+function makeRecord(): DroneRecord {
+  const record: DroneRecord = {
+    rings: makeRings(),
+    status: { ...NO_STATUS },
+    version: 0,
+    bumper: createVersionBumper(() => {
+      record.version++;
+      if (record === shown) useTelemetryStore.setState((s) => ({ _version: s._version + 1 }));
+    }),
+  };
+  return record;
+}
 
-export const useTelemetryStore = create<TelemetryStoreState>((set, get) => ({
-  _version: 0,
-  ...makeRings(),
+/** The record the top-level fields show. */
+let shown: DroneRecord = makeRecord();
 
-  pushAttitude: (data) => { get().attitude.push(data); scheduleVersionBump(); },
-  pushPosition: (data) => { get().position.push(data); scheduleVersionBump(); },
-  pushBattery: (data) => { get().battery.push(data); scheduleVersionBump(); },
-  pushGps: (data) => { get().gps.push(data); scheduleVersionBump(); },
-  pushGps2: (data) => { get().gps2.push(data); scheduleVersionBump(); },
-  pushVfr: (data) => { get().vfr.push(data); scheduleVersionBump(); },
-  pushRc: (data) => { get().rc.push(data); scheduleVersionBump(); },
-  pushSysStatus: (data) => { get().sysStatus.push(data); scheduleVersionBump(); },
-  pushRadio: (data) => { get().radio.push(data); scheduleVersionBump(); },
-  pushEkf: (data) => { get().ekf.push(data); scheduleVersionBump(); },
-  pushVibration: (data) => { get().vibration.push(data); scheduleVersionBump(); },
-  pushServoOutput: (data) => { get().servoOutput.push(data); scheduleVersionBump(); },
-  pushWind: (data) => { get().wind.push(data); scheduleVersionBump(); },
-  pushTerrain: (data) => { get().terrain.push(data); scheduleVersionBump(); },
-  pushLocalPosition: (data) => { get().localPosition.push(data); scheduleVersionBump(); },
-  pushDebug: (data) => { get().debug.push(data); scheduleVersionBump(); },
-  pushGimbal: (data) => { get().gimbal.push(data); scheduleVersionBump(); },
-  pushObstacle: (data) => { get().obstacle.push(data); scheduleVersionBump(); },
-  pushScaledImu: (data) => { get().scaledImu.push(data); scheduleVersionBump(); },
-  pushHomePosition: (data) => { get().homePosition.push(data); scheduleVersionBump(); },
-  pushPowerStatus: (data) => { get().powerStatus.push(data); scheduleVersionBump(); },
-  pushDistanceSensor: (data) => { get().distanceSensor.push(data); scheduleVersionBump(); },
-  pushFenceStatus: (data) => { get().fenceStatus.push(data); scheduleVersionBump(); },
-  pushEstimatorStatus: (data) => { get().estimatorStatus.push(data); scheduleVersionBump(); },
-  pushCameraTrigger: (data) => { get().cameraTrigger.push(data); scheduleVersionBump(); },
-  pushNavController: (data) => { get().navController.push(data); scheduleVersionBump(); },
-  pushFlowQuality: (ts, q) => { get().flowQuality.push({ ts, value: q }); scheduleVersionBump(); },
-  pushFlowDistance: (ts, d) => { get().flowDistance.push({ ts, value: d }); scheduleVersionBump(); },
-  pushVioQuality: (ts, q) => { get().vioQuality.push({ ts, value: q }); scheduleVersionBump(); },
+/** Point the top-level fields at `record`, with one synchronous bump. */
+function showRecord(record: DroneRecord, droneId: string | null): void {
+  shown = record;
+  useTelemetryStore.setState((s) => ({
+    _version: s._version + 1,
+    shownDroneId: droneId,
+    ...record.rings,
+    ...record.status,
+  }));
+}
 
-  navMode: null,
-  navState: null,
-  navAction: null,
-  navStatusUpdated: 0,
-  armingFlags: null,
-  armingFlagCount: null,
-  armingFlagsUpdatedAt: 0,
-  adsbVehicles: [],
-  adsbUpdatedAt: 0,
+function pushTo<K extends TelemetryChannel>(record: DroneRecord, channel: K, sample: TelemetrySampleOf<K>): void {
+  ringsByChannel(record.rings)[channel].push(sample);
+  record.bumper.scheduleVersionBump();
+}
 
-  setNavStatus: (mode, state, action) =>
-    set({ navMode: mode, navState: state, navAction: action, navStatusUpdated: Date.now() }),
-  setArmingFlags: (flags, flagCount) =>
-    set({ armingFlags: flags, armingFlagCount: flagCount, armingFlagsUpdatedAt: Date.now() }),
-  setAdsbVehicles: (vehicles) => set({ adsbVehicles: vehicles.slice(0, 32), adsbUpdatedAt: Date.now() }),
+function setStatus(record: DroneRecord, patch: Partial<TelemetryStatus>): void {
+  Object.assign(record.status, patch);
+  if (record === shown) useTelemetryStore.setState(patch);
+}
 
-  pushBatch: (batch) => {
-    const s = get();
-    if (batch.attitude) s.attitude.push(batch.attitude);
-    if (batch.position) s.position.push(batch.position);
-    if (batch.battery) s.battery.push(batch.battery);
-    if (batch.gps) s.gps.push(batch.gps);
-    if (batch.gps2) s.gps2.push(batch.gps2);
-    if (batch.vfr) s.vfr.push(batch.vfr);
-    if (batch.rc) s.rc.push(batch.rc);
-    if (batch.sysStatus) s.sysStatus.push(batch.sysStatus);
-    if (batch.radio) s.radio.push(batch.radio);
-    if (batch.ekf) s.ekf.push(batch.ekf);
-    if (batch.vibration) s.vibration.push(batch.vibration);
-    if (batch.servoOutput) s.servoOutput.push(batch.servoOutput);
-    if (batch.wind) s.wind.push(batch.wind);
-    if (batch.terrain) s.terrain.push(batch.terrain);
-    if (batch.localPosition) s.localPosition.push(batch.localPosition);
-    if (batch.debug) s.debug.push(batch.debug);
-    if (batch.gimbal) s.gimbal.push(batch.gimbal);
-    if (batch.obstacle) s.obstacle.push(batch.obstacle);
-    if (batch.scaledImu) s.scaledImu.push(batch.scaledImu);
-    if (batch.homePosition) s.homePosition.push(batch.homePosition);
-    if (batch.powerStatus) s.powerStatus.push(batch.powerStatus);
-    if (batch.distanceSensor) s.distanceSensor.push(batch.distanceSensor);
-    if (batch.fenceStatus) s.fenceStatus.push(batch.fenceStatus);
-    if (batch.estimatorStatus) s.estimatorStatus.push(batch.estimatorStatus);
-    if (batch.cameraTrigger) s.cameraTrigger.push(batch.cameraTrigger);
-    if (batch.navController) s.navController.push(batch.navController);
-    scheduleVersionBump();
-  },
-  clear: () => {
-    // Drop any bump scheduled by a push that landed in this frame; without
-    // this it fires after the reset and notifies against the fresh rings.
-    bumper.cancelVersionBump();
-    // One synchronous bump for the reset itself: surfaces that select only
-    // `_version` and read the rings through getState() must re-render against
-    // the empty rings, not keep drawing the previous drone's last sample.
-    set((s) => ({
-      _version: s._version + 1,
-      ...makeRings(),
-      navMode: null,
-      navState: null,
-      navAction: null,
-      navStatusUpdated: 0,
-      armingFlags: null,
-      armingFlagCount: null,
-      armingFlagsUpdatedAt: 0,
-      adsbVehicles: [],
-      adsbUpdatedAt: 0,
-    }));
-  },
-}));
+function writerFor(record: DroneRecord): DroneTelemetryWriter {
+  return {
+    push: (channel, sample) => pushTo(record, channel, sample),
+    setNavStatus: (mode, state, action) =>
+      setStatus(record, { navMode: mode, navState: state, navAction: action, navStatusUpdated: Date.now() }),
+    setArmingFlags: (flags, flagCount) =>
+      setStatus(record, { armingFlags: flags, armingFlagCount: flagCount, armingFlagsUpdatedAt: Date.now() }),
+    setAdsbVehicles: (vehicles) =>
+      setStatus(record, { adsbVehicles: vehicles.slice(0, 32), adsbUpdatedAt: Date.now() }),
+  };
+}
+
+export const useTelemetryStore = create<TelemetryStoreState>(() => {
+  const into = <K extends TelemetryChannel>(channel: K) =>
+    (sample: TelemetrySampleOf<K>) => pushTo(shown, channel, sample);
+  return {
+    _version: 0,
+    byDrone: records,
+    shownDroneId: null,
+    ...shown.rings,
+    ...shown.status,
+
+    addDrone: (droneId) => {
+      let record = records.get(droneId);
+      if (!record) {
+        record = makeRecord();
+        records.set(droneId, record);
+        if (useTelemetryStore.getState().shownDroneId === droneId) showRecord(record, droneId);
+      }
+      return writerFor(record);
+    },
+    removeDrone: (droneId) => {
+      const record = records.get(droneId);
+      if (!record) return;
+      record.bumper.cancelVersionBump();
+      records.delete(droneId);
+      if (record === shown) showRecord(makeRecord(), droneId);
+    },
+    showDrone: (droneId) => {
+      const record = droneId === null ? undefined : records.get(droneId);
+      if (record && record === shown) return;
+      showRecord(record ?? makeRecord(), droneId);
+    },
+
+    pushAttitude: into("attitude"),
+    pushPosition: into("position"),
+    pushBattery: into("battery"),
+    pushGps: into("gps"),
+    pushGps2: into("gps2"),
+    pushVfr: into("vfr"),
+    pushRc: into("rc"),
+    pushSysStatus: into("sysStatus"),
+    pushRadio: into("radio"),
+    pushEkf: into("ekf"),
+    pushVibration: into("vibration"),
+    pushServoOutput: into("servoOutput"),
+    pushWind: into("wind"),
+    pushTerrain: into("terrain"),
+    pushLocalPosition: into("localPosition"),
+    pushDebug: into("debug"),
+    pushGimbal: into("gimbal"),
+    pushObstacle: into("obstacle"),
+    pushScaledImu: into("scaledImu"),
+    pushHomePosition: into("homePosition"),
+    pushPowerStatus: into("powerStatus"),
+    pushDistanceSensor: into("distanceSensor"),
+    pushFenceStatus: into("fenceStatus"),
+    pushEstimatorStatus: into("estimatorStatus"),
+    pushCameraTrigger: into("cameraTrigger"),
+    pushNavController: into("navController"),
+    pushFlowQuality: (ts, q) => pushTo(shown, "flowQuality", { ts, value: q }),
+    pushFlowDistance: (ts, d) => pushTo(shown, "flowDistance", { ts, value: d }),
+    pushVioQuality: (ts, q) => pushTo(shown, "vioQuality", { ts, value: q }),
+    setNavStatus: (mode, state, action) => writerFor(shown).setNavStatus(mode, state, action),
+    setArmingFlags: (flags, flagCount) => writerFor(shown).setArmingFlags(flags, flagCount),
+    setAdsbVehicles: (vehicles) => writerFor(shown).setAdsbVehicles(vehicles),
+    clear: () => {
+      // Drop any bump scheduled by a push that landed in this frame; without
+      // this it fires after the reset and notifies against the fresh rings.
+      shown.bumper.cancelVersionBump();
+      shown.rings = makeRings();
+      shown.status = { ...NO_STATUS };
+      // One synchronous bump for the reset itself: surfaces that select only
+      // `_version` and read the rings through getState() must re-render against
+      // the empty rings, not keep drawing the last sample.
+      showRecord(shown, useTelemetryStore.getState().shownDroneId);
+    },
+  };
+});

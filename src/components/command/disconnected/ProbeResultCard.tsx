@@ -23,7 +23,7 @@ import {
 } from "@/lib/agent/local-pair-client";
 import { connectLocalNode } from "@/lib/agent/node-click-handler";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useConvexAvailable } from "@/hooks/use-convex-available";
 import { cmdPairingApi } from "@/lib/community-api-drones";
 

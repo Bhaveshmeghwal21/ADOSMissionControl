@@ -29,7 +29,7 @@ import {
 } from "./archive-signature";
 import { openPinnedArchive, sha256Hex, type ArchivePin } from "./archive-pin";
 import { importEnrolledSignerKey, isEnrolledFirstPartySigner } from "./signing-keys";
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 
 /**
  * The installed plugin's signature and file digests, as the node agent

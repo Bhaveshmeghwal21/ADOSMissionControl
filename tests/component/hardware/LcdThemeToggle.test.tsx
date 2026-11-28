@@ -49,7 +49,7 @@ const mockClient = {
   applySetup: vi.fn().mockResolvedValue({ ok: true }),
 };
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
 }));
@@ -60,7 +60,7 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 
 import { LcdThemeToggle } from "@/components/hardware/LcdThemeToggle";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useSettingsStore } from "@/stores/settings-store";
 
 const initialCaps = useAgentCapabilitiesStore.getState();

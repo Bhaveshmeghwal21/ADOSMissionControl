@@ -157,9 +157,3 @@ export interface ProfileSurfaceContribution {
   group?: string;
   order: number;
 }
-
-/** Stable sidebar / tab id for a plugin page: keyed by plugin id rather than
- * install id so the remembered page survives a reinstall. */
-export function pluginPageId(pluginId: string, panelId: string): string {
-  return `x:${pluginId}/${panelId}`;
-}

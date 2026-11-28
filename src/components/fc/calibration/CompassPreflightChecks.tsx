@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/toast";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { cn } from "@/lib/utils";
-import { confirmArmedParamWrite } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite } from "@/lib/fc/param-write";
 import type { CompassParams } from "./calibration-types";
 
 interface CompassPreflightChecksProps {

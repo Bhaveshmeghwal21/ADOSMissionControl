@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
-import { CHART_GRID } from "../chart-theme";
+import { CHART_GRID } from "@/lib/theme/chart-palette";
 
 /** Betaflight `rates_type` (ratesType_e). */
 export const RATES_TYPE = {

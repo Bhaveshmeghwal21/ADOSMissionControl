@@ -15,15 +15,12 @@ import "leaflet/dist/leaflet.css";
 import type { FlightRecord } from "@/lib/types";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
 import { FitToBounds } from "@/components/map/FitToBounds";
-
-const COLORS = [
-  "#3a82ff", "#eab308", "#22c55e", "#ef4444", "#a855f7",
-];
+import { CHART_SURFACE, SERIES_COLORS } from "@/lib/theme/chart-palette";
 
 function makeIcon(color: string, round: boolean): L.DivIcon {
   return L.divIcon({
     className: "",
-    html: `<div style="background:${color};width:10px;height:10px;${round ? "border-radius:50%;" : ""}border:2px solid #000000"></div>`,
+    html: `<div style="background:${color};width:10px;height:10px;${round ? "border-radius:50%;" : ""}border:2px solid ${CHART_SURFACE}"></div>`,
     iconSize: [10, 10],
     iconAnchor: [5, 5],
   });
@@ -51,7 +48,7 @@ export default function OverlayMapInner({ records }: OverlayMapInnerProps) {
       <MapContainer center={center} zoom={15} scrollWheelZoom className="h-full w-full bg-bg-tertiary">
         <BasemapLayer />
         {records.map((r, i) => {
-          const color = COLORS[i % COLORS.length];
+          const color = SERIES_COLORS[i % SERIES_COLORS.length];
           const path = r.path ?? [];
           return (
             <span key={r.id}>

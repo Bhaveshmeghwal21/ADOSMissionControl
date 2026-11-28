@@ -10,7 +10,7 @@
 
 import type { GuidedConfirmPending } from "@/stores/guided-store";
 import type { LaunchRequest } from "@/stores/launch-request-store";
-import { latLonToNed } from "../../map-point";
+import { latLonToNed } from "@/lib/map/map-point";
 import type { MenuPosition, MenuReport } from "../types";
 
 interface FlyHereArgs {

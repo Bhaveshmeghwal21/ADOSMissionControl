@@ -1,9 +1,9 @@
 /**
  * The availability gates on the node configuration pages, which now sit directly
  * in the Agent page's single sidebar. A gate is what stops the sidebar offering a
- * page that would render blank, so each one is pinned against the two inputs it
- * reads: the node's profile, and whether the node's own config surface
- * advertises the feature block.
+ * page that would render blank, so each one is pinned against the node's
+ * profile. Every agent config carries every feature block (schema defaults), so
+ * the gates read the profile alone.
  *
  * One of these ids was renamed when the pages were hoisted (`radio` ->
  * `radio-config`) because the live Link surface owns the original in the same
@@ -41,12 +41,10 @@ function gate(id: string) {
 }
 
 describe("settings page availability gates", () => {
-  it("hides the feature pages a node does not advertise", () => {
-    const bare = ctxWith({ config: {} });
-    expect(gate("swarm")(bare)).toBe(false);
-
-    const advertised = ctxWith({ config: { swarm: {} } });
-    expect(gate("swarm")(advertised)).toBe(true);
+  it("offers the swarm page on a drone whatever the config holds", () => {
+    expect(gate("swarm")(ctxWith({ config: null }))).toBe(true);
+    expect(gate("swarm")(ctxWith({ config: { swarm: {} } }))).toBe(true);
+    expect(gate("swarm")(ctxWith({ profile: "ground-station" }))).toBe(false);
   });
 
   it("keeps the profile fits the pages already enforce", () => {

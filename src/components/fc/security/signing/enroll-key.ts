@@ -18,7 +18,8 @@
 
 import { generateRandomKey, keyBytesToHex, zeroize } from "@/lib/protocol/mavlink-signer";
 import { importAndStore } from "@/lib/protocol/signing-keystore";
-import { SigningPartialEnrollError, type AgentClient, type SigningEnrollResult } from "@/lib/agent/client";
+import { SigningPartialEnrollError, type AgentClient } from "@/lib/agent/client";
+import type { EnrollAnswer } from "@/lib/agent/agent-api.generated";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 
 export type EnrollOutcome =
@@ -87,7 +88,7 @@ export async function enrollNewKey(opts: {
     }
   }
 
-  let result: SigningEnrollResult;
+  let result: EnrollAnswer;
   try {
     result = await client.enrollSigningKey(keyHex, linkId, agentHoldsKey);
   } catch (e) {

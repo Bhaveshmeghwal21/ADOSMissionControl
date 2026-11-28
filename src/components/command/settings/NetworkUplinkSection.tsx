@@ -97,9 +97,9 @@ export function NetworkUplinkSection({
       if (apiRef.current !== api) return;
       setLoadFailed(true);
     }
-    // The aggregate view's ethernet leg is a static default on current
-    // agents; the dedicated ethernet route carries the live link legs. Its
-    // absence (older agents) leaves the row on "not reported".
+    // The dedicated ethernet route carries the live link legs
+    // (`link`, `speed_mbps`, `current_ip`; null when the board has no wired
+    // port). A failed read leaves the row on "not reported".
     try {
       const eth = (await api.getEthernetConfig()) as EthernetLive;
       if (apiRef.current !== api) return;

@@ -20,7 +20,7 @@ import {
   emptySweepCloud,
   parseSweep,
   type SweepCloud,
-} from "@/components/drone-detail/map/sweep-cloud";
+} from "@/lib/reconstruct/sweep-cloud";
 import { NAVIGATION_PLUGIN_ID } from "@/hooks/use-nav-feed";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { pluginClientForReach, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";

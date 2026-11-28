@@ -4,8 +4,8 @@
  * agent advertises a RELATIVE WHEP path (`/whep`, `/whep?camera=<id>`) served
  * by its own `:8080` control front — the same origin this GCS reaches
  * `/api/*` against. Consumers must resolve those against the agent base, keep
- * an absolute URL from an older agent untouched, and rebuild from
- * lastIp+port only when nothing is advertised.
+ * an absolute URL (demo fixtures, a manual override) untouched, and rebuild
+ * from lastIp+port only when nothing is advertised.
  *
  * There is no HLS resolver any more: the agent also advertises a playlist,
  * for its own on-box cockpit, and nothing in THIS app can play one.

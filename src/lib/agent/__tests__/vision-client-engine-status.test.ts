@@ -133,10 +133,12 @@ describe("VisionAgentClient.getEngineStatus", () => {
     expect(unknown).toMatchObject({ known: true, backend: null, backendState: "unavailable" });
   });
 
-  it("returns the unknown status on a 404 (older agent, no engine read-back)", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ detail: "not found" }, 404));
+  it("throws when the engine is stopped (503), so the caller shows the unknown status", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ detail: "vision engine unavailable: no socket" }, 503),
+    );
     const client = new VisionAgentClient("http://drone.local:8080");
-    await expect(client.getEngineStatus()).resolves.toEqual({ known: false });
+    await expect(client.getEngineStatus()).rejects.toThrow();
   });
 
   it("drops malformed entries and models with no id", async () => {

@@ -15,7 +15,7 @@ import {
   PROGRAMMING_PID_MAX,
   STATUS_POLL_RETRY_MS,
 } from "@/stores/programming-store";
-import type { DroneProtocol } from "@/lib/protocol/types";
+import type { DroneProtocol, InavFacet } from "@/lib/protocol/types";
 import type { INavLogicCondition, INavGvarStatus, INavProgrammingPid, INavProgrammingPidStatus } from "@/lib/protocol/types/inav";
 import { inavDownloadLogicConditions } from "@/lib/protocol/msp-adapter/inav/programming";
 import { encodeMspINavSetLogicCondition } from "@/lib/protocol/msp/msp-encoders-inav";
@@ -48,14 +48,20 @@ function fakePid(override: Partial<INavProgrammingPid> = {}): INavProgrammingPid
   };
 }
 
+/** A protocol whose iNav facet is the given fake; `facets.inav` is non-optional so tests can assert on it. */
+type FakeProtocol = DroneProtocol & { facets: { inav: InavFacet } };
+
+/** A link with no iNav facet: every programming operation is unavailable. */
+const NO_INAV = { facets: {} } as unknown as DroneProtocol;
+
 function makeFakeProtocol(
   conditions: INavLogicCondition[] = [],
   pids: INavProgrammingPid[] = [],
   conditionStatuses: number[] = [],
   gvarStatus: INavGvarStatus = { values: [] },
   pidStatuses: INavProgrammingPidStatus[] = [],
-): Partial<DroneProtocol> {
-  return {
+): FakeProtocol {
+  const inav: Partial<InavFacet> = {
     downloadLogicConditions: vi.fn().mockResolvedValue(conditions),
     uploadLogicConditions: vi.fn().mockResolvedValue({ success: true, resultCode: 0, message: "ok" }),
     downloadLogicConditionsStatus: vi.fn().mockResolvedValue(conditionStatuses),
@@ -65,6 +71,7 @@ function makeFakeProtocol(
     uploadProgrammingPids: vi.fn().mockResolvedValue({ success: true, resultCode: 0, message: "ok" }),
     downloadProgrammingPidStatus: vi.fn().mockResolvedValue(pidStatuses),
   };
+  return { facets: { inav } } as unknown as FakeProtocol;
 }
 
 // ── Tests ─────────────────────────────────────────────────────
@@ -147,7 +154,7 @@ describe("useProgrammingStore", () => {
   });
 
   it("loadFromFc sets error when protocol methods are missing", async () => {
-    const proto = {} as DroneProtocol;
+    const proto = NO_INAV;
     await useProgrammingStore.getState().loadFromFc(proto);
     expect(useProgrammingStore.getState().error).toBeTruthy();
   });
@@ -158,22 +165,22 @@ describe("useProgrammingStore", () => {
     useProgrammingStore.getState().setCondition(0, { enabled: true });
     const proto = makeFakeProtocol();
     expect(await useProgrammingStore.getState().uploadConditions(proto as DroneProtocol)).toBe(true);
-    expect(proto.uploadLogicConditions).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(proto.uploadLogicConditions!).mock.calls[0][0]).toHaveLength(LOGIC_CONDITION_MAX);
+    expect(proto.facets.inav.uploadLogicConditions).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(proto.facets.inav.uploadLogicConditions).mock.calls[0][0]).toHaveLength(LOGIC_CONDITION_MAX);
     expect(useProgrammingStore.getState().conditionsDirty).toBe(false);
   });
 
   it("a failed condition upload stays dirty and reports the failure", async () => {
     useProgrammingStore.getState().setCondition(0, { enabled: true });
     const proto = makeFakeProtocol();
-    vi.mocked(proto.uploadLogicConditions!).mockResolvedValue({ success: false, resultCode: -1, message: "not saved" });
+    vi.mocked(proto.facets.inav.uploadLogicConditions).mockResolvedValue({ success: false, resultCode: -1, message: "not saved" });
     expect(await useProgrammingStore.getState().uploadConditions(proto as DroneProtocol)).toBe(false);
     expect(useProgrammingStore.getState().conditionsDirty).toBe(true);
     expect(useProgrammingStore.getState().error).toBe("not saved");
   });
 
   it("uploadConditions sets error when method is missing", async () => {
-    const proto = {} as DroneProtocol;
+    const proto = NO_INAV;
     await useProgrammingStore.getState().uploadConditions(proto);
     expect(useProgrammingStore.getState().error).toBeTruthy();
   });
@@ -184,8 +191,8 @@ describe("useProgrammingStore", () => {
     useProgrammingStore.getState().setPid(0, { enabled: true });
     const proto = makeFakeProtocol();
     expect(await useProgrammingStore.getState().uploadPids(proto as DroneProtocol)).toBe(true);
-    expect(proto.uploadProgrammingPids).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(proto.uploadProgrammingPids!).mock.calls[0][0]).toHaveLength(PROGRAMMING_PID_MAX);
+    expect(proto.facets.inav.uploadProgrammingPids).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(proto.facets.inav.uploadProgrammingPids).mock.calls[0][0]).toHaveLength(PROGRAMMING_PID_MAX);
     expect(useProgrammingStore.getState().pidsDirty).toBe(false);
   });
 
@@ -243,12 +250,12 @@ describe("useProgrammingStore", () => {
   it("writeGvar calls setGvar and reflects the value locally", async () => {
     const proto = makeFakeProtocol();
     await useProgrammingStore.getState().writeGvar(proto as DroneProtocol, 3, 250);
-    expect(proto.setGvar).toHaveBeenCalledWith(3, 250);
+    expect(proto.facets.inav.setGvar).toHaveBeenCalledWith(3, 250);
     expect(useProgrammingStore.getState().gvarStatus.values[3]).toBe(250);
   });
 
   it("writeGvar sets error when setGvar is missing", async () => {
-    const proto = {} as DroneProtocol;
+    const proto = NO_INAV;
     await useProgrammingStore.getState().writeGvar(proto, 0, 1);
     expect(useProgrammingStore.getState().error).toBeTruthy();
   });
@@ -278,7 +285,7 @@ describe("useProgrammingStore", () => {
 
     vi.advanceTimersByTime(10_000);
     const failing = makeFakeProtocol();
-    vi.mocked(failing.downloadGvarStatus!).mockRejectedValue(new Error("timeout"));
+    vi.mocked(failing.facets.inav.downloadGvarStatus).mockRejectedValue(new Error("timeout"));
     const outcome = await useProgrammingStore.getState().pollStatus(failing as DroneProtocol);
 
     expect(outcome.gvars).toBe("failed");
@@ -294,38 +301,38 @@ describe("useProgrammingStore", () => {
 
     await vi.advanceTimersByTimeAsync(1600);
     // Polls at 500, 1000 and 1500 ms, each scheduled after the last settled.
-    expect(proto.downloadLogicConditionsStatus).toHaveBeenCalledTimes(3);
+    expect(proto.facets.inav.downloadLogicConditionsStatus).toHaveBeenCalledTimes(3);
 
     useProgrammingStore.getState().stopPolling();
     await vi.advanceTimersByTimeAsync(1000);
-    expect(proto.downloadLogicConditionsStatus).toHaveBeenCalledTimes(3);
+    expect(proto.facets.inav.downloadLogicConditionsStatus).toHaveBeenCalledTimes(3);
   });
 
   it("never queues a new poll while the previous one is still in flight", async () => {
     const proto = makeFakeProtocol();
     const pending = Promise.withResolvers<number[]>();
-    vi.mocked(proto.downloadLogicConditionsStatus!).mockReturnValue(pending.promise);
+    vi.mocked(proto.facets.inav.downloadLogicConditionsStatus).mockReturnValue(pending.promise);
     useProgrammingStore.getState().startPolling(proto as DroneProtocol, 500);
 
     await vi.advanceTimersByTimeAsync(5000);
-    expect(proto.downloadLogicConditionsStatus).toHaveBeenCalledTimes(1);
+    expect(proto.facets.inav.downloadLogicConditionsStatus).toHaveBeenCalledTimes(1);
 
     pending.resolve([0]);
     await vi.advanceTimersByTimeAsync(500);
-    expect(proto.downloadLogicConditionsStatus).toHaveBeenCalledTimes(2);
+    expect(proto.facets.inav.downloadLogicConditionsStatus).toHaveBeenCalledTimes(2);
   });
 
   it("waits the fixed retry delay after a failed poll", async () => {
     const proto = makeFakeProtocol();
-    vi.mocked(proto.downloadGvarStatus!).mockRejectedValue(new Error("timeout"));
+    vi.mocked(proto.facets.inav.downloadGvarStatus).mockRejectedValue(new Error("timeout"));
     useProgrammingStore.getState().startPolling(proto as DroneProtocol, 500);
 
     await vi.advanceTimersByTimeAsync(500);
-    expect(proto.downloadGvarStatus).toHaveBeenCalledTimes(1);
+    expect(proto.facets.inav.downloadGvarStatus).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(STATUS_POLL_RETRY_MS - 1);
-    expect(proto.downloadGvarStatus).toHaveBeenCalledTimes(1);
+    expect(proto.facets.inav.downloadGvarStatus).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
-    expect(proto.downloadGvarStatus).toHaveBeenCalledTimes(2);
+    expect(proto.facets.inav.downloadGvarStatus).toHaveBeenCalledTimes(2);
   });
 
   it("startPolling does not start a second timer if already running", () => {

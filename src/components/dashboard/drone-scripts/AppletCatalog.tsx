@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { APPLET_CATALOG, type AppletCatalogEntry } from "./applet-catalog";
 import { SCRIPTS_DIR } from "./scripts-constants";
-import { confirmArmedParamWrite } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite } from "@/lib/fc/param-write";
 
 /** Pending-write records from this surface are attributed to the scripts panel. */
 const PANEL_ID = "drone-scripts";
@@ -34,12 +34,12 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
 
-  const supportsFtp = !!selectedProtocol?.uploadFileViaFtp;
+  const supportsFtp = !!selectedProtocol?.facets.ftp;
 
   async function addApplet(entry: AppletCatalogEntry) {
     const protocol = selectedProtocol;
     const droneId = selectedDroneId;
-    if (!protocol?.uploadFileViaFtp || !droneId) return;
+    if (!protocol?.facets.ftp || !droneId) return;
     setBusyId(entry.id);
     try {
       // SCR_USER* only exist once the Lua VM is enabled and the FC rebooted;
@@ -65,7 +65,7 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
         return;
       }
       const bytes = new TextEncoder().encode(entry.body);
-      await protocol.uploadFileViaFtp(`${SCRIPTS_DIR}/${entry.filename}`, bytes);
+      await protocol.facets.ftp.uploadFileViaFtp(`${SCRIPTS_DIR}/${entry.filename}`, bytes);
       // One-shot applet provisioning of its SCR_USER* tunables (not a param
       // grid, so it writes through the protocol directly).
       if (entry.params?.length) {

@@ -57,16 +57,15 @@ describe("connect", () => {
   });
 });
 
-// ── Capabilities ─────────────────────────────────────────────
+// ── Facets ───────────────────────────────────────────────────
 
-describe("capabilities", () => {
-  it("reflects iNav handler capabilities", () => {
+describe("facets", () => {
+  it("carries the MSP and iNav facets, as a real iNav link does", () => {
     const proto = makeCopter();
-    const caps = proto.getCapabilities();
-    expect(caps.supportsSafehome).toBe(true);
-    expect(caps.supportsGeozone).toBe(true);
-    expect(caps.supportsMultiMission).toBe(true);
-    expect(caps.supportsSettings).toBe(true);
+    expect(proto.facets.msp).toBe(proto);
+    expect(proto.facets.inav).toBe(proto);
+    expect(proto.facets.inav?.settings).toBeDefined();
+    expect(proto.facets.ftp).toBeUndefined();
   });
 });
 

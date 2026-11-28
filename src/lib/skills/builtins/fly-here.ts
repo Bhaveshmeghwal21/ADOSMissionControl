@@ -15,7 +15,7 @@
 import type { CommandResult } from "@/lib/protocol/types";
 import { refusalText } from "@/lib/hud/refusal";
 import { specText } from "@/lib/hud/spec-text";
-import { flyHereRoute } from "@/components/map/map-point";
+import { flyHereRoute } from "@/lib/map/map-point";
 import type { Skill, SkillActivateArgs } from "../types";
 import { disabledIfNoLink, pilotActionResult, REASON } from "./_shared";
 import { superviseGuidedTarget } from "../guided-target";

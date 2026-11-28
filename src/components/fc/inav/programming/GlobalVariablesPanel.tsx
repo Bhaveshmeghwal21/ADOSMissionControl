@@ -68,7 +68,7 @@ export function GlobalVariablesPanel() {
       toast(t("notConnected"), "error");
       return;
     }
-    if (!protocol.downloadGvarStatus) {
+    if (!protocol.facets.inav) {
       toast(t("gvarStatusUnsupported"), "error");
       return;
     }

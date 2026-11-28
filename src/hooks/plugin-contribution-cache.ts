@@ -28,7 +28,7 @@ import {
   type InlineBundle,
 } from "@/lib/plugins/inline-loader";
 import { buildIframeHtml } from "@/components/plugins/transports/finalize-gcs-install";
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import type { BridgeHandler } from "@/lib/plugins/bridge";
 
 /** Where an install's GCS bundle comes from. Cloud installs hand back a

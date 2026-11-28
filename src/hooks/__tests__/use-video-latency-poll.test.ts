@@ -9,7 +9,7 @@
 import { describe, it, expect } from "vitest";
 import { renderHook } from "@testing-library/react";
 
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVideoStore } from "@/stores/video-store";
 import { useVideoLatencyPoll } from "../use-video-latency-poll";
 

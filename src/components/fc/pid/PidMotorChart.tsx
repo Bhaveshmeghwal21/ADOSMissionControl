@@ -14,7 +14,7 @@ import {
   Legend,
 } from "recharts";
 import type { MotorAnalysis } from "@/lib/analysis/types";
-import { CHART_ERROR, CHART_GRID, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, MOTOR_COLORS } from "../chart-theme";
+import { CHART_ERROR, CHART_GRID, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, MOTOR_COLORS } from "@/lib/theme/chart-palette";
 
 interface PidMotorChartProps {
   data: MotorAnalysis;

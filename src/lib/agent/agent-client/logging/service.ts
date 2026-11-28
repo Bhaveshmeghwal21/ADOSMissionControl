@@ -32,13 +32,13 @@ import type {
   HealthzResponse,
 } from "./types";
 import {
-  TIER_SOURCE,
-  tierBase,
+  PROXY_SOURCE,
+  proxyBase,
   appendList,
   buildQueryString,
-  resolveTier,
+  queryProxy,
 } from "./tiers";
-import { wrapLegacy, emptyLegacyEnvelope, asEnvelope } from "./legacy";
+import { asEnvelope } from "./envelope";
 import { pollRelayTail } from "./relay-tail";
 import { exportWindow } from "./export";
 import { pushWindow } from "./push";
@@ -58,20 +58,11 @@ export class LoggingService {
     params: QueryParams = {},
   ): Promise<LoggingEnvelope<T>> {
     const query = buildQueryString(params);
-    const { body, tier } = await resolveTier(this.ctx, "/query", query);
-    if (tier === "legacy") {
-      // Legacy answers a flat array (or `{ entries: [...] }`); wrap it.
-      const arr = Array.isArray(body)
-        ? body
-        : Array.isArray((body as { entries?: unknown[] })?.entries)
-          ? (body as { entries: unknown[] }).entries
-          : [];
-      return wrapLegacy(arr) as unknown as LoggingEnvelope<T>;
-    }
+    const body = await queryProxy(this.ctx, "/query", query);
     const kind = params.kind ?? "logs";
     return asEnvelope<T>(
       body,
-      TIER_SOURCE[tier],
+      PROXY_SOURCE,
       (raw, idx) => normaliseQueryRow(kind, raw, idx) as T,
     );
   }
@@ -91,7 +82,6 @@ export class LoggingService {
       for (const row of page.data) yield row;
       cursor = page.page.next_cursor ?? undefined;
       pages += 1;
-      // Legacy answers one page with a null cursor, so this loop exits at once.
       if (page.data.length === 0) break;
     } while (cursor && pages < maxPages);
   }
@@ -109,7 +99,7 @@ export class LoggingService {
    * resolvable (so the caller can fall back). */
   tail(params: TailParams, handlers: LogTailHandlers): LogTail {
     if (this.ctx.relay) return this.pollTail(params, handlers);
-    const { origin, prefix } = tierBase(this.ctx, "proxy");
+    const { origin, prefix } = proxyBase(this.ctx);
     const qs = new URLSearchParams(buildQueryString({ ...params, kind: "logs" }));
     if (params.replay != null) qs.set("replay", String(params.replay));
     const url = `${origin}${prefix}/tail?${qs.toString()}`;
@@ -144,20 +134,13 @@ export class LoggingService {
     if (params.bucket) qs.set("bucket", params.bucket);
     if (params.agg) qs.set("agg", params.agg);
     appendList(qs, "group_by", params.group_by);
-    // Legacy has no equivalent, so a legacy answer (flat array) yields an
-    // empty series rather than throwing.
-    const { body, tier } = await resolveTier(this.ctx, "/aggregate", qs.toString());
-    if (tier === "legacy") {
-      return emptyLegacyEnvelope<AggregatePoint>();
-    }
-    return asEnvelope(body, TIER_SOURCE[tier], normaliseBucket);
+    const body = await queryProxy(this.ctx, "/aggregate", qs.toString());
+    return asEnvelope(body, PROXY_SOURCE, normaliseBucket);
   }
 
   // ── sessions ───────────────────────────────────────────────────────────
 
-  /** The boot / flight / manual session list. Legacy has no sessions, so
-   * a store-less agent yields an empty list (the session picker then shows
-   * "no sessions" rather than failing). */
+  /** The boot / flight / manual session list. */
   async sessions(
     params: SessionListParams = {},
   ): Promise<LoggingEnvelope<SessionRow>> {
@@ -168,11 +151,8 @@ export class LoggingService {
     if (params.open != null) qs.set("open", String(params.open));
     if (params.limit != null) qs.set("limit", String(params.limit));
     if (params.cursor) qs.set("cursor", params.cursor);
-    const { body, tier } = await resolveTier(this.ctx, "/sessions", qs.toString());
-    if (tier === "legacy") {
-      return emptyLegacyEnvelope<SessionRow>();
-    }
-    return asEnvelope(body, TIER_SOURCE[tier], normaliseSessionRow);
+    const body = await queryProxy(this.ctx, "/sessions", qs.toString());
+    return asEnvelope(body, PROXY_SOURCE, normaliseSessionRow);
   }
 
   // ── export ───────────────────────────────────────────────────────────
@@ -196,40 +176,26 @@ export class LoggingService {
 
   // ── stats / healthz ────────────────────────────────────────────────────
 
-  /** DB + ingest + sync health. Drives the health/sync badge. Legacy has
-   * no stats; a store-less agent throws (the badge then renders "unknown"). */
+  /** DB + ingest + sync health. Drives the health/sync badge. A store-less
+   * agent throws (the badge then renders "unknown"). */
   async stats(): Promise<StatsResponse> {
-    const { body, tier } = await resolveTier(this.ctx, "/stats", "");
-    if (tier === "legacy") {
-      throw new Error("stats unavailable on legacy agent");
-    }
-    return { ...normaliseStats(body), source: TIER_SOURCE[tier] };
+    const body = await queryProxy(this.ctx, "/stats", "");
+    return { ...normaliseStats(body), source: PROXY_SOURCE };
   }
 
   /** Liveness/readiness probe. Returns `{ ok:false }` rather than throwing
-   * when no tier answers, so a reachability check is a single await. */
+   * when the store does not answer, so a reachability check is a single await. */
   async healthz(): Promise<HealthzResponse> {
     try {
-      const { body, tier } = await resolveTier(this.ctx, "/healthz", "");
-      if (tier === "legacy") {
-        // A live legacy `/api/logs` answer means the agent is up, but there
-        // is no durable store behind it.
-        return {
-          ok: true,
-          db_open: false,
-          writer_alive: false,
-          integrity: false,
-          source: "legacy",
-        };
-      }
-      return { ...normaliseHealth(body), source: TIER_SOURCE[tier] };
+      const body = await queryProxy(this.ctx, "/healthz", "");
+      return { ...normaliseHealth(body), source: PROXY_SOURCE };
     } catch {
       return {
         ok: false,
         db_open: false,
         writer_alive: false,
         integrity: false,
-        source: "logd",
+        source: PROXY_SOURCE,
       };
     }
   }

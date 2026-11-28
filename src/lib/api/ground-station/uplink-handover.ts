@@ -6,7 +6,8 @@
 // `{op: "take_back"}` makes the box transmit again and answers
 // `{ok: true, state, uplink?}` or `{error: "E_…", detail}`.
 
-import { GroundStationApiError, gsRequest, type RequestContext } from "./request";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { gsRequest, type RequestContext } from "./request";
 
 /** The box's radio uplink, as the radio service last reported it. */
 export interface RadioUplink {
@@ -71,7 +72,7 @@ export async function takeBackRadioUplink(ctx: RequestContext): Promise<RadioUpl
 
 /** The one-sentence `detail` of an uplink refusal, or null. */
 export function uplinkRefusalDetail(err: unknown): string | null {
-  if (!(err instanceof GroundStationApiError)) return null;
+  if (!(err instanceof AgentHttpError)) return null;
   try {
     return str(asObj(JSON.parse(err.body))?.detail);
   } catch {

@@ -9,30 +9,30 @@
 
 import type {
   AgentStatus,
-  ClaimResponse,
   CommandResult,
   LogEntry,
   NetworkPeer,
-  PairingInfo,
   PeripheralInfo,
   ServiceInfo,
   SystemResources,
+  LanStatusFull,
 } from "@/lib/agent/types";
-import type { HardwareCheckStatus, SetupStatus } from "@/lib/agent/agent-api.generated";
+import type {
+  ClaimAnswer,
+  DisableAnswer,
+  EnrollAnswer,
+  HardwareCheckStatus,
+  PairingInfo,
+  ServiceRestart,
+  SetupStatus,
+  SigningCounters,
+  SupervisorRestart,
+} from "@/lib/agent/agent-api.generated";
 import type { AgentCapabilities } from "@/lib/agent/feature-types";
 import type {
   CameraLegInput,
   RosterCamera,
 } from "@/lib/agent/camera-roster-types";
-import type {
-  SigningCounters,
-  SigningDisableResult,
-  SigningEnrollResult,
-} from "@/lib/agent/agent-client/types";
-import type {
-  ServiceRestartResult,
-  SupervisorRestartResult,
-} from "@/lib/agent/agent-client/system";
 import { delay, jitter, startTime } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
 import { MockAgentClientExtras } from "./client-extras";
@@ -222,6 +222,25 @@ export class MockAgentClient extends MockAgentClientExtras {
     ];
   }
 
+  /** The demo node's `/api/status/full`, composed from the same per-surface
+   * readings the demo serves individually. */
+  async getFullStatus(): Promise<LanStatusFull> {
+    const [status, services, resources, video] = await Promise.all([
+      this.getStatus(),
+      this.getServices(),
+      this.getSystemResources(),
+      this.getVideoStatus(),
+    ]);
+    return {
+      ...status,
+      services,
+      resources,
+      video,
+      telemetry: {},
+      radio: null,
+    } as unknown as LanStatusFull;
+  }
+
   async getSystemResources(): Promise<SystemResources> {
     throwIfDemoAgentPollFails();
     await delay(50);
@@ -280,13 +299,13 @@ export class MockAgentClient extends MockAgentClientExtras {
     return commandResponses[key] ?? { success: false, message: `Unknown command: ${cmd}` };
   }
 
-  async restartService(name: string): Promise<ServiceRestartResult> {
+  async restartService(name: string): Promise<ServiceRestart> {
     await delay(300);
     const unit = name.startsWith("ados-") ? name : `ados-${name}`;
     return { status: "ok", message: `Restarted ${unit}`, unit };
   }
 
-  async restartSupervisor(): Promise<SupervisorRestartResult> {
+  async restartSupervisor(): Promise<SupervisorRestart> {
     await delay(100);
     return { ok: true, message: "ados-supervisor restart scheduled" };
   }
@@ -330,15 +349,25 @@ export class MockAgentClient extends MockAgentClientExtras {
       name: "ADOS Agent (Alpha-01)",
       version: "0.1.0",
       board: "Raspberry Pi CM4",
+      profile: "drone",
+      role: null,
+      runtime_mode: "native",
       paired: true,
       pairing_code: null,
       owner_id: "demo-user",
       paired_at: startTime,
       mdns_host: "ados-alpha-1.local",
+      fc_connected: true,
+      fc_port: "/dev/ttyACM0",
+      fc_baud: 115200,
+      radio: null,
+      radio_paired: false,
+      radio_peer_device_id: null,
+      bind_state: null,
     };
   }
 
-  async claimLocally(_userId: string): Promise<ClaimResponse> {
+  async claimLocally(_userId: string): Promise<ClaimAnswer> {
     await delay(200);
     return {
       api_key: "demo-api-key-" + Math.random().toString(36).slice(2, 10),
@@ -417,7 +446,7 @@ export class MockAgentClient extends MockAgentClientExtras {
     keyHex: string,
     _linkId: number,
     agentHoldsKey = false,
-  ): Promise<SigningEnrollResult> {
+  ): Promise<EnrollAnswer> {
     await delay(400);
     // Derive a fake fingerprint from the first 8 hex chars of SHA-256.
     // Using a synchronous pseudo-hash keeps the demo zero-dep.
@@ -431,7 +460,7 @@ export class MockAgentClient extends MockAgentClientExtras {
     };
   }
 
-  async disableSigningOnFc(): Promise<SigningDisableResult> {
+  async disableSigningOnFc(): Promise<DisableAnswer> {
     await delay(200);
     return { sent: true, verified: true };
   }

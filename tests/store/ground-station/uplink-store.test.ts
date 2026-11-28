@@ -127,15 +127,5 @@ describe("ground-station uplink slice", () => {
       expect(u.shareUplinkApplied).toBe(true);
       expect(u.shareUplinkAppliedReason).toBeNull();
     });
-
-    it("treats a legacy response without `applied` as success", async () => {
-      const api = makeApi({ enabled: false });
-
-      await useGroundStationStore.getState().toggleShareUplink(api, false);
-
-      const u = useGroundStationStore.getState().uplink;
-      expect(u.shareUplinkApplied).toBe(true);
-      expect(u.shareUplinkAppliedReason).toBeNull();
-    });
   });
 });

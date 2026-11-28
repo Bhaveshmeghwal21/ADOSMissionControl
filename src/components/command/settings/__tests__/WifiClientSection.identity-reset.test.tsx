@@ -66,7 +66,7 @@ const store = vi.hoisted(() => ({
   } as { agentUrl: string | null; apiKey: string | null; nodeDeviceId: string | null },
 }));
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: typeof store.state) => unknown) =>
     sel(store.state),
 }));

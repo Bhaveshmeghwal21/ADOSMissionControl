@@ -25,7 +25,7 @@ import {
   finishParamDownload,
   ParamDownloadIncompleteError,
   type ParamContext,
-} from "../mavlink-adapter-params";
+} from "../mavlink-adapter/params";
 import { RECEIVE_ONLY_REFUSAL } from "../command-refusal";
 import type { ParameterValue, Transport } from "../types";
 

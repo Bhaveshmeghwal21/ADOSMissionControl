@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { useDroneManager } from "@/stores/drone-manager";
 import { parseParamFile, compareParams, type ParamDiff } from "@/lib/formats/param-file-parser";
-import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite, describeParamBatch, writeParamBatch } from "@/lib/fc/param-write";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { cn } from "@/lib/utils";
@@ -15,7 +15,7 @@ import {
   Upload, Search, CheckSquare, Square, FileText, PenLine, HardDrive,
 } from "lucide-react";
 import { STATUS_STYLES, STATUS_KEYS, FILTER_KEYS, FILTER_MODES, TH, type FilterMode } from "./param-compare-helpers";
-import { isValueOutOfRange } from "../shared/WriteConfirmDialog";
+import { isValueOutOfRange } from "@/lib/protocol/param-fixed-limits";
 
 /** Pending-write records from this surface are attributed to the grid it opens from. */
 const PANEL_ID = "parameters";

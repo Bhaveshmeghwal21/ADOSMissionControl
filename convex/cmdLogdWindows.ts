@@ -40,7 +40,7 @@ import {
   internalQuery,
   query,
 } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireUser } from "./lib/callerAuth";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { requireOwnedDroneByDeviceId } from "./cmdDroneAccess";
@@ -285,8 +285,7 @@ export const getLogdWindow = action({
     ctx,
     { id },
   ): Promise<{ url: string; window: WindowSummary }> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
     const row = await ctx.runQuery(internal.cmdLogdWindows.getWindowInternal, {
       id,
     });

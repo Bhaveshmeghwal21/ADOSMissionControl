@@ -18,8 +18,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Monitor } from "lucide-react";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import {
@@ -128,9 +128,9 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
   // Wait for at least one capability payload before rendering.
   if (!loaded) return null;
 
-  // If neither the SPI LCD peripheral nor the displayType enrichment is
-  // present, render nothing. This covers stock drone agents and ground
-  // stations on older agent versions that predate both surfaces.
+  // If neither the SPI LCD peripheral nor the displayType field is present,
+  // render nothing. No agent transport sends `displayType` today (the cloud
+  // heartbeat leaves it unset), so the card shows only for a bound display.
   const hasBoundDisplay =
     display !== undefined && display.type !== "none";
   const hasDisplayTypeField = displayType !== undefined && displayType !== null;

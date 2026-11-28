@@ -87,10 +87,10 @@ export function CustomOsdElementsPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getCustomOsdElements) { setError("Custom OSD elements not available on this firmware"); return; }
+    if (!protocol?.facets.inav) { setError("Custom OSD elements not available on this firmware"); return; }
     setLoading(true); setError(null);
     try {
-      const { info: fcInfo, elements: fcElements } = await protocol.getCustomOsdElements();
+      const { info: fcInfo, elements: fcElements } = await protocol.facets.inav.getCustomOsdElements();
       setInfo(fcInfo);
       const rows = fcElements.map(fromWire);
       setElements(rows);
@@ -111,11 +111,11 @@ export function CustomOsdElementsPanel() {
 
   const handleSave = useCallback(async (idx: number) => {
     const protocol = selectedProtocol;
-    if (!protocol?.setCustomOsdElement) { setError("Custom OSD elements not available on this firmware"); return; }
+    if (!protocol?.facets.inav) { setError("Custom OSD elements not available on this firmware"); return; }
     setSavingIdx(idx); setError(null);
     try {
       const row = elements[idx];
-      const result = await protocol.setCustomOsdElement(toWire(row));
+      const result = await protocol.facets.inav.setCustomOsdElement(toWire(row));
       if (!result.success) setError(result.message);
       else setBaseline((prev) => prev.map((b, i) => (i === idx ? row : b)));
     } catch (err) {

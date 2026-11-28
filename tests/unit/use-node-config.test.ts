@@ -49,7 +49,7 @@ import {
   readConfigPath,
   useNodeConfig,
 } from "@/components/command/settings/use-node-config";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 

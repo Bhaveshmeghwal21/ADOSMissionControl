@@ -20,14 +20,6 @@ export interface LinkInfo {
   isPrimary: boolean;
 }
 
-/** One entry from a MAVLink FTP ListDirectory response. */
-export interface FtpDirEntry {
-  name: string;
-  /** File size in bytes (0 for directories). */
-  size: number;
-  isDir: boolean;
-}
-
 /** Options for {@link DroneProtocol.guidedGoto}. */
 export interface GuidedGotoOptions {
   /**
@@ -56,7 +48,7 @@ export interface DroneProtocolBase {
    * The protocol, not any one transport, is the source of truth for whether
    * a multi-link drone is still reachable. Returns an unsubscribe function.
    */
-  onDisconnect?(cb: () => void): () => void;
+  onDisconnect(cb: () => void): () => void;
 
   // ── Multi-Link (optional) ───────────────────────────────
   /** Add an additional transport as a link. Validates sysid match. */
@@ -130,24 +122,10 @@ export interface DroneProtocolBase {
   // ── Fence Enable ─────────────────────────────────────────
   enableFence?(enable: boolean): Promise<CommandResult>;
 
-  // ── Landing / Relay / Video / RX Pair ───────────────────
+  // ── Landing / Relay / RX Pair ───────────────────────────
   doLandStart?(): Promise<CommandResult>;
-  controlVideo?(params: { cameraId: number; transmission: number; channel: number; recording: number }): Promise<CommandResult>;
   setRelay?(relayNum: number, on: boolean): Promise<CommandResult>;
   startRxPair?(spektrum: number): Promise<CommandResult>;
-
-  // ── Camera/Gimbal ─────────────────────────────────────────
-  setGimbalMode?(mode: number): Promise<CommandResult>;
-  setGimbalROI?(lat: number, lon: number, alt: number): Promise<CommandResult>;
-  setRoiLocation?(lat: number, lon: number, alt: number): Promise<CommandResult>;
-  clearRoi?(): Promise<CommandResult>;
-  /**
-   * One still image (MAV_CMD_IMAGE_START_CAPTURE), sent to the camera that
-   * advertised itself in CAMERA_INFORMATION, else to the autopilot.
-   */
-  imageStartCapture?(): Promise<CommandResult>;
-  /** One zoom step in (1) or out (-1) (MAV_CMD_SET_CAMERA_ZOOM: a continuous-zoom pulse, then rate 0), same target. */
-  setCameraZoom?(step: 1 | -1): Promise<CommandResult>;
 
   // ── Orbit ────────────────────────────────────────────────
   orbit?(radius: number, velocity: number, yawBehavior: number, lat: number, lon: number, alt: number): Promise<CommandResult>;

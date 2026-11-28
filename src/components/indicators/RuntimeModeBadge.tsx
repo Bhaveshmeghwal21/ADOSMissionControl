@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { Tooltip } from "@/components/ui/tooltip";
 
 const RUNTIME_MODE_LABELS: Record<"native" | "hybrid" | "packaged", string> = {

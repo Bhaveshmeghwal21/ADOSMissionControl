@@ -10,8 +10,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Radio as RadioIcon } from "lucide-react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import type { SetTxPowerResult, VideoConfigResponse } from "@/lib/api/ground-station/types";

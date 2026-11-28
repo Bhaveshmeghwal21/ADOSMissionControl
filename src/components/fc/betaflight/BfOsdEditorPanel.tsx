@@ -91,14 +91,14 @@ export function BfOsdEditorPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedDrone?.protocol;
-    if (!protocol?.getOsdConfig) {
+    if (!protocol?.facets.msp) {
       setError("This connection cannot read the Betaflight OSD configuration");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const cfg = await protocol.getOsdConfig();
+      const cfg = await protocol.facets.msp.getOsdConfig();
       // Positions arrive in `osd_items_e` order: the index is the element id.
       const loaded = cfg.items.map((item, id) => decodePosition(item.position, id));
       const loadedVideo = videoSystemFromCode(cfg.videoSystem);
@@ -121,7 +121,7 @@ export function BfOsdEditorPanel() {
 
   const handleSave = useCallback(async () => {
     const protocol = selectedDrone?.protocol;
-    if (!protocol?.writeOsdLayout) {
+    if (!protocol?.facets.msp) {
       toast(t("osdWriteUnavailable"), "error");
       return;
     }
@@ -146,7 +146,7 @@ export function BfOsdEditorPanel() {
     }
     setSaving(true);
     try {
-      const r = await protocol.writeOsdLayout(items, general);
+      const r = await protocol.facets.msp.writeOsdLayout(items, general);
       if (r.success) {
         const nextItems = fc.items.map((it) => ({ ...it }));
         for (const it of items) nextItems[it.index] = { position: it.position };
@@ -167,14 +167,14 @@ export function BfOsdEditorPanel() {
 
   const handleFontFile = useCallback(async (file: File) => {
     const protocol = selectedDrone?.protocol;
-    if (!protocol?.uploadOsdFont) {
+    if (!protocol?.facets.msp) {
       toast(t("osdFontUploadUnavailable"), "error");
       return;
     }
     try {
       const { glyphs } = parseMcmFont(await file.text());
       setFontProgress({ done: 0, total: glyphs.length });
-      const r = await protocol.uploadOsdFont(glyphs, (done, total) => setFontProgress({ done, total }));
+      const r = await protocol.facets.msp.uploadOsdFont(glyphs, (done, total) => setFontProgress({ done, total }));
       toast(r.success ? t("osdFontUploaded", { count: glyphs.length }) : r.message, r.success ? "success" : "error");
     } catch (err) {
       toast(err instanceof Error ? err.message : t("osdFontUploadFailed"), "error");

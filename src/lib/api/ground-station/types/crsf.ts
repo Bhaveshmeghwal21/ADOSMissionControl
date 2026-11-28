@@ -58,8 +58,8 @@ export interface CrsfState {
   // never a fabricated false, which would assert the transmit path was proven.
   rfUnverified: boolean | null;
   // Arm-safety verdict (true only for link_ok / degraded). LAN-sidecar only;
-  // the heartbeat projection drops it, so it is null over the cloud path / on
-  // older agents rather than a fabricated false.
+  // the heartbeat projection drops it, so it is null over the cloud path
+  // rather than a fabricated false.
   flyable: boolean | null;
   // Control mode (CRSF RC-channel injection vs MAVLink-over-ExpressLRS). Null
   // when not reported.
@@ -70,7 +70,7 @@ export interface CrsfState {
   // delivered to the FC until that gate is lifted. `true` = command path gated
   // (telemetry-only), so a surface must not imply commands reach the FC.
   // `false` = the command path is open. Tri-state — null means NO VERDICT
-  // (absent, an older agent, or a lane not running MAVLink-over-ELRS), never a
+  // (absent, or a lane not running MAVLink-over-ELRS), never a
   // fabricated false, which would assert the command path was open. Carried on
   // BOTH casings (a safety gate must be visible on every reach path, so unlike
   // flyable / pic the heartbeat projection keeps it).

@@ -22,9 +22,8 @@ import type {
  * Top-level heartbeat fields the cloud bridge passes through when
  * inferring capabilities. These are flat keys on the cloud row, not
  * nested under a peripheral, so they refresh every heartbeat without
- * waiting for a peripheral re-enumeration. All keys optional —
- * legacy agents that predate any one of them simply omit the field
- * and the inferred capability stays undefined.
+ * waiting for a peripheral re-enumeration. All keys optional — a
+ * payload that omits one leaves the inferred capability undefined.
  */
 export interface InferHeartbeatExtras {
   lcdActivePage?: string | null;
@@ -41,25 +40,21 @@ export interface InferHeartbeatExtras {
   /** Effective primary local-display path resolved by the agent for
    * the current heartbeat. One of "hdmi" | "lcd" | "none"; "auto" is
    * accepted as well so a config-echo path stays in-band. Undefined
-   * on agents that predate the enrichment. */
+   * until reported. */
   displayType?: string | null;
   /** Camera + vision navigation block the agent forwards every
    * heartbeat when the optical flow / VIO surfaces are wired. Passed
    * through to the capability store as-is; the inference path does
    * not fabricate this from board / peripheral signals alone.
-   * Undefined for legacy heartbeats. Typed as `unknown` because the
+   * Undefined until reported. Typed as `unknown` because the
    * heartbeat shape is validated by the store-side schema, not here. */
   navigation?: unknown;
-  /** Active vision model id the engine has loaded, or null when idle.
-   * Forwarded each heartbeat once the agent wires the vision surface.
-   * Its presence (string or null) is itself the signal that the agent
-   * supports the vision engine, so the inference path uses it to set
-   * `visionAvailable` even when the value is null (engine present but
-   * idle). Undefined for agents that predate the surface. */
+  /** The detector the vision engine loaded, or null when the engine runs
+   * none (or did not answer this tick). Undefined when not reported. */
   visionActiveModel?: string | null;
-  /** Inference backend the vision engine is using ("ort" | "rknn" |
-   * "mock"), or null. Like visionActiveModel, its presence advertises
-   * that the agent supports the vision engine. */
+  /** The vision engine's backend name ("onnx", "onnx-cuda", "rknn",
+   * "hailo", "mock") while the engine answers, null while it does not.
+   * Sets `visionAvailable`. Undefined when not reported. */
   visionBackend?: string | null;
   /** Rolling detections-per-second the vision engine is publishing. */
   visionDetectionsPerSec?: number | null;
@@ -69,7 +64,8 @@ export interface InferHeartbeatExtras {
    * board has none). The authoritative compute source; undefined when the
    * producer omitted it. */
   npuTops?: number | null;
-  /** The agent's own declaration that the board carries NPU hardware. */
+  /** The agent's own declaration that the board carries an inference
+   * accelerator. The only source of `compute.npu_available`. */
   hasAccelerator?: boolean | null;
 }
 
@@ -138,10 +134,8 @@ function normalizeNavigation(raw: unknown): NavigationCapability | undefined {
   if (typeof n.companionState === "string") {
     nav.companionState = n.companionState;
   }
-  // Additive fields from the estimator-framework heartbeat. All
-  // optional on the wire: an older agent that does not emit them
-  // leaves the GCS rendering the legacy single-mode card, which is
-  // exactly what we want during a rolling upgrade.
+  // Additive estimator-framework fields. Optional on the wire: a
+  // navigation block without them renders the single-mode card.
   if (typeof n.mode === "string") nav.mode = n.mode;
   if (Array.isArray(n.availableEstimators)) {
     const keys = n.availableEstimators.filter(
@@ -248,10 +242,7 @@ export function inferCapabilities(
     typeof extras.npuTops === "number" && Number.isFinite(extras.npuTops)
       ? extras.npuTops
       : 0;
-  const npuAvailable =
-    typeof extras.hasAccelerator === "boolean"
-      ? extras.hasAccelerator
-      : npuTops > 0;
+  const npuAvailable = extras.hasAccelerator === true;
 
   const compute: ComputeCapability = {
     npu_available: npuAvailable,
@@ -385,15 +376,18 @@ export function inferCapabilities(
 
   // Vision availability + live-detection summary.
   //
-  // The agent advertises the vision surface by emitting `visionBackend`
-  // / `visionActiveModel` on its heartbeat. Their presence (even as
-  // null: engine present but idle) is the only signal that this drone
-  // can run the vision engine. An NPU on the board is not proof of a
-  // running engine, so a drone that does not advertise the surface
-  // leaves the flag undefined and the tab stays hidden.
-  const advertisesVision =
-    extras.visionBackend !== undefined || extras.visionActiveModel !== undefined;
-  const visionAvailable: boolean | undefined = advertisesVision ? true : undefined;
+  // The agent reports the vision engine's own answer each heartbeat:
+  // `visionBackend` is the backend name while the engine answers and null
+  // while it does not (stopped, disabled, not up yet); `visionActiveModel` is
+  // the detector the engine loaded, or null when it runs none. An NPU on the
+  // board is not proof of a running engine. Absent keys mean the heartbeat
+  // did not report the engine, so availability stays unknown.
+  const visionAvailable: boolean | undefined =
+    typeof extras.visionBackend === "string"
+      ? true
+      : extras.visionBackend === null
+        ? false
+        : undefined;
 
   const activeModel: string | null | undefined =
     typeof extras.visionActiveModel === "string"
@@ -401,12 +395,7 @@ export function inferCapabilities(
       : extras.visionActiveModel === null
         ? null
         : undefined;
-  const backend: string | null | undefined =
-    typeof extras.visionBackend === "string"
-      ? extras.visionBackend
-      : extras.visionBackend === null
-        ? null
-        : undefined;
+  const backend = typeof extras.visionBackend === "string" ? extras.visionBackend : undefined;
   const detectionsPerSec =
     typeof extras.visionDetectionsPerSec === "number" &&
     Number.isFinite(extras.visionDetectionsPerSec)
@@ -416,7 +405,7 @@ export function inferCapabilities(
     typeof extras.visionFps === "number" && Number.isFinite(extras.visionFps)
       ? extras.visionFps
       : undefined;
-  const visionSummary = advertisesVision
+  const visionSummary = visionAvailable
     ? {
         activeModel,
         backend,

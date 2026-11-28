@@ -27,7 +27,14 @@ import { fetchHostedOverlay } from "./hosted";
 import { mergeMetaMaps } from "./merge";
 import { fetchPx4LiveParamMetadata } from "./px4-live-overlay";
 
-export type { ParamMetadata, ArduPilotVehicle } from "./types";
+export type {
+  ParamMetadata,
+  ParamValueType,
+  ArduPilotVehicle,
+  SerializedMeta,
+  ParamSnapshot,
+  ParamSnapshotProvenance,
+} from "./types";
 
 // ── Query ─────────────────────────────────────────────────────
 

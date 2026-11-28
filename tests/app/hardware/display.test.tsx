@@ -103,7 +103,7 @@ const mockClient = {
   }),
 };
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
 }));
@@ -115,7 +115,7 @@ vi.mock("@/components/ui/toast", () => ({
 // The hardware display route retired in Stage 5; the body lives at
 // the lifted Command-tab tab component.
 import { DisplayTab as HardwareDisplayPage } from "@/components/command/nodes/device/DisplayTab";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 
 const initialCaps = useAgentCapabilitiesStore.getState();

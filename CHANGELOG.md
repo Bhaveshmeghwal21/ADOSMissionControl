@@ -8,6 +8,11 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Extensions: archives verify against the first-party keys plus the signer keys enrolled on the paired node (`GET /api/plugins/signers`); a node-signed Mission Control-only extension keeps the verified key for its mount-time check. Unsigned archives install only with Developer mode on (Settings > Extensions, `pluginDeveloperMode`, settings version 58).
+- Telemetry is kept per drone: switching the selected drone shows that drone's own last readings at once, and a background drone's frames never reach the shared view. MSP arming flags, nav status and ADS-B are recorded per drone; MSP ADS-B contacts expire like MAVLink ones.
+- Protocol facets: `DroneProtocol` is a core plus `facets { msp, inav, ftp, camera }`; panels check a facet instead of a capability flag, and `onDisconnect` is the one lost-link path. `src/lib/protocol` reads settings, diagnostics and signing through `ProtocolEnv` and imports no store.
+- Every map follows the chosen basemap, including a ground station's offline field pack (flight log replay, compare, coverage, swarm view, iNav geozones, Cesium).
+- The video link panel shows the agent's `configError` instead of default values when the node's config file is malformed.
 - Drone: a delivered fleet slot that waits for the drone to land shows on the agent status card as "New fleet slot {slot} applies after landing." (`agent.fleetSlotPending`), and a failed radio restart onto it as "Radio restart onto fleet slot {slot} failed. Retrying." (`agent.fleetSlotFailed`), in all 16 locales. LAN reads `radioFleetApply` from `/api/status/full`; the cloud reads the heartbeat radio block's `fleetApply` (accepted by the `pushStatus` validator and the drone status schema, nested keys camelCased). The status pill carries the shared `fleet_slot_pending`/`fleet_slot_failed` alerts. Demo reports `radio_fleet_apply: null`.
 - Ground station: the agent's `link.pair_rearm` is read from `/status` (`pair_rearm` on the ground-station status), and the Overview and Radio views show "Ground station is re-pairing: its drone is on the air with a different key." while a re-pair runs because the drone is mis-keyed (`hardware.radio.gsRepairing`, every locale). A failed status poll clears it. The cockpit spec and status pill carry the shared `gs_repairing` alert. Demo: the demo ground station reports `pair_rearm: null`.
 - Ground station over the cloud: the heartbeat radio block's `pairRearm` is accepted by the backend (`pushStatus` validator and the drone status schema) and the cloud status mapper sets the ground station's `pair_rearm` from it, so a cloud-reached ground station shows the same re-pairing banner. A heartbeat without it clears it.
@@ -17,9 +22,19 @@ the project follows [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - Cockpit: the steady take-off's phases are the agent's new ones (`find`, `bracket`, `settle`, `commit` in place of `probe` and `lift`); the demo's lift-off walks them.
+- The armed-parameter-write confirmation checks the drone being written to, not the selected one.
+- Plugin parameter schemas validate with `@cfworker/json-schema`; the production script policy drops `'unsafe-eval'` and allows `'wasm-unsafe-eval'` for Cesium's decoders.
+- Electron IPC handlers accept only the main window's top-level frame.
+- Vision shows as available only when the agent reports it; older-agent fallbacks (logging legacy tier, four-request poll, capability gates on always-present routes, string-to-number parsing) and the store re-export shims are gone; a missing node profile reads as unknown.
+- Demo mode runs through the real telemetry bridge and loads lazily, so no mock module is in an entry chunk; the iNav mock is split into flight, settings, OSD and seed modules.
+- The setup wizard, WebSocket ticket and WHEP modules are byte copies of the agent's shared web code, gated by the shared-code check.
+- MAVLink CRC_EXTRA and payload lengths come from the agent's generator (`mavlink-wire.generated.ts`); TUNNEL frames are accepted.
+- Convex: one caller-auth helper (`requireUser`, `optionalUser`, `requireAdmin`); anonymous queries return their empty value, anonymous mutations throw `unauthenticated`; admin lists page; plugin reads use one indexed query.
+- Settings: "Alert sounds" and "Spoken prompts".
 
 ### Fixed
 
+- Add a node: on a development server the loopback probe no longer leaves the field and Pair button stuck on "Probing".
 - Self-hosting: `tools/deploy/deploy.sh` keeps using an existing install at `~/ADOSMissionControl` (the checkout from before the repository was renamed to ADOSMissionControlGCS, with its `tools/selfhost/.env`) when `~/ADOSMissionControlGCS` does not exist, and says so, instead of cloning a second, empty copy. `ADOS_DIR` still picks any other directory.
 
 - Cloud relay: an agent's ack for a command row that no longer exists (deleted by the 7-day retention sweep while the node was offline) or that belongs to another device answers 404 instead of a 500, so the agent drops that ack instead of resending it on every poll. `ackCommand` returns `{ok: false, notFound: true}` for it.

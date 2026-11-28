@@ -4,7 +4,7 @@
  * Unit tests for the Radio / Network Health surface: the pure event
  * summary/severity mapping, the durable-store event-kind query the store
  * issues, and graceful degradation when the logging surface is absent
- * (older agent / cloud mode) so the panel falls back to live indicators.
+ * (cloud mode) so the panel falls back to live indicators.
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -93,7 +93,7 @@ describe("useRadioNetworkHealthStore.loadEvents", () => {
     expect(state.recentEvents[0].severity).toBe("error");
   });
 
-  it("degrades gracefully when there is no logging surface (older agent)", async () => {
+  it("degrades gracefully when there is no logging surface (cloud mode)", async () => {
     await useRadioNetworkHealthStore
       .getState()
       .loadEvents("drone-a", { logging: undefined } as unknown as AgentClient);

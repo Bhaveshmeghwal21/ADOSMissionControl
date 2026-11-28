@@ -18,7 +18,7 @@ const attached = { nodeDeviceId: "dev-1" };
 vi.mock("@/lib/agent/vision-detections-ws", () => ({
   connectVisionDetections: (opts: unknown) => connectVisionDetections(opts),
 }));
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({
       client: null,
@@ -27,7 +27,7 @@ vi.mock("@/stores/agent-connection-store", () => ({
       nodeDeviceId: attached.nodeDeviceId,
     }),
 }));
-vi.mock("@/stores/agent-capabilities-store", () => ({
+vi.mock("@/stores/agent-capabilities", () => ({
   useAgentCapabilitiesStore: (sel: (s: unknown) => unknown) =>
     sel({ byDevice: { "dev-1": { visionAvailable: true } } }),
   selectDeviceCapabilities: (

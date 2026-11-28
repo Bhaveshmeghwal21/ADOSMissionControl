@@ -26,7 +26,11 @@ const protocol = {
   setParameter: vi.fn(async () => ({ success: true })),
   startCalibration: vi.fn(async () => ok),
   startGnssMagCal: vi.fn(async () => ok),
-  getCalibrationData: vi.fn(async () => ({ accPositionFlags: 0, magZero: [0, 0, 0] as [number, number, number] })),
+  facets: {
+    inav: {
+      getCalibrationData: vi.fn(async () => ({ accPositionFlags: 0, magZero: [0, 0, 0] as [number, number, number] })),
+    },
+  },
 };
 
 vi.mock("@/hooks/use-armed-lock", () => ({

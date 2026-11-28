@@ -15,7 +15,7 @@ import { Navigation, Upload } from "lucide-react";
 import { useSettingsParams } from "@/hooks/use-settings-params";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import {
-  emptySettingGroup, enumOptionsFor, readSettingGroup, writeSettingGroup,
+  emptySettingGroup, enumOptionsFor, inavSettings, inavSettingsSupported, readSettingGroup, writeSettingGroup,
   type SettingGroup, type SettingSpec,
 } from "./inav-setting-fields";
 import { SettingNumberField } from "./SettingNumberField";
@@ -45,9 +45,8 @@ const NUMBER_FIELDS: { key: Exclude<NavKey, "userControlMode">; label: string }[
   { key: "positionTimeout", label: "Position timeout (s)" },
 ];
 
-const settingsSupported = (p: DroneProtocol): boolean => !!p.settings;
-const readNavConfig = (p: DroneProtocol) => readSettingGroup(p.settings!, SPECS);
-const writeNavConfig = (p: DroneProtocol, g: SettingGroup<NavKey>) => writeSettingGroup(p.settings!, SPECS, g);
+const readNavConfig = (p: DroneProtocol) => readSettingGroup(inavSettings(p), SPECS);
+const writeNavConfig = (p: DroneProtocol, g: SettingGroup<NavKey>) => writeSettingGroup(inavSettings(p), SPECS, g);
 
 export function NavConfigPanel() {
   const tr = useTranslations("fcPanels.navConfigPanel");
@@ -59,7 +58,7 @@ export function NavConfigPanel() {
     initial: emptySettingGroup(),
     read: readNavConfig,
     write: writeNavConfig,
-    supported: settingsSupported,
+    supported: inavSettingsSupported,
     unsupportedMessage: "Settings not available on this firmware",
   });
 

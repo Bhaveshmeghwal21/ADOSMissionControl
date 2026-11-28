@@ -13,7 +13,7 @@
 
 import { useTranslations } from "next-intl";
 import type { WifiPowersaveInterface } from "@/lib/agent/feature-types";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { StatRow } from "./StatRow";
 
 // Signal color thresholds (dBm). Higher (closer to zero) is stronger.
@@ -35,8 +35,8 @@ export function WifiPowersaveCard() {
   const tq = useTranslations("hardware.wifiPowersaveCard");
   const wifiPowersave = useAgentCapabilitiesStore((s) => s.wifiPowersave);
   const interfaces = wifiPowersave?.interfaces ?? [];
-  // Omit-when-absent: nothing to show on an agent that predates the reconciler
-  // or a profile with no managed WiFi interface.
+  // The agent omits the block on a node with no managed WiFi interface
+  // (`status_full/blocks/reconcilers.rs`), so there is nothing to show.
   if (interfaces.length === 0) return null;
 
   return (

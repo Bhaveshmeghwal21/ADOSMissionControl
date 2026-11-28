@@ -18,7 +18,7 @@
 import { useEffect, useState } from "react";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import type { AgentClient } from "@/lib/agent/client";
-import type { BatteryHealth } from "@/lib/agent/schemas/battery";
+import type { BatteryHealth } from "@/lib/agent/agent-api.generated";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 
 const POLL_MS = 5000;

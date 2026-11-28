@@ -68,9 +68,10 @@ export interface HeartbeatExtras {
   /** The workstation the drone offloads perception to (host / device id), null
    * when it runs locally, undefined when the heartbeat omits the field. */
   perceptionOffloadTarget: string | null | undefined;
-  /** Node flags (`sim`, `gnss`, `lora`) the agent reports as booleans, as on
-   * the LAN `/api/status/full`. Only booleans are carried, so a heartbeat from
-   * an older agent leaves the store's prior value in place. */
+  /** Node flags (`sim`, `gnss`, `lora`) the agent reports as booleans on every
+   * heartbeat (`ados-cloud` `node_flags_in`), as on the LAN
+   * `/api/status/full`. A non-boolean value is dropped and leaves the store's
+   * prior value in place. */
   nodeFlags: { sim?: boolean; gnss?: boolean; lora?: boolean };
 }
 

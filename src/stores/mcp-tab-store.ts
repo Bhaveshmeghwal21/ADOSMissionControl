@@ -9,7 +9,13 @@
  */
 
 import { create } from "zustand";
-import type { McpRuntime } from "@/components/mcp/mcp-shared";
+
+/**
+ * How the operator runs the MCP server: `docker` pulls the ready-built image
+ * (needs only Docker), `source` clones and builds the repo (needs Node.js, git,
+ * pnpm).
+ */
+export type McpRuntime = "docker" | "source";
 
 export interface RevealedCredential {
   credential: string;

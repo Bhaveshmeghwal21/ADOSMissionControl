@@ -58,8 +58,8 @@ export interface FleetDrone extends DroneInfo {
   /** True when a flight controller is attached to this node (the node
    * registry holds a non-null managedId). When false, arm/mode/battery
    * are NOT real telemetry — the fleet card hides them rather than
-   * showing a fabricated disarmed / STABILIZE / 0% reading. Undefined on
-   * rows that predate the registry projection (treated as attached). */
+   * showing a fabricated disarmed / STABILIZE / 0% reading. Undefined
+   * until the node registry projects the row (treated as attached). */
   fcAttached?: boolean;
   /** True when an FC is attached but its heartbeat stopped: the adapter
    * reported link loss, or the last heartbeat is older than the telemetry
@@ -77,13 +77,13 @@ export interface FleetDrone extends DroneInfo {
   /** Cloud posture chosen on the agent. "local" hides the cloud-relay
    * connectivity expectation so the fleet card distinguishes an
    * intentionally offline drone from one that dropped off. Undefined
-   * for older agents that predate the field (treated as "cloud"). */
+   * when no posture is reported (treated as "cloud"). */
   cloudPosture?: "local" | "cloud" | "self_hosted";
   /** True when the node genuinely has a companion-computer agent behind it,
    * even when the GCS cannot address it directly (a relay-only reach). Never
    * a replacement for `cloudDeviceId` — that still answers "can the GCS
    * reach this device's own API," this answers "does a real agent exist
-   * back there." Undefined on rows that predate the field. */
+   * back there." Undefined until a transport reports it. */
   agentIdentityKnown?: boolean;
   /** Board identity folded in from a live status poll (direct or relayed).
    * Undefined until a status snapshot reports it. `boardProfile` is the HAL
@@ -98,12 +98,11 @@ export interface FleetDrone extends DroneInfo {
   attachedDisplayType?: "spi-lcd" | "hdmi" | "none";
   /** How the agent landed on its current profile. Drives the small
    * "auto" pill on the fleet card. One of "detected", "tiebreaker",
-   * "default", "override", "user", or undefined for legacy
-   * heartbeats that predate this field. */
+   * "default", "override", "user", or undefined when not reported. */
   profileSource?: "detected" | "tiebreaker" | "default" | "override" | "user";
   /** Node profile. Drives node grouping in the Command-tab sidebar and
-   * panel selection in the right pane. Defaults to "drone" for legacy
-   * heartbeats; an unrecognised profile reads as "unknown". */
+   * panel selection in the right pane. "unknown" when the profile is not
+   * reported yet or is not one this build recognises. */
   profile?: NodeProfile;
   /** Ground-station role when applicable. Undefined / null on drones. */
   role?: "direct" | "relay" | "receiver" | null;
@@ -115,12 +114,12 @@ export interface FleetDrone extends DroneInfo {
   /** True when the agent reports an active GPS-denied estimator
    * (optical flow or VIO). Denormalized from cmd_drones so the fleet
    * card can render a "VIO" pill without joining cmd_droneStatus.
-   * Undefined for agents that predate the navigation surface. */
+   * Undefined until reported. */
   navigationGpsDenied?: boolean;
   /** Active Navigation estimator mode (free-form string mirroring the
    * agent's ``mode`` config). Used by the fleet card to render the
    * correct short badge: "OF" / "OF*" / "VIO" / "Hybrid". Undefined
-   * for agents that predate the estimator framework heartbeat. */
+   * until reported. */
    navigationMode?: string;
    /** Inter-rig peer device-id (truncated to 16 ASCII chars), populated
     * by the agent's HopListener when it decodes a WFB-radio
@@ -134,37 +133,37 @@ export interface FleetDrone extends DroneInfo {
     * mirror the agent's /run/ados/camera-state.json snapshot.
     * Drives the "Camera Missing" pill on the fleet card so an
     * operator sees a wedged or unplugged USB camera without
-    * SSH'ing in. Null / undefined on agents that predate the
-    * surface or when no state has been reported yet. */
+    * SSH'ing in. Null / undefined when no state has been reported
+    * yet. */
    cameraState?: string | null;
    /** Air-side USB camera recovery state, mirroring the agent's
     * camera-recovery supervisor. Drives the "Recovering camera…" /
     * "Camera: reseat" badges on the fleet card so the operator sees a
     * self-heal in flight (or one that needs a physical reseat) without
-    * SSH'ing in. Undefined on agents that predate the surface. */
+    * SSH'ing in. Undefined until reported. */
    cameraUsbRecovery?: CameraUsbRecovery;
    /** Diagnostic hint for a not-alive FC link: "none" / "msp_detected" (an
     * FC is on the port but speaking MSP, not MAVLink) / "no_heartbeat" (a
     * port is open but no HEARTBEAT decoded). Drives the FC-link pill on the
     * fleet card so an operator scanning the fleet sees a silent flight
-    * controller (and why) without opening the detail panel. Undefined on
-    * agents that predate the surface. */
+    * controller (and why) without opening the detail panel. Undefined
+    * until reported. */
    fcLinkHint?: string;
    /** Canonical FC firmware family the agent identified ("ardupilot" / "px4" /
     * "betaflight" / "inav" / "unknown"). Drives the firmware-name pill on the
     * fleet card so ArduPilot and PX4 read distinctly (both are MAVLink, so
-    * fcLinkHint alone cannot tell them apart). Undefined on older agents. */
+    * fcLinkHint alone cannot tell them apart). Undefined while unidentified. */
    fcFirmware?: string;
    /** FC protocol family the agent identified on the serial link
     * ("betaflight" / "inav" for an MSP FC). Lets the fleet card name the FC
     * ("Betaflight"/"iNav") and read a reachable MSP board as connected even
     * though it never sets fcConnected. Undefined on ArduPilot / PX4 /
-    * unidentified / older agents. */
+    * unidentified FCs. */
    fcVariant?: string;
    /** True when the FC serial/UDP/TCP transport is open. Combined with an MSP
     * fcVariant this is the honest "reachable MSP FC" signal (an MSP FC never
     * emits a MAVLink heartbeat, so fcConnected stays false by design).
-    * Undefined on agents that predate the gated FC surface. */
+    * Undefined when the agent read no FC state. */
    transportOpen?: boolean;
    /** When set, this node is TRANSITIVELY enrolled — reached over WFB through
     * the ground node whose `node:<deviceId>` id this holds, not paired

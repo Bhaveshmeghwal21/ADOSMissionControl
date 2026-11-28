@@ -32,8 +32,8 @@ import { specString } from "@/lib/cockpit/spec-strings";
 
 import { useToast } from "@/components/ui/toast";
 
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVideoStore } from "@/stores/video-store";
 import {
   useVideoStreamsStore,

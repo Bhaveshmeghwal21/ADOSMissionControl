@@ -34,7 +34,7 @@ import { inflateRawSync } from "node:zlib";
 
 import { action, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireUser } from "./lib/callerAuth";
 import type { Id } from "./_generated/dataModel";
 import {
   MANIFEST_MISMATCH,
@@ -89,8 +89,7 @@ export const verifyArchive = action({
     signatureB64: v.optional(v.string()),
   },
   handler: async (ctx, args): Promise<Id<"plugin_archives">> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     // (1) Ownership. If any prior `plugin_archives` row already
     // claimed this storageId for a different user, refuse the new

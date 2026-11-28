@@ -37,14 +37,11 @@
 import { useMemo } from "react";
 
 import { isDemoMode } from "@/lib/utils";
-import { useHasMounted } from "@/hooks/use-has-mounted";
+import { useDemoModule } from "@/lib/demo/load";
 import { usePluginContributions } from "@/hooks/use-plugin-contributions";
 import type { PluginSlotContribution } from "@/components/plugins/PluginHostProvider";
 import type { PluginSlotName } from "@/lib/plugins/types";
-import {
-  getDemoFleetPluginContributions,
-  type DemoFleetSlotContribution,
-} from "@/mock/mock-plugins";
+import type { DemoFleetSlotContribution } from "@/mock/mock-plugins";
 
 /** A renderable contribution carrying the slot it mounts into. */
 type SlottedContribution = PluginSlotContribution & { slot: PluginSlotName };
@@ -101,37 +98,25 @@ export function useFleetPluginContributions(
   // for the fleet (null device). Returns [] in demo mode by design.
   const live = usePluginContributions(null, slot);
 
-  // `isDemoMode()` resolves `?demo=true` from the URL, which only exists on the
-  // client — so the server renders no demo fixtures while the client's first
-  // render would. Surfacing the demo set only AFTER mount keeps the first
-  // client render identical to the SSR output (both `live`, i.e. empty in demo)
-  // and defers the demo contributions to a post-hydration pass. Without this,
-  // a fleet slot host (e.g. the /config settings.section) renders nothing on
-  // the server but a whole section on the client → hydration mismatch (#418).
-  const mounted = useHasMounted();
+  // The demo fixtures load lazily and `useDemoModule` reads null on the
+  // server and during hydration, so the first client render matches the SSR
+  // output (both `live`, i.e. empty in demo) and the demo set arrives in a
+  // post-hydration pass. Without that, a fleet slot host (e.g. the /config
+  // settings.section) renders nothing on the server but a whole section on
+  // the client → hydration mismatch (#418).
+  const demoPlugins = useDemoModule("plugins", isDemoMode());
 
   return useMemo(() => {
-    if (!mounted || !isDemoMode()) return live;
-    const demos = getDemoFleetPluginContributions()
-      .filter((d) => (slot ? d.slot === slot : true))
-      .map(toContribution);
+    if (!demoPlugins) return live;
+    const demos = demoPlugins
+      .getDemoFleetPluginContributions()
+      .filter((d) => (slot ? d.slot === slot : true));
     if (demos.length === 0) return EMPTY;
     // Stable sort by order then plugin id — same contract as the live producer.
     return [...demos]
-      .map((c, i) => ({ c, order: getDemoOrder(c.pluginId, c.panelId), i }))
       .sort((a, b) =>
-        a.order !== b.order
-          ? a.order - b.order
-          : a.c.pluginId.localeCompare(b.c.pluginId),
+        a.order !== b.order ? a.order - b.order : a.pluginId.localeCompare(b.pluginId),
       )
-      .map((entry) => entry.c);
-  }, [live, slot, mounted]);
-}
-
-/** Resolve the sort order for a demo contribution from its fixture. */
-function getDemoOrder(pluginId: string, panelId: string): number {
-  const match = getDemoFleetPluginContributions().find(
-    (d) => d.pluginId === pluginId && d.panelId === panelId,
-  );
-  return match?.order ?? 60;
+      .map(toContribution);
+  }, [live, slot, demoPlugins]);
 }

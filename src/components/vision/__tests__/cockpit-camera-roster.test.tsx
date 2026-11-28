@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { CockpitCameraRoster } from "@/components/vision/CockpitCameraRoster";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { CameraCapability } from "@/lib/agent/feature-types";
 import { normalizeCapabilities } from "@/stores/agent-capabilities/normalizer";
 

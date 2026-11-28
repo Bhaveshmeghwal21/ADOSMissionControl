@@ -12,6 +12,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { resolveNodeId } from "@/lib/agent/node-id";
 import { saveRecentConnection } from "@/lib/recent-connections";
 import { serialPortManager, type PortInfo } from "@/lib/serial-port-manager";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import { useToast } from "@/components/ui/toast";
 
 const BAUD_RATES = [
@@ -149,7 +150,7 @@ export function SerialPanel({
       }
 
       const { adapter, vehicleInfo, firmwareType } =
-        await connectWithDetection(transport);
+        await connectWithDetection(transport, protocolEnv);
       // A direct-connect FC has no agent identity, so it gets a canonical
       // `fc:<random>` node id (its own selection id), distinct from an agent
       // node's `node:<deviceId>`.

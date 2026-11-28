@@ -10,7 +10,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../../../../tests/helpers/intl-wrapper";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { DroneProtocol } from "@/lib/protocol/types";
+import type { DroneProtocol, MspFacet } from "@/lib/protocol/types";
 
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("@/hooks/use-flash-commit-toast", () => ({ useFlashCommitToast: () => ({ showFlashResult: vi.fn() }) }));
@@ -37,7 +37,7 @@ vi.mock("@/components/ui/select", () => ({ Select: () => null }));
 
 import { BlackboxPanel } from "../BlackboxPanel";
 
-beforeEach(() => { protocol = { isConnected: true }; });
+beforeEach(() => { protocol = { isConnected: true, facets: {} }; });
 afterEach(cleanup);
 
 describe("BlackboxPanel storage", () => {
@@ -48,10 +48,10 @@ describe("BlackboxPanel storage", () => {
   });
 
   it("shows the flight controller's reported usage", async () => {
-    protocol = {
-      isConnected: true,
+    const msp: Partial<MspFacet> = {
       getDataflashSummary: async () => ({ totalSize: 4 * 1024 * 1024, usedSize: 1024 * 1024, ready: true }),
     };
+    protocol = { isConnected: true, facets: { msp: msp as MspFacet } };
     renderWithIntl(<BlackboxPanel />);
     await waitFor(() => expect(screen.getByText(/Used: 1\.0 MB/)).toBeTruthy());
   });

@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { AircraftSetupForDrone } from "@/components/drone-detail/AircraftSetupForDrone";
+import { Select } from "@/components/ui/select";
 import { resolveRelayReach } from "@/lib/nodes/relay-reach";
 import { useDroneManager } from "@/stores/drone-manager";
 import { fleetFieldsEqual, selectFleet, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
@@ -52,27 +53,19 @@ export default function AircraftSetupPage() {
           <h1 className="text-lg font-semibold text-text-primary">{t("title")}</h1>
           <p className="mt-0.5 text-xs text-text-tertiary">{t("description")}</p>
         </div>
-        <label className="flex max-w-sm flex-col gap-1 text-xs text-text-secondary">
-          {t("pickDrone")}
-          <select
-            className="rounded border border-border-default bg-bg-secondary px-2 py-1.5 text-sm text-text-primary"
+        <div className="max-w-sm">
+          <Select
+            label={t("pickDrone")}
             value={selected ? selected.id : ""}
-            onChange={(e) => {
-              if (!e.target.value) return;
-              selectDrone(e.target.value);
-              router.replace(`/config/aircraft-setup?drone=${encodeURIComponent(e.target.value)}`);
+            options={withAgent.map((d) => ({ value: d.id, label: d.name }))}
+            placeholder={withAgent.length === 0 ? t("noDronesWithAgent") : t("pickDronePlaceholder")}
+            disabled={withAgent.length === 0}
+            onChange={(id) => {
+              selectDrone(id);
+              router.replace(`/config/aircraft-setup?drone=${encodeURIComponent(id)}`);
             }}
-          >
-            <option value="" disabled>
-              {withAgent.length === 0 ? t("noDronesWithAgent") : t("pickDronePlaceholder")}
-            </option>
-            {withAgent.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
         {selected ? (
           <AircraftSetupForDrone droneId={selected.id} droneName={selected.name} initialStep={urlStep} />
         ) : (

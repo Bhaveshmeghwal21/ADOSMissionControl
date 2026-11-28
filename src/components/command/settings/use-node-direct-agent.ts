@@ -17,7 +17,7 @@
  */
 
 import { useMemo } from "react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import type { AgentClient } from "@/lib/agent/client";
 import { isDemoMode } from "@/lib/utils";
 import { useNodeRegistryStore } from "@/stores/node-registry";

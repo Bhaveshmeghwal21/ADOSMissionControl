@@ -7,10 +7,8 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { writeParamToFc } from "../param-write";
-import { isParamValueRefused } from "../param-fixed-limits";
-import { isValueOutOfRange as gridOutOfRange } from "@/components/fc/parameters/parameter-grid-utils";
-import { isValueOutOfRange as confirmOutOfRange } from "@/components/fc/shared/WriteConfirmDialog";
+import { writeParamToFc } from "@/lib/fc/param-write";
+import { isParamValueRefused, isValueOutOfRange } from "../param-fixed-limits";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 
 const documented = { range: { min: -17999, max: 18000 } } as Partial<ParamMetadata> as ParamMetadata;
@@ -19,19 +17,18 @@ describe("FLOW_ORIENT_YAW fixed limits", () => {
   it.each([1, 4, 7, 4505, -17999, 18010, 36000, 90.5])("refuses %d", (v) => {
     expect(isParamValueRefused("FLOW_ORIENT_YAW", v)).toBe(true);
     for (const meta of [documented, undefined]) {
-      expect(gridOutOfRange(v, meta, "FLOW_ORIENT_YAW")).toBe(true);
-      expect(confirmOutOfRange(v, meta, "FLOW_ORIENT_YAW")).toBe(true);
+      expect(isValueOutOfRange(v, meta, "FLOW_ORIENT_YAW")).toBe(true);
     }
   });
 
   it.each([0, 10, 9000, -9000, 18000, -17990])("accepts %d", (v) => {
     expect(isParamValueRefused("FLOW_ORIENT_YAW", v)).toBe(false);
-    expect(gridOutOfRange(v, documented, "FLOW_ORIENT_YAW")).toBe(false);
+    expect(isValueOutOfRange(v, documented, "FLOW_ORIENT_YAW")).toBe(false);
   });
 
   it("leaves other parameters to their documented range", () => {
     expect(isParamValueRefused("FLOW_FXSCALER", 4)).toBe(false);
-    expect(gridOutOfRange(4, undefined, "FLOW_FXSCALER")).toBe(false);
+    expect(isValueOutOfRange(4, undefined, "FLOW_FXSCALER")).toBe(false);
   });
 
   it("the shared write call never sends a refused value", async () => {

@@ -69,7 +69,7 @@ describe("registry-archive", () => {
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
   });
 
-  it("refuses a chunked body past the ceiling without buffering it whole", async () => {
+  it("streams the body and cuts it off at the ceiling without buffering it whole", async () => {
     const chunk = new Uint8Array(8 * 1024 * 1024);
     let pulled = 0;
     const body = new ReadableStream<Uint8Array>({
@@ -80,7 +80,12 @@ describe("registry-archive", () => {
     });
     fetchMock.mockResolvedValueOnce(new Response(body, { status: 200 }));
     const res = await get(RELEASE);
-    expect(res.status).toBe(413);
+    expect(res.status).toBe(200);
+    const reader = res.body!.getReader();
+    const read = async () => {
+      for (;;) if ((await reader.read()).done) return;
+    };
+    await expect(read()).rejects.toMatchObject({ code: "too_large" });
     expect(pulled).toBeLessThan(12);
   });
 });

@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseTlog, tlogToFlightRecord } from "../parser";
-import { CRC_EXTRA } from "../../protocol/mavlink-crc-extra";
+import { CRC_EXTRA } from "../../protocol/mavlink-wire.generated";
 import { crc16, crc16Accumulate } from "../../protocol/mavlink-parser";
 
 /**

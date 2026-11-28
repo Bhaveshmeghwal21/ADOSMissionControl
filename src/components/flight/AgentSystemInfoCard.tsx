@@ -8,9 +8,10 @@
  * pill (ok / degraded / failed / unknown). When the install is degraded
  * or failed, the failed install steps expand below the pill.
  *
- * Every field is optional and undefined-safe: an older agent that does
- * not report these fields renders nothing, so the card only appears
- * once the agent advertises at least one of them.
+ * Every field is optional and undefined-safe. No agent transport sends these
+ * fields today: the installer records them in `install-result.json`, which
+ * neither the LAN status nor the cloud heartbeat serves, so the card renders
+ * nothing until one does.
  *
  * The values are the agent's last report. While the agent is not answering
  * the card dims, every badge drops to neutral (a green "OK" is a claim about
@@ -58,8 +59,8 @@ export function AgentSystemInfoCard() {
   const failedSteps = status?.failed_steps ?? [];
 
   // Only render the card when the agent has reported at least one of
-  // the system-health fields. Older agents that omit all of them show
-  // nothing rather than a card full of dashes.
+  // the system-health fields; absent fields show nothing rather than a
+  // card full of dashes.
   const hasAny =
     !!kernelRelease ||
     !!wfbModuleSource ||

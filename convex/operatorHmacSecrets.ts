@@ -29,7 +29,7 @@ import {
   internalMutation,
   query,
 } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser } from "./lib/callerAuth";
 import { deriveCapabilityTokenKey } from "./lib/capabilityTokenKeys";
 import { internal } from "./_generated/api";
 
@@ -150,7 +150,7 @@ export const getMyVerificationKey = query({
     previousSecretBase64?: string;
     rotatedAt: number;
   } | null> => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
 
     // Ownership + scope binding, mirroring `mintToken`: the install must

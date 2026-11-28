@@ -13,11 +13,11 @@ import { PX4SerialFlasher } from "../px4-serial";
 import { PX4_BL, px4BootloaderCrc, padToWord } from "../px4-serial-helpers";
 import { parseApjFile } from "../apj-parser";
 import { parseHexFile } from "../hex-parser";
-import { STM32DfuFlasher } from "../stm32-dfu";
+import { STM32DfuFlasher } from "@/lib/firmware/stm32-dfu";
 import { flashRefusal, USB_REQUIRED_MESSAGE } from "../flash-manager";
 import { WITH_BL_REQUIRED_MESSAGE, type ParsedFirmware } from "../types";
-import { CHIP_TABLE, sectorIndicesFor } from "../stm32-chip-table";
-import { buildRockusbCbw, lbaCommandBlock } from "../rockchip-bootrom";
+import { CHIP_TABLE, sectorIndicesFor } from "@/lib/firmware/stm32-chip-table";
+import { buildRockusbCbw, lbaCommandBlock } from "@/lib/firmware/rockchip-bootrom";
 
 function apjFixture(image: Uint8Array, imageSize = image.length): string {
   const compressed = pako.deflate(image);

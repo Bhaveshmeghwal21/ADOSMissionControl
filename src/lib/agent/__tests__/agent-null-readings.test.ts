@@ -67,17 +67,21 @@ describe("getSystemResources with the degraded body", () => {
 
 describe("getServices with the native body", () => {
   it("keeps metrics the agent did not measure as null", async () => {
-    serve([
-      {
-        name: "ados-control",
-        active: true,
-        state: "running",
-        sub_state: "running",
-        pid: null,
-        load_state: "loaded",
-        memory_mb: null,
-      },
-    ]);
+    serve({
+      systemd_available: true,
+      process: { pid: 1, cpu_percent: 0, memory_mb: 10 },
+      services: [
+        {
+          name: "ados-control",
+          active: true,
+          state: "running",
+          sub_state: "running",
+          pid: null,
+          load_state: "loaded",
+          memory_mb: null,
+        },
+      ],
+    });
     const [svc] = await getServices(CTX);
     expect(svc.memory_mb).toBeNull();
     expect(svc.cpu_percent).toBeNull();

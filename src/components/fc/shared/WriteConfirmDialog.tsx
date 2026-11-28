@@ -8,14 +8,7 @@ import { AlertTriangle, Check, X, ShieldAlert } from "lucide-react";
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
 import { decodeBitmaskFlags, summarizeBitmask } from "@/lib/protocol/param-display";
 import { isCriticalParam } from "@/lib/protocol/critical-params";
-import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
-
-/** Outside the documented range, or outside the parameter's fixed limits. */
-export function isValueOutOfRange(value: number, meta: ParamMetadata | undefined, name: string): boolean {
-  if (isParamValueRefused(name, value)) return true;
-  if (!meta?.range) return false;
-  return value < meta.range.min || value > meta.range.max;
-}
+import { isValueOutOfRange } from "@/lib/protocol/param-fixed-limits";
 
 function enumLabel(value: number, meta: ParamMetadata | undefined): string | undefined {
   if (!meta?.values) return undefined;

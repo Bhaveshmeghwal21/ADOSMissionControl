@@ -5,12 +5,13 @@
  * @license GPL-3.0-only
  */
 
-import { BatteryHealthSchema, type BatteryHealth } from "../schemas/battery";
+import { AGENT_ROUTES, type BatteryHealth } from "../agent-api.generated";
 import { agentRequest, type RequestContext } from "./transport";
 
 export function getBatteryHealth(ctx: RequestContext): Promise<BatteryHealth> {
-  return agentRequest<BatteryHealth>(ctx, "/api/v1/battery", {
-    schema: BatteryHealthSchema,
+  const route = AGENT_ROUTES.getV1Battery;
+  return agentRequest(ctx, route.path, {
+    schema: route.response,
     allowSchemaFallback: true,
   });
 }

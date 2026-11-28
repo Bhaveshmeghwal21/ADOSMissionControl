@@ -39,7 +39,7 @@ describe("demo vehicle camera", () => {
     const advertised = useMavlinkCameraStore.getState().byDrone[ID];
     expect(advertised).toEqual({ capture: true, zoom: true });
 
-    const camera = mavlinkCameraFor(advertised, protocol);
+    const camera = mavlinkCameraFor(advertised, protocol?.facets.camera);
     expect(camera).not.toBeNull();
     expect(camera!.zoom).toBe(true);
     await expect(camera!.capture()).resolves.toMatchObject({ ok: true, answered: true });
@@ -74,9 +74,10 @@ describe("demo agent poll faults", () => {
     await connecting;
     expect(useAgentConnectionStore.getState().consecutiveFailures).toBe(0);
 
-    failDemoAgentPolls(1);
-    await vi.advanceTimersByTimeAsync(POLL_BASE_MS);
-    // The pill reads the agent unreachable from three failures on.
+    failDemoAgentPolls(3);
+    await vi.advanceTimersByTimeAsync(3 * POLL_BASE_MS);
+    // One failed poll is one failure; the pill reads the agent unreachable
+    // from three failures on.
     expect(useAgentConnectionStore.getState().consecutiveFailures).toBeGreaterThanOrEqual(3);
 
     await vi.advanceTimersByTimeAsync(POLL_BASE_MS);

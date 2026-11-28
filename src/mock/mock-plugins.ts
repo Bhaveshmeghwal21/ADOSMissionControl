@@ -29,7 +29,7 @@ import type {
 } from "@/lib/plugins/types";
 import { slotToCapability } from "@/lib/plugins/types";
 import type { PluginParameter } from "@/lib/plugins/parameters/schema";
-import type { ParsedManifest } from "@/components/plugins/transports/manifest-types";
+import type { ParsedManifest } from "@/lib/plugins/manifest/manifest-types";
 import {
   FOLLOW_ME,
   GIMBAL,

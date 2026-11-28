@@ -34,10 +34,9 @@ function ground(over: Partial<RelayGroundNode> = {}): RelayGroundNode {
 }
 
 describe("extractLinkedPeers", () => {
-  it("prefers the linkedPeers[] list when present", () => {
+  it("reads the linkedPeers[] list", () => {
     const peers = extractLinkedPeers(
       gsStatus({
-        peerDeviceId: "scalar",
         linkedPeers: [
           { deviceId: "drone-a", rssiDbm: -51 },
           { deviceId: "drone-b", rssiDbm: -63 },
@@ -45,13 +44,6 @@ describe("extractLinkedPeers", () => {
       }),
     );
     expect(peers.map((p) => p.deviceId)).toEqual(["drone-a", "drone-b"]);
-  });
-
-  it("falls back to the scalar peerDeviceId when there is no list", () => {
-    const peers = extractLinkedPeers(
-      gsStatus({ peerDeviceId: "drone-a", peerRssiDbm: -51 }),
-    );
-    expect(peers).toEqual([{ deviceId: "drone-a", rssiDbm: -51 }]);
   });
 
   it("drops list entries with no device id", () => {
@@ -72,7 +64,7 @@ describe("extractLinkedPeers", () => {
 describe("planRelayedEnrollment", () => {
   it("enrolls a WFB-linked drone reached through the ground node", () => {
     const [e] = planRelayedEnrollment({
-      groundNodes: [ground({ status: gsStatus({ peerDeviceId: "drone-a", peerRssiDbm: -51 }) })],
+      groundNodes: [ground({ status: gsStatus({ linkedPeers: [{ deviceId: "drone-a", rssiDbm: -51 }] }) })],
       directlyPairedDeviceIds: new Set(),
     });
     expect(e.nodeId).toBe("node:drone-a");
@@ -86,8 +78,7 @@ describe("planRelayedEnrollment", () => {
       groundNodes: [
         ground({
           status: gsStatus({
-            peerDeviceId: "drone-a",
-            peerRssiDbm: -51,
+            linkedPeers: [{ deviceId: "drone-a", rssiDbm: -51 }],
             videoState: "running",
             lastIp: "192.168.1.50",
             videoWhepUrl: "/whep",
@@ -110,7 +101,7 @@ describe("planRelayedEnrollment", () => {
       groundNodes: [
         ground({
           status: gsStatus({
-            peerDeviceId: "drone-a",
+            linkedPeers: [{ deviceId: "drone-a" }],
             videoState: "running",
             lastIp: "192.168.1.50",
           }),
@@ -178,7 +169,7 @@ describe("planRelayedEnrollment", () => {
       groundNodes: [
         ground({
           status: gsStatus({
-            peerDeviceId: "drone-a",
+            linkedPeers: [{ deviceId: "drone-a" }],
             videoState: "running",
             lastIp: "192.168.1.50",
           }),
@@ -193,7 +184,7 @@ describe("planRelayedEnrollment", () => {
 
   it("never enrolls a ground node as its own relayed peer", () => {
     const out = planRelayedEnrollment({
-      groundNodes: [ground({ status: gsStatus({ peerDeviceId: "gs-1" }) })],
+      groundNodes: [ground({ status: gsStatus({ linkedPeers: [{ deviceId: "gs-1" }] }) })],
       directlyPairedDeviceIds: new Set(),
     });
     expect(out).toHaveLength(0);
@@ -205,12 +196,12 @@ describe("planRelayedEnrollment", () => {
         ground({
           deviceId: "gs-1",
           nodeId: "node:gs-1",
-          status: gsStatus({ deviceId: "gs-1", peerDeviceId: "drone-a" }),
+          status: gsStatus({ deviceId: "gs-1", linkedPeers: [{ deviceId: "drone-a" }] }),
         }),
         ground({
           deviceId: "gs-2",
           nodeId: "node:gs-2",
-          status: gsStatus({ deviceId: "gs-2", peerDeviceId: "drone-a" }),
+          status: gsStatus({ deviceId: "gs-2", linkedPeers: [{ deviceId: "drone-a" }] }),
         }),
       ],
       directlyPairedDeviceIds: new Set(),
@@ -260,7 +251,7 @@ describe("planRelayedEnrollment liveness", () => {
     const [e] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ updatedAt: NOW, peerDeviceId: "drone-a" }),
+          status: gsStatus({ updatedAt: NOW, linkedPeers: [{ deviceId: "drone-a" }] }),
           radioUp: true,
         }),
       ],
@@ -276,7 +267,7 @@ describe("planRelayedEnrollment liveness", () => {
     const [e] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ updatedAt: NOW, peerDeviceId: "drone-a" }),
+          status: gsStatus({ updatedAt: NOW, linkedPeers: [{ deviceId: "drone-a" }] }),
           radioUp: false,
         }),
       ],
@@ -291,7 +282,7 @@ describe("planRelayedEnrollment liveness", () => {
     const [e] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ peerDeviceId: "drone-a" }),
+          status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }),
           radioUp: false,
         }),
       ],
@@ -309,7 +300,7 @@ describe("planRelayedEnrollment liveness", () => {
     const [first] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ updatedAt: NOW, peerDeviceId: "drone-a" }),
+          status: gsStatus({ updatedAt: NOW, linkedPeers: [{ deviceId: "drone-a" }] }),
           radioUp: false,
         }),
       ],
@@ -318,7 +309,7 @@ describe("planRelayedEnrollment liveness", () => {
     const [second] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ updatedAt: later, peerDeviceId: "drone-a" }),
+          status: gsStatus({ updatedAt: later, linkedPeers: [{ deviceId: "drone-a" }] }),
           radioUp: false,
         }),
       ],
@@ -347,7 +338,7 @@ describe("planRelayedEnrollment liveness", () => {
     const [e] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ updatedAt: NOW, peerDeviceId: "drone-a" }),
+          status: gsStatus({ updatedAt: NOW, linkedPeers: [{ deviceId: "drone-a" }] }),
           radioUp: false,
         }),
       ],
@@ -388,7 +379,7 @@ describe("planRelayedEnrollment relayed-status funnel", () => {
     const [e] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ peerDeviceId: "drone-a" }),
+          status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }),
           relayedStatusByPeer: new Map([["drone-a", freshPeerStatus()]]),
         }),
       ],
@@ -411,7 +402,7 @@ describe("planRelayedEnrollment relayed-status funnel", () => {
     // No relayedStatusByPeer at all — must read absent, never a fabricated
     // false/zero (no fabricated reading). This is the state every drone starts in.
     const [e] = planRelayedEnrollment({
-      groundNodes: [ground({ status: gsStatus({ peerDeviceId: "drone-a" }) })],
+      groundNodes: [ground({ status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }) })],
       directlyPairedDeviceIds: new Set(),
     });
     expect(e.funneledStatus?.fcConnected).toBeUndefined();
@@ -430,7 +421,7 @@ describe("planRelayedEnrollment relayed-status funnel", () => {
     const [e] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ peerDeviceId: "drone-a" }),
+          status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }),
           relayedStatusByPeer: new Map([["drone-a", stale]]),
         }),
       ],
@@ -470,7 +461,7 @@ describe("planRelayedEnrollment relayed-status funnel", () => {
     const [e] = planRelayedEnrollment({
       groundNodes: [
         ground({
-          status: gsStatus({ peerDeviceId: "drone-a" }),
+          status: gsStatus({ linkedPeers: [{ deviceId: "drone-a" }] }),
           relayedStatusByPeer: new Map([["drone-a", freshPeerStatus()]]),
         }),
       ],

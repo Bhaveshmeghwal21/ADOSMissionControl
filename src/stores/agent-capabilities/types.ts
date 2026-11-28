@@ -62,21 +62,21 @@ export interface AgentCapabilitiesState {
   compute: ComputeCapability;
   vision: VisionState;
   models: ModelCacheInfo;
-  /** Setup wizard state on the agent. Undefined for legacy heartbeats. */
+  /** Setup wizard state on the agent. Undefined until a payload carries it. */
   setupState?: string;
-  /** How the agent landed on its current profile. Undefined for legacy
-   * heartbeats. See AgentCapabilities.profileSource for the value set. */
+  /** How the agent landed on its current profile. Undefined until a payload
+   * carries it. See AgentCapabilities.profileSource for the value set. */
   profileSource?: string;
-  /** Node deployment category. Defaults to "drone" when the heartbeat omits
-   * the field (older agents); a profile this build does not know reads as
-   * "unknown". Drives Command-tab panel selection and tab visibility. */
+  /** Node deployment category. A payload without the field keeps the prior
+   * value; a profile this build does not know reads as "unknown". Drives
+   * Command-tab panel selection and tab visibility. */
   profile: NodeProfile;
   /** Ground-station role when applicable. Null on drones and
-   * compute nodes, undefined on agents that predate the field. */
+   * compute nodes, undefined until a payload carries it. */
   role?: AgentRole;
   /** How the agent's systems services are running ("native" |
-   * "hybrid" | "packaged"). Undefined for legacy heartbeats and for
-   * agents that don't yet report a runtime mode. */
+   * "hybrid" | "packaged"). Undefined until the agent reports a runtime
+   * mode. */
   runtimeMode?: RuntimeMode;
   /** Local panel attached to the companion board (e.g. SPI LCD on a
    * ground-station node). Undefined when no display is bound. */
@@ -86,8 +86,8 @@ export interface AgentCapabilitiesState {
    * ground_station.display.type setting when explicit; under "auto"
    * the agent probes both renderers and HDMI wins when both are wired.
    * The dropdown in `LocalDisplayCard` writes the configured value
-   * (which may also be "auto") via `PUT /config`. Undefined on agents
-   * that predate the enrichment. */
+   * (which may also be "auto") via `PUT /config`. Undefined until
+   * reported. */
   displayType: AgentCapabilities["displayType"];
   /** Snapshot of the agent's local-LCD video appsink tap. Undefined
    * when the agent hasn't shipped local-tap support, or no display
@@ -95,8 +95,7 @@ export interface AgentCapabilitiesState {
    * explicitly paused. */
   videoLocalTap: AgentCapabilities["videoLocalTap"];
   /** True when the agent is currently recording the main video
-   * stream to disk. Undefined for agents that predate the recording
-   * surface. */
+   * stream to disk. Undefined until reported. */
   videoRecording: AgentCapabilities["videoRecording"];
   /** Theme the operator picked for the local LCD UI. Undefined when
    * the agent has no LCD or hasn't reported a theme yet. */
@@ -119,46 +118,44 @@ export interface AgentCapabilitiesState {
    * "stack_incomplete". Lets the overview show a diagnostic line when
    * the radio install regresses (driver missing, no injection-capable
    * adapter, bind artifacts gone) so it reads differently from a plain
-   * "not paired". Undefined for legacy heartbeats — the line stays
-   * hidden until a known value arrives. */
+   * "not paired". Undefined until a known value arrives (the line stays
+   * hidden). */
   radioStackState?: AgentCapabilities["radioStackState"];
   /** Per-adapter stable-MAC pin verdicts. Undefined on boards with no
    * no-efuse randomizer. */
   macStability?: AgentCapabilities["macStability"];
   /** Operator management-link health from the agent's link guardian.
-   * Undefined on agents that predate the guardian. */
+   * Undefined until reported. */
   managementLink?: AgentCapabilities["managementLink"];
   /** Per-interface WiFi power-save reconciler verdicts from the agent.
-   * Undefined on agents that predate the reconciler. */
+   * Undefined until reported. */
   wifiPowersave?: AgentCapabilities["wifiPowersave"];
   /** Management-link reach-back mode + failover interface/reason. Undefined
-   * on agents that predate the failover reconciler. */
+   * until reported. */
   mgmtLinkMode?: AgentCapabilities["mgmtLinkMode"];
   mgmtFailoverIface?: AgentCapabilities["mgmtFailoverIface"];
   mgmtFailoverReason?: AgentCapabilities["mgmtFailoverReason"];
-  /** USB-rehome self-heal state + attempt count + last result. Undefined on
-   * agents that predate the self-heal. */
+  /** USB-rehome self-heal state + attempt count + last result. Undefined
+   * until reported. */
   usbRehomeState?: AgentCapabilities["usbRehomeState"];
   usbRehomeAttempts?: AgentCapabilities["usbRehomeAttempts"];
   usbRehomeLastResult?: AgentCapabilities["usbRehomeLastResult"];
-  /** Pipeline restarts since the last healthy interval. Resets to
-   * zero once video stays up for the agent's healthy cool-down.
-   * Default 0 until the agent reports otherwise. */
-  videoRestartAttempts: number;
+  /** Pipeline restarts since the last healthy interval. Undefined until a
+   * node reports it (no agent build measures it yet). */
+  videoRestartAttempts: number | undefined;
   /** Agent-authoritative pairing-code expiry (epoch seconds). Null
    * when the agent has no pending code or hasn't reported one. */
   pairingCodeExpiresAt: number | null;
-  /** Current pairing/uplink failover state. "local" is the steady
-   * state on the wireless radio link. "cloud_relay" means the
-   * agent's local pairing supervisor failed over to the cloud
-   * path. "failed" means neither path is up. Defaults to "local"
-   * for legacy heartbeats. */
-  wfbFailoverState: WfbFailoverState;
+  /** The auto-pair loop's failover verdict. "local" means the rig binds
+   * over its own radio; "cloud_relay" means its local attempts kept failing
+   * and it points the operator at the cloud relay. Undefined while the node
+   * does not report a current verdict (the loop is not running). */
+  wfbFailoverState: WfbFailoverState | undefined;
   /** LAN-routable manual-connection URLs the agent advertises so
    * the operator can dial directly from a workstation on the same
    * network. Each field independently null when the agent can't
    * compute a usable URL (no MAVLink TCP listener, no video
-   * pipeline, etc.). Undefined for legacy heartbeats. */
+   * pipeline, etc.). Null until reported. */
   manualConnectionUrls: ManualConnectionUrls | null;
   /** Cloud relay backend the agent is paired to (Convex deployment),
    * or null when unpaired. Distinct from Cloudflare tunnel state. */
@@ -168,8 +165,7 @@ export interface AgentCapabilitiesState {
   cloudflareUrl: string | null;
   /** Camera + vision navigation capability. Drives the fleet GPS-denied
    * pill, the pre-arm vision row, and the Vision Navigation tab.
-   * Undefined when the agent has not wired the navigation surfaces or
-   * the heartbeat predates the field. */
+   * Undefined when the agent has not wired the navigation surfaces. */
   navigation: NavigationCapability | undefined;
   /** Inter-rig peer device-id, sourced from WFB-radio presence beacons.
    * Null when no beacon has been decoded recently. */
@@ -184,18 +180,16 @@ export interface AgentCapabilitiesState {
    * when no beacon decoded. */
   peerSeenAtUnix: number | null;
   /** Air-side camera discovery state ("ready" | "missing" | "error").
-   * Null when the agent hasn't reported a state or the agent predates
-   * the surface. */
+   * Null when the agent hasn't reported a state. */
   cameraState: string | null;
   /** Air-side USB camera recovery state, mirroring the agent's
    * camera-recovery supervisor. Undefined when the agent hasn't
-   * reported a state or predates the surface. Latest heartbeat wins on
+   * reported a state. Latest heartbeat wins on
    * merge; a sparse tick keeps the prior view. */
   cameraUsbRecovery: AgentCapabilities["cameraUsbRecovery"];
-  /** True when the drone can run the vision engine. Inferred from an
-   * advertised backend / active model, or an NPU-bearing SoC fallback.
-   * Gates the per-drone Vision tab. Undefined on agents that predate
-   * the vision surface. */
+  /** True when the agent advertises the vision engine (a backend or active
+   * model field). Gates the per-drone Vision tab. Undefined when it does
+   * not advertise it. */
   visionAvailable: boolean | undefined;
   /** Compact live-detection summary (active model + backend + rolling
    * throughput) forwarded each heartbeat when a detection model is
@@ -210,26 +204,24 @@ export interface AgentCapabilitiesState {
    * on merge so a sparse tick keeps the prior view. */
   canBuses: CanBusInfo[] | undefined;
   /** Resolved perception execution tier ("local" | "cpu" | "offload" | "hybrid" |
-   * "none"). Undefined on agents that predate the tier signal — the
+   * "none"). Undefined until reported — the
    * Perception hub then reads it as "unknown" rather than a fabricated tier. */
   perceptionTier?: AgentCapabilities["perceptionTier"];
   /** The workstation node the agent offloads perception to, or null when it
-   * runs locally. Undefined on agents that predate the field. */
+   * runs locally. Undefined until reported. */
   perceptionOffloadTarget?: AgentCapabilities["perceptionOffloadTarget"];
   /** NPU headroom in TOPS (top-level mirror of compute.npu_tops). Undefined
-   * on agents that predate the field. */
+   * until reported. */
   npuTops?: AgentCapabilities["npuTops"];
   /** True when the node has an inference accelerator (NPU or GPU). Undefined
-   * on agents that predate the field. */
+   * until reported. */
   hasAccelerator?: AgentCapabilities["hasAccelerator"];
-  /** True when the node runs against a simulator. Undefined on agents that
-   * predate the field. */
+  /** True when the node runs against a simulator. Undefined until reported. */
   sim?: AgentCapabilities["sim"];
-  /** True when the node advertises a GNSS service. Undefined on agents that
-   * predate the flag (read as unknown, never absent). */
+  /** True when the node advertises a GNSS service. Undefined until reported
+   * (read as unknown, never absent). */
   gnss?: AgentCapabilities["gnss"];
-  /** True when the node advertises a LoRa lane. Undefined on agents that
-   * predate the flag. */
+  /** True when the node advertises a LoRa lane. Undefined until reported. */
   lora?: AgentCapabilities["lora"];
   /** True once we've received at least one capabilities payload. */
   loaded: boolean;

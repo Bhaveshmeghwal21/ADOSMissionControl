@@ -9,7 +9,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { ProtocolCapabilities, VehicleClass, FirmwareType } from "@/lib/protocol/types";
+import type { ProtocolCapabilities, ProtocolFacets, VehicleClass, FirmwareType } from "@/lib/protocol/types";
 import {
   Cpu,
   Radio,
@@ -62,6 +62,8 @@ export interface FcNavItem {
   labelKey: string;
   icon: ReactNode;
   requiredCapability?: keyof ProtocolCapabilities;
+  /** Show only while the link carries this facet (iNav's own surfaces are `inav`). */
+  requiredFacet?: keyof ProtocolFacets;
   /** Restrict the item to specific vehicle classes. Firmware capabilities are
    *  shared across a firmware's vehicles (e.g. all ArduPilot vehicles share one
    *  capability set), so vehicle-specific panels (QuadPlane `Q_*`, sub depth)
@@ -111,8 +113,8 @@ export const FC_NAV_ITEMS: FcNavItem[] = [
   { id: "px4-safety", labelKey: "px4Safety", icon: <ShieldAlert size={14} />, requiredCapability: "supportsPx4Tuning", section: "Safety" },
   { id: "bf-failsafe", labelKey: "failsafe", icon: <ShieldAlert size={14} />, requiredCapability: "supportsBetaflightConfig", section: "Safety" },
   { id: "geofence", labelKey: "geofence", icon: <Shield size={14} />, requiredCapability: "supportsGeoFence", excludeFirmware: ["inav"], section: "Safety" },
-  { id: "safehome", labelKey: "safehome", icon: <Home size={14} />, requiredCapability: "supportsSafehome", section: "Safety" },
-  { id: "geozone", labelKey: "geozone", icon: <MapPin size={14} />, requiredCapability: "supportsGeozone", section: "Safety" },
+  { id: "safehome", labelKey: "safehome", icon: <Home size={14} />, requiredFacet: "inav", section: "Safety" },
+  { id: "geozone", labelKey: "geozone", icon: <MapPin size={14} />, requiredFacet: "inav", section: "Safety" },
   { id: "health", labelKey: "healthCheck", icon: <HeartPulse size={14} />, section: "Safety" },
   // Sensors
   { id: "calibrate", labelKey: "calibrate", icon: <Move3d size={14} />, section: "Sensors" },
@@ -173,25 +175,25 @@ export const FC_NAV_ITEMS: FcNavItem[] = [
   // compatible if another firmware gains scripting.
   { id: "scripts", labelKey: "scripts", icon: <ScrollText size={14} />, excludeFirmware: ["px4", "betaflight", "inav"], section: "Programming" },
   // iNav-specific
-  { id: "inav-nav-config", labelKey: "inavNavConfig", icon: <MapPin size={14} />, requiredCapability: "supportsSettings", section: "Flight" },
-  { id: "inav-mission", labelKey: "inavMission", icon: <MapPin size={14} />, requiredCapability: "supportsMultiMission", section: "Flight" },
-  { id: "inav-mixer-profile", labelKey: "inavMixerProfile", icon: <Cpu size={14} />, requiredCapability: "supportsMixerProfile", section: "Flight" },
-  { id: "inav-output-mapping", labelKey: "inavOutputMapping", icon: <Cpu size={14} />, requiredCapability: "supportsOutputMappingExt", section: "Flight" },
-  { id: "inav-servos", labelKey: "inavServos", icon: <Sliders size={14} />, requiredCapability: "supportsServoMixer", section: "Flight" },
-  { id: "inav-failsafe", labelKey: "inavFailsafe", icon: <ShieldAlert size={14} />, requiredCapability: "supportsSettings", section: "Safety" },
-  { id: "inav-battery-profile", labelKey: "inavBatteryProfile", icon: <Battery size={14} />, requiredCapability: "supportsBatteryProfile", section: "Sensors" },
-  { id: "inav-temp-sensors", labelKey: "inavTempSensors", icon: <Gauge size={14} />, requiredCapability: "supportsTempSensors", section: "Sensors" },
-  { id: "inav-control-profile", labelKey: "inavControlProfile", icon: <Activity size={14} />, requiredCapability: "supportsSettings", section: "Tuning" },
-  { id: "inav-mc-braking", labelKey: "inavMcBraking", icon: <Activity size={14} />, requiredCapability: "supportsMcBraking", section: "Tuning" },
-  { id: "inav-rate-dynamics", labelKey: "inavRateDynamics", icon: <Activity size={14} />, requiredCapability: "supportsRateDynamics", section: "Tuning" },
-  { id: "inav-ez-tune", labelKey: "inavEzTune", icon: <Sliders size={14} />, requiredCapability: "supportsEzTune", section: "Tuning" },
-  { id: "inav-fw-approach", labelKey: "inavFwApproach", icon: <MapPin size={14} />, requiredCapability: "supportsFwApproach", section: "Flight" },
-  { id: "inav-osd", labelKey: "inavOsd", icon: <Layers size={14} />, requiredCapability: "supportsCustomOsd", section: "Display" },
-  { id: "inav-custom-osd", labelKey: "inavCustomOsd", icon: <Monitor size={14} />, requiredCapability: "supportsCustomOsd", section: "Display" },
+  { id: "inav-nav-config", labelKey: "inavNavConfig", icon: <MapPin size={14} />, requiredFacet: "inav", section: "Flight" },
+  { id: "inav-mission", labelKey: "inavMission", icon: <MapPin size={14} />, requiredFacet: "inav", section: "Flight" },
+  { id: "inav-mixer-profile", labelKey: "inavMixerProfile", icon: <Cpu size={14} />, requiredFacet: "inav", section: "Flight" },
+  { id: "inav-output-mapping", labelKey: "inavOutputMapping", icon: <Cpu size={14} />, requiredFacet: "inav", section: "Flight" },
+  { id: "inav-servos", labelKey: "inavServos", icon: <Sliders size={14} />, requiredFacet: "inav", section: "Flight" },
+  { id: "inav-failsafe", labelKey: "inavFailsafe", icon: <ShieldAlert size={14} />, requiredFacet: "inav", section: "Safety" },
+  { id: "inav-battery-profile", labelKey: "inavBatteryProfile", icon: <Battery size={14} />, requiredFacet: "inav", section: "Sensors" },
+  { id: "inav-temp-sensors", labelKey: "inavTempSensors", icon: <Gauge size={14} />, requiredFacet: "inav", section: "Sensors" },
+  { id: "inav-control-profile", labelKey: "inavControlProfile", icon: <Activity size={14} />, requiredFacet: "inav", section: "Tuning" },
+  { id: "inav-mc-braking", labelKey: "inavMcBraking", icon: <Activity size={14} />, requiredFacet: "inav", section: "Tuning" },
+  { id: "inav-rate-dynamics", labelKey: "inavRateDynamics", icon: <Activity size={14} />, requiredFacet: "inav", section: "Tuning" },
+  { id: "inav-ez-tune", labelKey: "inavEzTune", icon: <Sliders size={14} />, requiredFacet: "inav", section: "Tuning" },
+  { id: "inav-fw-approach", labelKey: "inavFwApproach", icon: <MapPin size={14} />, requiredFacet: "inav", section: "Flight" },
+  { id: "inav-osd", labelKey: "inavOsd", icon: <Layers size={14} />, requiredFacet: "inav", section: "Display" },
+  { id: "inav-custom-osd", labelKey: "inavCustomOsd", icon: <Monitor size={14} />, requiredFacet: "inav", section: "Display" },
   { id: "displayport-osd", labelKey: "displayportOsd", icon: <Monitor size={14} />, requiredCapability: "supportsDisplayPort", section: "Display" },
-  { id: "inav-logic-conditions", labelKey: "inavLogicConditions", icon: <Zap size={14} />, requiredCapability: "supportsLogicConditions", section: "Programming" },
-  { id: "inav-global-variables", labelKey: "inavGlobalVariables", icon: <Activity size={14} />, requiredCapability: "supportsGlobalVariables", section: "Programming" },
-  { id: "inav-programming-pid", labelKey: "inavProgrammingPid", icon: <Sliders size={14} />, requiredCapability: "supportsProgrammingPid", section: "Programming" },
-  { id: "inav-js-programming", labelKey: "inavJsProgramming", icon: <Braces size={14} />, requiredCapability: "supportsLogicConditions", section: "Programming" },
-  { id: "inav-nav-pid", labelKey: "inavNavPid", icon: <Activity size={14} />, requiredCapability: "supportsSettings", section: "Tuning" },
+  { id: "inav-logic-conditions", labelKey: "inavLogicConditions", icon: <Zap size={14} />, requiredFacet: "inav", section: "Programming" },
+  { id: "inav-global-variables", labelKey: "inavGlobalVariables", icon: <Activity size={14} />, requiredFacet: "inav", section: "Programming" },
+  { id: "inav-programming-pid", labelKey: "inavProgrammingPid", icon: <Sliders size={14} />, requiredFacet: "inav", section: "Programming" },
+  { id: "inav-js-programming", labelKey: "inavJsProgramming", icon: <Braces size={14} />, requiredFacet: "inav", section: "Programming" },
+  { id: "inav-nav-pid", labelKey: "inavNavPid", icon: <Activity size={14} />, requiredFacet: "inav", section: "Tuning" },
 ];

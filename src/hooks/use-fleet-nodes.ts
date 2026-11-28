@@ -134,10 +134,10 @@ function adaptCloud(d: PairedDrone): FleetNodeEntry {
     // `convexId` for the rename / unpair mutations.
     _id: nodeIdForDevice(d.deviceId),
     convexId: d._id,
-    // Convex pushStatus syncs profile + role onto cmd_drones from
-    // the agent's heartbeat (additive schema). Older rows that
-    // predate the field default to drone.
-    profile: d.profile ?? "drone",
+    // Convex pushStatus syncs profile + role onto cmd_drones from the
+    // agent's heartbeat. A row with no heartbeat yet has no profile and
+    // reads as unknown, never as a guessed drone.
+    profile: d.profile ?? "unknown",
     role: d.role,
     isLocal: false,
   };

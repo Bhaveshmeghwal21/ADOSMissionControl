@@ -10,6 +10,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { testProtocolEnv } from "../../../../tests/helpers/protocol-env";
 import { MAVLinkAdapter } from "../mavlink-adapter";
 import { buildFrame } from "../encoders/frame";
 import type { Transport, TransportEventMap } from "../types";
@@ -91,7 +92,7 @@ const open: MAVLinkAdapter[] = [];
 
 async function connected(): Promise<{ adapter: MAVLinkAdapter; link: FakeTransport }> {
   const link = new FakeTransport();
-  const adapter = new MAVLinkAdapter();
+  const adapter = new MAVLinkAdapter(testProtocolEnv);
   open.push(adapter);
   const pending = adapter.connect(link);
   link.emit(heartbeat());
@@ -142,7 +143,7 @@ describe("landed-state stream on connect", () => {
   it("does not double-send when the PX4 stream set already carries it", async () => {
     useSettingsStore.setState({ gcsManagesTelemetryRates: true });
     const link = new FakeTransport();
-    const adapter = new MAVLinkAdapter();
+    const adapter = new MAVLinkAdapter(testProtocolEnv);
     open.push(adapter);
     const pending = adapter.connect(link);
     const hb = new Uint8Array(9);

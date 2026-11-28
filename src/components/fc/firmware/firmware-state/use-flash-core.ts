@@ -21,7 +21,7 @@ import type {
 } from "@/lib/protocol/firmware/types";
 import type { FlashRemedy } from "../flash-error-map";
 import { FlashManager } from "@/lib/protocol/firmware/flash-manager";
-import { STM32DfuFlasher } from "@/lib/protocol/firmware/stm32-dfu";
+import { STM32DfuFlasher } from "@/lib/firmware/stm32-dfu";
 import { usbDeviceManager, type UsbDeviceInfo } from "@/lib/usb-device-manager";
 import {
   CHECKLIST_ITEMS_BY_STACK, FC_CHECKLIST_ITEMS,

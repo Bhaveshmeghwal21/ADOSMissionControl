@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import type { BatteryHealth } from "@/lib/agent/schemas/battery";
+import type { BatteryHealth } from "@/lib/agent/agent-api.generated";
 import type {
   CaptureSessionSummary,
   ClockStatus,
@@ -130,6 +130,7 @@ function demoVisorBattery(nowMs: number): BatteryHealth {
         divergence_mv: null,
         voltage_v: 14.9,
         current_a: 2.1,
+        power_w: 31.3,
         remaining_pct: 78,
         temperature_c: 31,
         consumed_mah: 1_320,

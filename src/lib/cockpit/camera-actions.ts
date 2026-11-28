@@ -24,8 +24,8 @@ import { specText } from "@/lib/hud/spec-text";
 import { activate, buildSkillContext, useSkillRegistry } from "@/lib/skills";
 import { notifySkill } from "@/lib/skills/registry";
 import { captureScreenshot } from "@/lib/video/webrtc-client";
-import { ZOOM_STEPS, useViewZoomStore, type ViewZoom } from "@/components/cockpit/flight/view-zoom-store";
-import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
+import { ZOOM_STEPS, useViewZoomStore, type ViewZoom } from "@/stores/view-zoom-store";
+import type { CameraFacet, CommandResult } from "@/lib/protocol/types";
 import { useDroneManager } from "@/stores/drone-manager";
 import {
   VEHICLE_ZOOM_START,
@@ -114,11 +114,11 @@ export interface MavlinkCamera {
  */
 export function mavlinkCameraFor(
   advertised: MavlinkCameraCapabilities | undefined,
-  protocol: Pick<DroneProtocol, "imageStartCapture" | "setCameraZoom"> | undefined,
+  camera: Pick<CameraFacet, "imageStartCapture" | "setCameraZoom"> | undefined,
 ): MavlinkCamera | null {
-  if (!advertised || !protocol) return null;
-  const capture = advertised.capture ? protocol.imageStartCapture?.bind(protocol) : undefined;
-  const zoomStep = advertised.zoom ? protocol.setCameraZoom?.bind(protocol) : undefined;
+  if (!advertised || !camera) return null;
+  const capture = advertised.capture ? () => camera.imageStartCapture() : undefined;
+  const zoomStep = advertised.zoom ? (step: 1 | -1) => camera.setCameraZoom(step) : undefined;
   if (!capture && !zoomStep) return null;
   const answer = (r: CommandResult): CameraAnswer => ({
     ok: r.success,
@@ -218,7 +218,7 @@ export const LIVE_CAMERA_DEPS: CameraDeps = {
   mavlinkCamera: (droneId) =>
     mavlinkCameraFor(
       useMavlinkCameraStore.getState().byDrone[droneId],
-      useDroneManager.getState().drones.get(droneId)?.protocol,
+      useDroneManager.getState().drones.get(droneId)?.protocol.facets.camera,
     ),
   grabFrame: captureScreenshot,
   digitalZoom: {

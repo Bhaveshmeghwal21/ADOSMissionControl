@@ -53,9 +53,7 @@ export interface ProbeResult {
    * browser cannot resolve them). Used as a fallback when the
    * stored hostname later stops resolving from the renderer. */
   ipv4?: string;
-  /** Live radio bind progress from the agent's pairing/info response.
-   * Present once the agent exposes the bind state machine; undefined
-   * for older agents that predate the field. */
+  /** Live radio bind progress from the agent's pairing/info response. */
   bindState?: AgentBindState;
   /** Snapshot of the radio link state at probe time (link state,
    * signal strength, packet count). Undefined for agents that don't

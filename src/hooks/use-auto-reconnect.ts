@@ -21,6 +21,7 @@ import { createFcAdapter } from "@/lib/protocol/select-fc-adapter";
 import type { Transport } from "@/lib/protocol/types";
 import { matchKnownPort, serialPortManager } from "@/lib/serial-port-manager";
 import { pairedAgentDeviceIdForUrl } from "@/lib/agent/paired-agent-match";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import { resolveNodeId } from "@/lib/agent/node-id";
 
 export function useAutoReconnect() {
@@ -122,7 +123,7 @@ export function useAutoReconnect() {
           const transport = new WebSocketTransport();
           await transport.connect(last.url);
           opened = transport;
-          const adapter = await createFcAdapter(last.firmwareType);
+          const adapter = await createFcAdapter(last.firmwareType, protocolEnv);
           const vehicleInfo = await adapter.connect(transport);
           const id = resolveNodeId();
           const name = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})`;
@@ -146,7 +147,7 @@ export function useAutoReconnect() {
           const transport = new WebSerialTransport();
           await transport.connectToPort(port.port, last.baudRate || 115200);
           opened = transport;
-          const adapter = await createFcAdapter(last.firmwareType);
+          const adapter = await createFcAdapter(last.firmwareType, protocolEnv);
           const vehicleInfo = await adapter.connect(transport);
           const id = resolveNodeId();
           const name = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})`;

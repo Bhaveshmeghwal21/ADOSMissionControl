@@ -2,21 +2,21 @@
  * @module agent/mavlink-link
  * @description Derives the truthful MAVLink-link state from an `AgentStatus`.
  *
- * The agent's `fc_connected` historically meant only "transport open" — a
- * fixed serial port opens and the field flips true even if no HEARTBEAT is
- * ever decoded, so a broken link still reads "connected" (the user-reported
- * bug). Newer agents publish the gated truth as siblings: `transport_open`
- * (port is open), `mavlink_alive` (a HEARTBEAT decoded inside the freshness
- * window), and `heartbeat_age_s`. This helper folds those into one of three
- * states the UI renders distinctly:
+ * `fc_connected` alone cannot tell a broken link from a live one, so the agent
+ * publishes the gated truth as siblings: `transport_open` (port is open),
+ * `mavlink_alive` (a HEARTBEAT decoded inside the freshness window), and
+ * `heartbeat_age_s`. This helper folds those into one of the states the UI
+ * renders distinctly:
  *
  *   - `alive`   — transport open AND a fresh HEARTBEAT (the real connected)
+ *   - `msp`     — an identified MSP FC (Betaflight/iNav) on an open transport
  *   - `silent`  — transport open but NO MAVLink (amber "Port open · no MAVLink")
  *   - `down`    — no transport (red "FC Disconnected")
  *
- * On an older agent that only ships `fc_connected`, we fall back to it: true →
- * `alive`, false → `down` (it can never report the `silent` state, which is
- * fine — that distinction is exactly what the newer agents add).
+ * The fields are absent only when the agent read no FC state at all (its
+ * router's state socket was unreadable, which the cloud heartbeat reports by
+ * omitting them). That reads as `down`, the same answer the agent's own
+ * `/api/status` gives with no state snapshot (transport closed, not alive).
  *
  * @license GPL-3.0-only
  */
@@ -35,7 +35,7 @@ export interface MavlinkLink {
   mavlinkAlive: boolean;
   /** Seconds since the last decoded HEARTBEAT, or null when unknown / none. */
   heartbeatAgeS: number | null;
-  /** True when the agent ships the gated fields (so the UI can show age). */
+  /** True when the agent reported the FC link fields (so the UI can show age). */
   hasGatedTruth: boolean;
   /** The identified MSP variant ("betaflight" | "inav"), when the FC is an MSP
    * board. Drives the connected-style "Betaflight (MSP)" badge for the `msp`
@@ -51,13 +51,11 @@ function asNum(v: unknown): number | null {
 
 /**
  * Derive the link state from an agent status. Pure; safe in tests and render.
- * `status` may be a legacy shape (only `fc_connected`) or the gated shape.
  */
 export function deriveMavlinkLink(
   status:
     | Pick<
         AgentStatus,
-        | "fc_connected"
         | "transport_open"
         | "mavlink_alive"
         | "heartbeat_age_s"
@@ -81,25 +79,7 @@ export function deriveMavlinkLink(
   const hasGatedTruth =
     transportOpenRaw !== undefined || mavlinkAliveRaw !== undefined;
 
-  if (!hasGatedTruth) {
-    // Legacy agent: fc_connected is the only signal. true → alive, false → down.
-    const connected = status?.fc_connected === true;
-    return {
-      state: connected ? "alive" : "down",
-      transportOpen: connected,
-      mavlinkAlive: connected,
-      heartbeatAgeS,
-      hasGatedTruth: false,
-      fcVariant,
-    };
-  }
-
-  // Gated agent: prefer the explicit fields. The transport is open if either
-  // the explicit flag says so OR the gated fc_connected (which is already
-  // transport && alive) is true. The link is alive only on the explicit
-  // mavlink_alive flag (never inferred from a stale port-open).
-  const transportOpen =
-    transportOpenRaw ?? (mavlinkAliveRaw === true || status?.fc_connected === true);
+  const transportOpen = transportOpenRaw ?? false;
   const mavlinkAlive = mavlinkAliveRaw ?? false;
 
   // An identified MSP FC (Betaflight/iNav) with the transport open is reachable
@@ -158,10 +138,9 @@ export function isFcReachable(fc: {
 export function mspFcLabel(
   state: MavlinkLinkState,
   fcFirmware: string | null | undefined,
-  fcVariant: string | null | undefined,
 ): string | null {
   if (state !== "msp") return null;
-  return `${fcFirmwareLabel(fcFirmware, fcVariant) ?? "FC"} (MSP)`;
+  return `${fcFirmwareLabel(fcFirmware) ?? "FC"} (MSP)`;
 }
 
 /** Human-readable heartbeat-age label, e.g. "1.2s ago" or "—". */

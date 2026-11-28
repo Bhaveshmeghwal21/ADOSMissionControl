@@ -16,7 +16,7 @@ import {
   cancelLogDownload,
   eraseAllLogs,
   type LogContext,
-} from "@/lib/protocol/mavlink-adapter-logs";
+} from "@/lib/protocol/mavlink-adapter/logs";
 import type { MAVLinkFrame } from "@/lib/protocol/mavlink-parser";
 import type { Transport } from "@/lib/protocol/types";
 

@@ -17,12 +17,13 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { useDemoMode } from "@/hooks/use-demo-mode";
-import { GroundStationApiError, groundStationApiFromAgent } from "@/lib/api/ground-station-api";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import {
   uplinkRefusalDetail,
   type RadioUplink,
 } from "@/lib/api/ground-station/uplink-handover";
-import { demoGroundStationUplink } from "@/mock/ground-station-uplink";
+import { useDemoModule } from "@/lib/demo/load";
 import { Chip, LaneCard, StatRow } from "./lane-ui";
 import { useGroundStationPoll } from "./use-gs-poll";
 
@@ -42,7 +43,9 @@ export function UplinkHandoverCard({ agentUrl, apiKey }: UplinkHandoverCardProps
   const { toast } = useToast();
   const demo = useDemoMode();
   const [live, setLive] = useState<Read>({ kind: "loading" });
-  const [demoUplink, setDemoUplink] = useState<RadioUplink>(() => demoGroundStationUplink.get());
+  const demoStore = useDemoModule("groundStationUplink", demo)?.demoGroundStationUplink;
+  /** The demo uplink after the operator took it back; until then the store's. */
+  const [demoTaken, setDemoTaken] = useState<RadioUplink | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -50,14 +53,18 @@ export function UplinkHandoverCard({ agentUrl, apiKey }: UplinkHandoverCardProps
     try {
       setLive({ kind: "ok", uplink: await api.getRadioUplink() });
     } catch (err) {
-      // An agent that predates the handover, or a node that is not a ground
-      // station, has no uplink to hand over: the card is not shown.
-      const absent = err instanceof GroundStationApiError && (err.status === 404 || err.status === 501);
+      // A node that is not a ground station answers 404 (profile mismatch):
+      // it has no uplink to hand over, so the card is not shown.
+      const absent = err instanceof AgentHttpError && err.status === 404;
       setLive(absent ? { kind: "absent" } : { kind: "failed" });
     }
   });
 
-  const read: Read = demo ? { kind: "ok", uplink: demoUplink } : live;
+  const read: Read = !demo
+    ? live
+    : demoStore
+      ? { kind: "ok", uplink: demoTaken ?? demoStore.get() }
+      : { kind: "loading" };
   if (read.kind === "absent") return null;
 
   const uplink = read.kind === "ok" ? read.uplink : null;
@@ -67,7 +74,7 @@ export function UplinkHandoverCard({ agentUrl, apiKey }: UplinkHandoverCardProps
   const takeBack = async () => {
     setConfirming(false);
     if (demo) {
-      setDemoUplink(demoGroundStationUplink.takeBack().uplink ?? demoGroundStationUplink.get());
+      if (demoStore) setDemoTaken(demoStore.takeBack().uplink ?? demoStore.get());
       toast(t("takenBack"), "success");
       return;
     }

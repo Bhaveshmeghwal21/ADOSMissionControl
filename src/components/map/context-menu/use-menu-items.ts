@@ -14,7 +14,7 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useGpsOriginStore } from "@/stores/gps-origin-store";
 import { useFlightScreenStore } from "@/stores/flight-screen-store";
-import { flyHereRoute, launchHereOffered } from "../map-point";
+import { flyHereRoute, launchHereOffered } from "@/lib/map/map-point";
 import { GUIDED_MODES } from "../map-context-menu-icons";
 import type { MenuItemDef } from "./types";
 

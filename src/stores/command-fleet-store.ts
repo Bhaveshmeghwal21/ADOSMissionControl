@@ -43,9 +43,10 @@ export interface CommandTelemetrySnapshot {
 
 /**
  * One WFB peer a node reports it is linked to. A ground node can relay more
- * than one drone, so its heartbeat carries a `linkedPeers[]` list; the legacy
- * scalar `peerDeviceId`/`peerRssiDbm` is the single-peer fallback consumed until
- * every agent ships the list.
+ * than one drone, so its status carries a `linkedPeers[]` list. The LAN
+ * status also carries the freshest peer as the scalar
+ * `peerDeviceId`/`peerRssiDbm`, derived from the same list; the cloud
+ * heartbeat carries only the list.
  */
 export interface LinkedPeer {
   /** The peer's stable agent device id (from the decoded WFB PresenceBeacon). */
@@ -80,13 +81,13 @@ export interface CommandCloudStatus {
   /** Gated MAVLink truth, mirrored from the agent's heartbeat / status.
    * `transportOpen` = a port is open; `mavlinkAlive` = a HEARTBEAT decoded
    * within the freshness window; `heartbeatAgeS` = seconds since the last one.
-   * Undefined on agents that predate the gated surface. */
+   * Undefined when the agent read no FC state that tick. */
   transportOpen?: boolean;
   mavlinkAlive?: boolean;
   /** The agent's own honest connected-or-reachable verdict. True for a healthy
    * MSP FC that never emits the MAVLink HEARTBEAT the alive gate needs, so it
    * is the field to trust over `fcConnected` when the agent supplies it.
-   * Undefined on agents that predate it. */
+   * Undefined until reported. */
   fcReachable?: boolean;
   heartbeatAgeS?: number | null;
   /** Which FC source the router resolved the link from. */
@@ -94,17 +95,17 @@ export interface CommandCloudStatus {
   /** Diagnostic hint for a not-alive FC link, mirrored from the agent:
    * `"none"` | `"msp_detected"` (an FC is on the port but speaking MSP, not
    * MAVLink) | `"no_heartbeat"` (a port is open but no HEARTBEAT decoded).
-   * Drives the fleet-card FC-link pill. Undefined on agents that predate it. */
+   * Drives the fleet-card FC-link pill. Undefined until reported. */
   fcLinkHint?: string;
   /** FC protocol family the agent identified on the serial link
    * (`"betaflight"` | `"inav"` for an MSP FC). Mirrored from the agent so the
    * LAN-poll path carries the variant that drives adapter selection. Undefined
-   * on ArduPilot / PX4 / an unidentified FC / older agents. */
+   * on ArduPilot / PX4 / an unidentified FC. */
   fcVariant?: string;
   /** Canonical FC firmware family the agent identified (`"ardupilot"` |
    * `"px4"` | `"betaflight"` | `"inav"` | `"unknown"`). Unlike `fcVariant` it
    * distinguishes the two MAVLink stacks, so the fleet card can name ArduPilot
-   * vs PX4. Undefined on older agents. */
+   * vs PX4. Undefined while the family is not identified. */
   fcFirmware?: string;
   /** True when the FC link reads connected but GCS commands to the FC are
    * dropped (telemetry-only source such as MAVLink over ExpressLRS).
@@ -140,11 +141,11 @@ export interface CommandCloudStatus {
   radio?: Record<string, unknown> | null;
   /** Air-side camera discovery state ("ready" | "missing" | "error").
    * Forwarded from the LAN-direct `/api/status/full` (the cloud path
-   * maps cameraState through the capability store). Undefined / null on
-   * agents that predate the surface. */
+   * maps cameraState through the capability store). Undefined / null until
+   * reported. */
   cameraState?: string | null;
   /** Air-side USB camera recovery state from the LAN-direct status.
-   * Undefined on agents that predate the surface. */
+   * Undefined until reported. */
   cameraUsbRecovery?: CameraUsbRecovery;
   // ── Cloud-only display pills ────────────────────────────────────
   // These are denormalized onto the heartbeat by the cloud bridge and
@@ -167,9 +168,8 @@ export interface CommandCloudStatus {
   /** Peer-reported RSSI in dBm (signed). */
   peerRssiDbm?: number | null;
   /** Every WFB peer this node reports (a ground node can relay more than one
-   * drone). Preferred over the scalar `peerDeviceId` when present. Undefined on
-   * agents that predate the list; the transitive-enrollment bridge falls back to
-   * the scalar peer. */
+   * drone). Undefined when the node has no fresh peer (a drone, or a ground
+   * station with no peer yet). */
   linkedPeers?: LinkedPeer[];
   updatedAt: number;
 }

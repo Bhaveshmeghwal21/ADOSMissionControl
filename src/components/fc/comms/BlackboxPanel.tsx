@@ -62,7 +62,7 @@ export function BlackboxPanel() {
   const loadFlashInfo = useCallback(async () => {
     const protocol = selectedProtocol;
     if (!protocol || !protocol.isConnected) return;
-    if (!protocol.getDataflashSummary) {
+    if (!protocol.facets.msp) {
       setFlashUnsupported(true);
       setFlashInfo(null);
       return;
@@ -70,7 +70,7 @@ export function BlackboxPanel() {
     setFlashUnsupported(false);
     setFlashLoading(true);
     try {
-      setFlashInfo(await protocol.getDataflashSummary());
+      setFlashInfo(await protocol.facets.msp.getDataflashSummary());
     } catch { setFlashInfo(null); }
     finally { setFlashLoading(false); }
   }, [selectedProtocol]);
@@ -80,11 +80,11 @@ export function BlackboxPanel() {
   async function handleDownload() {
     const protocol = selectedProtocol;
     if (!protocol || !protocol.isConnected) { toast(t("notConnected"), "error"); return; }
-    if (!protocol.downloadBlackbox) { toast(t("blackboxDownloadUnavailable"), "error"); return; }
+    if (!protocol.facets.msp) { toast(t("blackboxDownloadUnavailable"), "error"); return; }
     setDownloading(true);
     setDownloadProgress(0);
     try {
-      const data = await protocol.downloadBlackbox((p) => setDownloadProgress(p.percentComplete));
+      const data = await protocol.facets.msp.downloadBlackbox((p) => setDownloadProgress(p.percentComplete));
       if (data.length === 0) { toast(t("blackboxEmpty"), "warning"); return; }
       // Copy into a fresh ArrayBuffer-backed view so the Blob part is typed
       // Uint8Array<ArrayBuffer> (not the adapter's ArrayBufferLike return).
@@ -102,10 +102,10 @@ export function BlackboxPanel() {
     if (!window.confirm("Erase all blackbox logs? This cannot be undone.")) return;
     const protocol = selectedProtocol;
     if (!protocol || !protocol.isConnected) { toast(t("notConnected"), "error"); return; }
-    if (!protocol.eraseDataflash) { toast(t("blackboxEraseUnavailable"), "error"); return; }
+    if (!protocol.facets.msp) { toast(t("blackboxEraseUnavailable"), "error"); return; }
     setErasing(true);
     try {
-      await protocol.eraseDataflash();
+      await protocol.facets.msp.eraseDataflash();
       toast(t("blackboxErased"), "success");
       setFlashInfo((prev) => prev ? { ...prev, usedSize: 0 } : null);
     } catch { toast(t("blackboxEraseFailed"), "error"); }

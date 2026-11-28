@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { seedFocusedCapabilities } from "@/mock/demo-seed/agent-focus";
 import { DEMO_WORKSTATION } from "@/mock/drones";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useDroneManager } from "@/stores/drone-manager";
 
 describe("demo workstation capabilities", () => {

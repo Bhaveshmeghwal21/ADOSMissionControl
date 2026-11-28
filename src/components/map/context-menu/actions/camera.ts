@@ -27,8 +27,8 @@ export async function handlePointCamera({
     report("No drone connected", "error");
     return;
   }
-  const send = protocol.setRoiLocation ?? protocol.setGimbalROI;
-  if (!send) {
+  const camera = protocol.facets.camera;
+  if (!camera) {
     report("This firmware does not support a gimbal ROI", "error");
     return;
   }
@@ -42,7 +42,7 @@ export async function handlePointCamera({
   }
   // Ack-tracked: an ROI the vehicle refused used to look identical to one it
   // accepted, because the handler discarded the result.
-  const result = await send.call(protocol, menuPos.lat, menuPos.lon, groundAmsl);
+  const result = await camera.setRoiLocation(menuPos.lat, menuPos.lon, groundAmsl);
   report(
     result.success ? "Camera pointed at the selected point" : `Point camera failed: ${result.message}`,
     result.success ? "success" : "error",
@@ -53,11 +53,11 @@ export async function handleClearRoi(
   protocol: DroneProtocol | null,
   report: MenuReport,
 ): Promise<void> {
-  if (!protocol?.clearRoi) {
+  if (!protocol?.facets.camera) {
     report("This firmware does not support clearing the gimbal ROI", "error");
     return;
   }
-  const result = await protocol.clearRoi();
+  const result = await protocol.facets.camera.clearRoi();
   report(
     result.success ? "Gimbal ROI cleared" : `Clear ROI failed: ${result.message}`,
     result.success ? "success" : "error",

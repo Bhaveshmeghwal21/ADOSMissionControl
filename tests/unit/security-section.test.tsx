@@ -50,7 +50,7 @@ import {
   SecuritySection,
   apiKeyStateKey,
 } from "@/components/command/settings/SecuritySection";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 const initialConnection = useAgentConnectionStore.getState();

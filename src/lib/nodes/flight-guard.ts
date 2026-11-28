@@ -12,7 +12,7 @@
  * @license GPL-3.0-only
  */
 
-import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
+import type { CommandResult, DroneProtocol, ProtocolFacets } from "@/lib/protocol/types";
 import { nodeCanFly, type NodeProfile } from "./node-profile";
 
 /** Text for a refused flight action on a node that is not a vehicle. */
@@ -52,15 +52,41 @@ const FLIGHT_METHODS: Record<string, true> = {
 
 const REFUSED: CommandResult = { success: false, resultCode: -1, message: NOT_A_FLIGHT_NODE };
 
+/** A method of `target` with the flight-action refusal applied, or the value itself. */
+function guardedMember(target: object, prop: string | symbol, value: unknown, profileOf: () => NodeProfile | undefined): unknown {
+  if (typeof prop !== "string" || typeof value !== "function") return value;
+  if (Object.hasOwn(FLIGHT_METHODS, prop)) {
+    return (...a: unknown[]) =>
+      nodeCanFly(profileOf()) ? Reflect.apply(value, target, a) : Promise.resolve(REFUSED);
+  }
+  return value.bind(target);
+}
+
 /**
  * `protocol` with every flight action refused while `profileOf()` names a
  * node that cannot fly. The profile is read per call, so a profile that
- * arrives after the session attaches still applies.
+ * arrives after the session attaches still applies. The facets are guarded
+ * the same way (iNav safehome and geozone uploads, MSP motor and DShot
+ * outputs are flight actions too).
  */
 export function guardFlightActions(
   protocol: DroneProtocol,
   profileOf: () => NodeProfile | undefined,
 ): DroneProtocol {
+  // One guarded view per facet object, so a facet keeps its identity across reads.
+  const guardedFacets = new WeakMap<object, object>();
+  const guardFacet = <T extends object>(facet: T | undefined): T | undefined => {
+    if (!facet) return undefined;
+    let guarded = guardedFacets.get(facet);
+    if (!guarded) {
+      guarded = new Proxy(facet, {
+        get: (target, prop) => guardedMember(target, prop, Reflect.get(target, prop, target), profileOf),
+      });
+      guardedFacets.set(facet, guarded);
+    }
+    return guarded as T;
+  };
+
   return new Proxy(protocol, {
     get(target, prop) {
       const value: unknown = Reflect.get(target, prop, target);
@@ -70,17 +96,21 @@ export function guardFlightActions(
           return typeof value === "function" ? Reflect.apply(value, target, []) : null;
         };
       }
-      if (typeof prop !== "string" || typeof value !== "function") return value;
-      if (prop === "sendManualControl") {
+      if (prop === "facets") {
+        const facets = value as ProtocolFacets;
+        return {
+          msp: guardFacet(facets.msp),
+          inav: guardFacet(facets.inav),
+          ftp: guardFacet(facets.ftp),
+          camera: guardFacet(facets.camera),
+        } satisfies ProtocolFacets;
+      }
+      if (prop === "sendManualControl" && typeof value === "function") {
         return (...a: unknown[]) => {
           if (nodeCanFly(profileOf())) Reflect.apply(value, target, a);
         };
       }
-      if (Object.hasOwn(FLIGHT_METHODS, prop)) {
-        return (...a: unknown[]) =>
-          nodeCanFly(profileOf()) ? Reflect.apply(value, target, a) : Promise.resolve(REFUSED);
-      }
-      return value.bind(target);
+      return guardedMember(target, prop, value, profileOf);
     },
   });
 }

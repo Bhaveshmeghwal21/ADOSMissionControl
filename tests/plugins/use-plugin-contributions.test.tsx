@@ -15,12 +15,14 @@ import {
   it,
   expect,
   vi,
+  beforeAll,
   beforeEach,
   afterEach,
 } from "vitest";
 import { renderHook, waitFor, act, cleanup } from "@testing-library/react";
 import { useSettingsStore } from "@/stores/settings-store";
 import { DEMO_INLINE_FIXTURE_PLUGIN_ID } from "@/mock/inline-fixture-plugin";
+import { loadDemo } from "@/lib/demo/load";
 
 import { FOLLOW_ME_PLUGIN_ID, NAVIGATION_PLUGIN_ID } from "@/hooks/use-nav-feed";
 
@@ -91,6 +93,11 @@ const ROWS = [
 // --------------------------------------------------------------------
 
 describe("usePluginContributions", () => {
+  // Demo contributions load through the lazy demo loader; once loaded they
+  // render on the first pass.
+  beforeAll(async () => {
+    await Promise.all([loadDemo("followMe"), loadDemo("extensionPages")]);
+  });
 
   beforeEach(() => {
     useSettingsStore.setState({ demoMode: false });

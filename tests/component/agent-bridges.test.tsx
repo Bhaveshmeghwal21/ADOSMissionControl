@@ -75,7 +75,7 @@ vi.mock("@/components/command/CloudCommandResultBridge", () => ({
 }));
 
 import { AgentBridges } from "@/components/command/AgentBridges";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAuthStore } from "@/stores/auth-store";
 import { usePairingStore } from "@/stores/pairing-store";
 

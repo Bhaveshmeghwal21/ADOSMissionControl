@@ -37,21 +37,24 @@ export function deriveProfileSource(caps: unknown): string | undefined {
 
 /**
  * Read the wire-level profile (`profile` or `node_profile`, either spelling).
- * An absent field is a legacy agent and reads as "drone"; a profile this build
- * does not know reads as "unknown" rather than being clamped onto a known one.
+ * Undefined when the payload does not carry it (a partial capability payload),
+ * so the merge step keeps the prior value; a profile this build does not know
+ * reads as "unknown" rather than being clamped onto a known one.
  */
-export function deriveProfile(caps: unknown): NodeProfile {
-  return parseNodeProfile(
-    (caps as { profile?: unknown }).profile ??
-      (caps as { node_profile?: unknown }).node_profile,
-  );
+export function deriveProfile(caps: unknown): NodeProfile | undefined {
+  if (!caps || typeof caps !== "object") return undefined;
+  const raw =
+    ("profile" in caps ? caps.profile : undefined) ??
+    ("node_profile" in caps ? caps.node_profile : undefined);
+  if (raw === undefined || raw === null || raw === "") return undefined;
+  return parseNodeProfile(raw);
 }
 
 /**
  * Pull the ground-station role from the payload. Returns undefined when the
- * agent omits the field entirely (older agents) so the merge step keeps the
- * prior value. Explicit null means "no role yet"; on drones the agent emits
- * null and we keep it null.
+ * payload does not carry the field (a partial capability payload) so the
+ * merge step keeps the prior value. Explicit null means "no role yet"; on
+ * drones the agent emits null and we keep it null.
  *
  * `"unset"` is a real answer the ground-station REST contract defines — a box
  * that has been imaged but never had a role chosen. Dropping it here collapsed
@@ -133,15 +136,13 @@ export function deriveCloudflareUrl(caps: unknown): string | null | undefined {
 }
 
 /**
- * Forward-permissive: undefined keeps prior, a known string sets it, anything
- * else clamps to "local" so an agent shipping a future variant can't put the
- * UI into an invalid state.
+ * Undefined keeps prior; a known state sets it. Any other value is not a
+ * reading and is ignored rather than mapped to "local".
  */
 export function deriveWfbFailoverState(
   caps: unknown,
 ): WfbFailoverState | undefined {
   const raw = (caps as { wfbFailoverState?: unknown }).wfbFailoverState;
-  if (raw === undefined) return undefined;
   if (raw === "local" || raw === "cloud_relay" || raw === "failed") return raw;
-  return "local";
+  return undefined;
 }

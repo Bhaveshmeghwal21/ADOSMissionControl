@@ -15,7 +15,7 @@ import { Settings2, Upload } from "lucide-react";
 import { useSettingsParams } from "@/hooks/use-settings-params";
 import type { DroneProtocol } from "@/lib/protocol/types";
 import {
-  emptySettingGroup, readSettingGroup, writeSettingGroup,
+  emptySettingGroup, inavSettings, inavSettingsSupported, readSettingGroup, writeSettingGroup,
   type SettingGroup, type SettingSpec,
 } from "./inav-setting-fields";
 import { SettingNumberField } from "./SettingNumberField";
@@ -45,9 +45,8 @@ const SPECS: readonly SettingSpec<string>[] = GROUPS.flatMap((g) =>
   g.terms.map((t) => ({ key: `${g.base}_${t}`, name: `${g.base}_${t}`, optional: g.optional })),
 );
 
-const settingsSupported = (p: DroneProtocol): boolean => !!p.settings;
-const readNavPid = (p: DroneProtocol) => readSettingGroup(p.settings!, SPECS);
-const writeNavPid = (p: DroneProtocol, g: SettingGroup<string>) => writeSettingGroup(p.settings!, SPECS, g);
+const readNavPid = (p: DroneProtocol) => readSettingGroup(inavSettings(p), SPECS);
+const writeNavPid = (p: DroneProtocol, g: SettingGroup<string>) => writeSettingGroup(inavSettings(p), SPECS, g);
 
 export function NavPidPanel() {
   const tr = useTranslations("fcPanels.navPidPanel");
@@ -59,7 +58,7 @@ export function NavPidPanel() {
     initial: emptySettingGroup(),
     read: readNavPid,
     write: writeNavPid,
-    supported: settingsSupported,
+    supported: inavSettingsSupported,
     unsupportedMessage: "Settings not available on this firmware",
   });
 

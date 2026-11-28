@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAction } from "convex/react";
 import { VideoOff, Loader2 } from "lucide-react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useVideoStore } from "@/stores/video-store";
 import { communityApi } from "@/lib/community-api";

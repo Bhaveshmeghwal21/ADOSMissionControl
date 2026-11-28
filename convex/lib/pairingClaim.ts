@@ -23,7 +23,7 @@ import {
   rateLimitedResult,
   sha256Hex,
 } from "./rateLimit";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { requireUser } from "./callerAuth";
 
 /**
  * Resolve a presented browser-session secret hash to its owner marker,
@@ -181,8 +181,7 @@ export async function claimForBrowser(
 
 /** A signed-in user claims a pairing code shown on the agent terminal. */
 export async function claimForUser(ctx: MutationCtx, code: string) {
-  const userId = await getAuthUserId(ctx);
-  if (!userId) throw new Error("Not authenticated");
+  const userId = await requireUser(ctx);
   const now = Date.now();
   const pairingCode = normalizePairingCode(code);
 

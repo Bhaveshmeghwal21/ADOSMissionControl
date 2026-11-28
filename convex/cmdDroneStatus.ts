@@ -7,7 +7,7 @@
 
 import { internalMutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser } from "./lib/callerAuth";
 import { requireOwnedDroneByDeviceId } from "./cmdDroneAccess";
 import type { Doc } from "./_generated/dataModel";
 import type { WithoutSystemFields } from "convex/server";
@@ -124,7 +124,7 @@ export const getCloudStatus = query({
 export const listMyCloudStatuses = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
 
     const drones = await ctx.db

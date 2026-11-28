@@ -1,14 +1,13 @@
 /**
  * @module logging-service.test
- * @description Unit tests for the durable-store reader's two-tier
- * transport resolution (proxy → legacy), envelope normalisation, legacy
- * shape mapping, keyset pagination, hard-error non-cascade, and streamed
- * export.
+ * @description Unit tests for the durable-store reader: proxy transport,
+ * envelope normalisation, keyset pagination, hard-error reporting, and
+ * streamed export.
  * @license GPL-3.0-only
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { LoggingService } from "../agent-client/logging";
+import { LoggingService, isLogStoreOff } from "../agent-client/logging";
 import type { RequestContext } from "../agent-client/transport";
 
 const CTX: RequestContext = {
@@ -73,76 +72,77 @@ describe("LoggingService transport resolution", () => {
   });
 
   it("never dials the store's own query port, which a browser cannot read", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({}, 503))
-      .mockResolvedValueOnce(jsonResponse([]));
+    fetchMock.mockResolvedValueOnce(jsonResponse(envelope([])));
     const svc = new LoggingService(CTX);
     await svc.query();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     for (const [url] of fetchMock.mock.calls as [string][]) {
       expect(url).not.toContain(":8090");
     }
   });
 
-  it("falls back to the legacy tier and normalises the flat array", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({ error: "x" }, 502)) // proxy
-      .mockResolvedValueOnce(
-        jsonResponse([
-          { timestamp: "2026-06-02T09:59:00+05:30", level: "warn", logger: "api", msg: "slow" },
-        ]),
-      );
+  it("never asks the agent's /api/logs route", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ error: "x" }, 502));
     const svc = new LoggingService(CTX);
-    const res = await svc.query();
-    expect(res.meta.source).toBe("legacy");
-    expect(res.data).toHaveLength(1);
-    const row = res.data[0];
-    expect(row.level).toBe("warning"); // warn → warning
-    expect(row.message).toBe("slow");
-    expect(row.source).toBe("api"); // logger → source
-    expect(typeof row.ts_us).toBe("number");
-    const legacyUrl = fetchMock.mock.calls[1][0] as string;
-    expect(legacyUrl).toContain(":8080/api/logs");
+    await expect(svc.query()).rejects.toThrow(/logd unavailable/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0] as string).not.toContain("/api/logs");
   });
 
-  it("throws (does not cascade) on a hard 401 from the proxy tier", async () => {
+  it("throws the refusal on a hard 401 from the proxy", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({ error: "unauth" }, 401));
     const svc = new LoggingService(CTX);
     await expect(svc.query()).rejects.toThrow(/401/);
-    // Only one call — no cascade past a hard error.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("throws when every tier is unavailable", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({}, 503))
-      .mockResolvedValueOnce(jsonResponse({}, 503));
+  it("reports logd unavailable on a network error (rejected fetch)", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     const svc = new LoggingService(CTX);
-    await expect(svc.query()).rejects.toThrow(/logd unavailable/);
+    await expect(svc.query()).rejects.toThrow(/logd unavailable: Failed to fetch/);
   });
 
-  it("cascades on a network error (rejected fetch)", async () => {
-    fetchMock
-      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-      .mockResolvedValueOnce(jsonResponse([]));
-    const svc = new LoggingService(CTX);
-    const res = await svc.query();
-    expect(res.meta.source).toBe("legacy");
+  it("marks the agent's own store-not-serving answer as store off", async () => {
+    // The observability proxy's answer when the store's socket is absent
+    // (the store ships off).
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          error: {
+            code: "service_unavailable",
+            message: "logging store query socket unavailable",
+          },
+        },
+        503,
+      ),
+    );
+    const err = await new LoggingService(CTX).query().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toMatch(/logd unavailable/);
+    expect(isLogStoreOff(err)).toBe(true);
   });
 
-  it("retries the proxy first even after a call settled on legacy", async () => {
-    // The legacy route answers any path, so once it has answered it must not
-    // be tried ahead of the proxy, or a recovered proxy is never used again.
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({}, 503))
-      .mockResolvedValueOnce(jsonResponse([]));
-    const svc = new LoggingService(CTX);
-    expect((await svc.query()).meta.source).toBe("legacy");
-    fetchMock.mockResolvedValueOnce(jsonResponse(envelope([LOGD_ROW], null, "proxy")));
-    const res = await svc.query();
-    expect(res.meta.source).toBe("proxy");
-    const lastUrl = fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0] as string;
-    expect(lastUrl).toContain("/api/v2/observability/v1/query");
+  it("does not read a relay or network failure as store off", async () => {
+    // A ground station relay that could not reach the drone answers 503 with
+    // a `detail` body: the drone's store state is unknown.
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ detail: "relay-proxy saturated; retry shortly" }, 503),
+    );
+    const relayErr = await new LoggingService(CTX).query().catch((e: unknown) => e);
+    expect(isLogStoreOff(relayErr)).toBe(false);
+
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const netErr = await new LoggingService(CTX).query().catch((e: unknown) => e);
+    expect(isLogStoreOff(netErr)).toBe(false);
+  });
+
+  it("marks a store-off export the same way", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { code: "service_unavailable", message: "x" } }, 503),
+    );
+    const err = await new LoggingService(CTX).export().catch((e: unknown) => e);
+    expect((err as Error).message).toMatch(/export unavailable: 503/);
+    expect(isLogStoreOff(err)).toBe(true);
   });
 });
 
@@ -189,14 +189,11 @@ describe("LoggingService over a ground station's relay-proxy", () => {
     expect(res.data).toHaveLength(1);
   });
 
-  it("falls back to the legacy route behind the same prefix when the store is off", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({}, 503))
-      .mockResolvedValueOnce(jsonResponse([]));
+  it("reports the store unavailable behind the relay prefix when it is off", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 503));
     const svc = new LoggingService(RELAY_CTX);
-    const res = await svc.query();
-    expect(fetchMock.mock.calls[1][0]).toBe(`${RELAY_PREFIX}/api/logs`);
-    expect(res.meta.source).toBe("legacy");
+    await expect(svc.query()).rejects.toThrow(/logd unavailable/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("lists the relayed drone's sessions and metric series instead of answering empty", async () => {
@@ -401,17 +398,15 @@ describe("LoggingService pagination + aggregate + export", () => {
     expect(url).toContain("agg=avg");
   });
 
-  it("returns an empty aggregate on a legacy agent rather than throwing", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({}, 404)) // proxy
-      .mockResolvedValueOnce(jsonResponse([])); // legacy
+  it("throws on aggregate when the store is not serving", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
     const svc = new LoggingService(CTX);
-    const res = await svc.aggregate({ metric: ["system.cpu_percent"] });
-    expect(res.data).toEqual([]);
-    expect(res.meta.source).toBe("legacy");
+    await expect(
+      svc.aggregate({ metric: ["system.cpu_percent"] }),
+    ).rejects.toThrow(/logd unavailable/);
   });
 
-  it("streams an export with the format suffix and never hits legacy", async () => {
+  it("streams an export with the format suffix", async () => {
     const body = '{"id":"x"}\n';
     fetchMock.mockResolvedValueOnce(
       new Response(body, { status: 200 }),
@@ -430,7 +425,6 @@ describe("LoggingService pagination + aggregate + export", () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 503));
     const svc = new LoggingService(CTX);
     await expect(svc.export()).rejects.toThrow(/export unavailable/);
-    // Legacy has no export endpoint, so it is never asked.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -501,10 +495,8 @@ describe("LoggingService healthz", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns ok=false from healthz when no tier answers instead of throwing", async () => {
-    fetchMock
-      .mockResolvedValueOnce(jsonResponse({}, 503))
-      .mockResolvedValueOnce(jsonResponse({}, 503));
+  it("returns ok=false from healthz when the store does not answer instead of throwing", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 503));
     const svc = new LoggingService(CTX);
     const health = await svc.healthz();
     expect(health.ok).toBe(false);

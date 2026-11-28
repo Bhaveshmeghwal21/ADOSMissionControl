@@ -2,7 +2,7 @@ import { query, mutation } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireAdmin, requireUser } from "./lib/callerAuth";
 
 // Most changelog ids one reactionCounts call may ask about: the notification
 // modal asks about at most one listRecent window (100 entries).
@@ -52,7 +52,7 @@ export async function recountPublished(ctx: MutationCtx): Promise<void> {
 }
 
 async function callerIsAdmin(ctx: QueryCtx): Promise<boolean> {
-  const userId = await getAuthUserId(ctx);
+  const userId = await optionalUser(ctx);
   if (!userId) return false;
   const profile = await ctx.db
     .query("profiles")
@@ -178,16 +178,7 @@ export const create = mutation({
     }))),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
+    const profile = await requireAdmin(ctx);
 
     const id = await ctx.db.insert("community_changelog", {
       version: args.version,
@@ -220,16 +211,7 @@ export const update = mutation({
     }))),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
+    await requireAdmin(ctx);
 
     const { id, ...updates } = args;
     const filtered: Record<string, unknown> = {};
@@ -263,16 +245,7 @@ export const update = mutation({
 export const remove = mutation({
   args: { id: v.id("community_changelog") },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
+    await requireAdmin(ctx);
 
     const existing = await ctx.db.get(args.id);
     await ctx.db.delete(args.id);
@@ -286,8 +259,7 @@ export const react = mutation({
     reaction: v.string(),
   },
   handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     const existing = await ctx.db
       .query("changelog_reactions")
@@ -331,7 +303,7 @@ export const reactionCounts = query({
 export const myReactions = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return [];
 
     const reactions = await ctx.db

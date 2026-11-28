@@ -9,7 +9,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mintWsTicket, WS_TICKET_PROTOCOL } from "../ws-ticket";
+import { WS_TICKET_PROTOCOL } from "../ws-ticket";
+import { mintWsTicket } from "../ws-ticket-mint";
 import type { RequestContext } from "../request";
 
 describe("mintWsTicket", () => {

@@ -11,7 +11,7 @@
  * GitHub release download (`github.com/<owner>/<repo>/releases/download/…`),
  * GitHub's release-asset CDN hosts, and the official ADOS registry host.
  * Redirects are followed by hand so each Location is re-checked, and the body
- * is read under a byte ceiling so a chunked answer cannot be buffered whole.
+ * is streamed back through a byte ceiling, never buffered whole.
  *
  * @license GPL-3.0-only
  */
@@ -22,7 +22,6 @@ import { OFFICIAL_PLUGIN_REGISTRY_URL } from "@/lib/config/endpoints";
 import {
   AllowlistedFetchError,
   fetchAllowlisted,
-  readAllowlistedBody,
   type AllowRule,
 } from "@/lib/server/allowlisted-fetch";
 
@@ -68,7 +67,6 @@ export async function GET(req: NextRequest) {
   if (!raw) return refuse(400, "missing_url", "url query parameter is required");
   if (!URL.canParse(raw)) return refuse(400, "bad_url", "url is not a valid absolute URL");
 
-  let buf: ArrayBuffer;
   try {
     const upstream = await fetchAllowlisted(raw, {
       allow: archiveAllowRules(),
@@ -76,19 +74,17 @@ export async function GET(req: NextRequest) {
       timeoutMs: UPSTREAM_TIMEOUT_MS,
       signal: req.signal,
     });
-    buf = await readAllowlistedBody(upstream);
+    const headers: Record<string, string> = {
+      "Content-Type": "application/octet-stream",
+      "Cache-Control": "no-store",
+    };
+    const length = upstream.headers.get("content-length");
+    if (length) headers["Content-Length"] = length;
+    return new NextResponse(upstream.body, { status: 200, headers });
   } catch (err) {
     if (err instanceof AllowlistedFetchError) {
       return refuse(err.code === "timeout" ? 502 : err.status, ERROR_CODES[err.code], err.message);
     }
     return refuse(502, "fetch_failed", err instanceof Error ? err.message : String(err));
   }
-
-  return new NextResponse(buf, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/octet-stream",
-      "Cache-Control": "no-store",
-    },
-  });
 }

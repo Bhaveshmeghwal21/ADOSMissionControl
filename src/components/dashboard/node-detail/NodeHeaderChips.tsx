@@ -23,7 +23,7 @@ import { useNodeControlAuthorityNotice } from "@/hooks/use-node-control-authorit
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useNodeConnect } from "./use-node-connect";
 
 /** Connects the node's agent while the panel shows it; visible from every
@@ -75,7 +75,7 @@ export function NodeAuthorityChip({ droneId }: { droneId: string }) {
 /**
  * Marks a node whose agent reports `sim: true`, so simulated telemetry is
  * never mistaken for a real airframe. Hidden when the agent reports false or
- * predates the field.
+ * no status has arrived yet; every agent status carries the flag.
  */
 export function NodeSimChip({ focusDeviceId }: { focusDeviceId: string | null }) {
   const t = useTranslations("dronePanel");

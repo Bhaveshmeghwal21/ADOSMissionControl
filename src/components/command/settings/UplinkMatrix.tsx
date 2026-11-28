@@ -38,13 +38,13 @@ export interface EthernetLive extends EthernetConfig {
   current_gateway?: string | null;
 }
 
-/** The modem leg across agent generations: current agents report the data-cap
- * legs flat (`percent`), older ones nested under `data_cap`. */
+/** The aggregate view's modem leg: the agent reports the data-cap percent
+ * flat (`percent`, `gs_network/client_modem.rs`), null until the data-cap
+ * tracker has published a usage figure. */
 interface ModemLive {
   enabled?: boolean;
   state?: string | null;
   percent?: number | null;
-  data_cap?: { percent?: number | null } | null;
 }
 
 interface LegState {
@@ -228,12 +228,7 @@ export function UplinkMatrix({
     if (!modem.enabled)
       return { state: t("network.stateDisabled"), known: true, detail: null };
     const raw = typeof modem.state === "string" ? modem.state : null;
-    const percent =
-      typeof modem.percent === "number"
-        ? modem.percent
-        : typeof modem.data_cap?.percent === "number"
-          ? modem.data_cap.percent
-          : null;
+    const percent = typeof modem.percent === "number" ? modem.percent : null;
     return {
       state: raw ?? notReported.state,
       known: raw !== null,

@@ -49,7 +49,7 @@ describe("mapCloudStatus install-health + kernel/module surface", () => {
     expect(out.failed_steps).toEqual(["dkms_build", "camera_probe"]);
   });
 
-  it("leaves the surface undefined for an older agent that omits it", () => {
+  it("leaves the surface undefined when the heartbeat omits it", () => {
     const out = mapCloudStatus({ ...base });
     expect(out.kernel_release).toBeUndefined();
     expect(out.wfb_module_source).toBeUndefined();

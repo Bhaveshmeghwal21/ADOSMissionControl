@@ -21,7 +21,7 @@ import { usePluginCloudStateStore } from "@/stores/plugin-cloud-state-store";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { inferCapabilities } from "@/lib/agent/infer-capabilities";
 import type { AgentStatus, NetworkPeer, PeripheralInfo } from "@/lib/agent/types";
 import type { VideoStreamLeg } from "@/lib/agent/feature-types";

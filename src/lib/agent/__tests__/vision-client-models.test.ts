@@ -76,20 +76,6 @@ describe("VisionAgentClient model management", () => {
     });
   });
 
-  it("defaults custom[] to [] and active to null on an older agent", async () => {
-    fetchMock.mockResolvedValueOnce(
-      jsonResponse({
-        registry: [],
-        installed: [],
-        cache: { used_bytes: 0, max_bytes: 0, used_mb: 0, max_mb: 0 },
-      }),
-    );
-    const client = new VisionAgentClient("http://drone.local:8080");
-    const res = await client.listModels();
-    expect(res.custom).toEqual([]);
-    expect(res.active).toBeNull();
-  });
-
   it("PUTs the detector with model_id and the auth header", async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({ status: "ok", message: "set", model_id: "yolov8n" }),

@@ -95,8 +95,8 @@ describe("pushStatus mutation args", () => {
   it("declares the cameraUsbRecovery object so the relay can forward it", async () => {
     const text = await readArgsSource();
     expect(text).toContain("cameraUsbRecovery: v.optional(");
-    // Inner fields are optional + nullable so a slightly older agent
-    // payload still round-trips.
+    // Inner fields are optional + nullable, as the validator declares them;
+    // the agent sends booleans for these flags.
     expect(text).toContain("cameraPresent: v.optional(v.union(v.boolean(), v.null())),");
     expect(text).toContain("pppsCapable: v.optional(v.union(v.boolean(), v.null())),");
   });

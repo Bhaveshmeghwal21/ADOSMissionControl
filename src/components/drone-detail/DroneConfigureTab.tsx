@@ -61,7 +61,7 @@ export function DroneConfigureTab({
   // A panel that threw is not remembered, so a reload opens Setup on the
   // default panel instead of the crash.
   const [crashedPanel, setCrashedPanel] = useState<string | null>(null);
-  const { supports, firmwareType } = useFirmwareCapabilities();
+  const { supports, hasFacet, firmwareType } = useFirmwareCapabilities();
   const vehicleInfo = useDroneManager(selectSelectedDrone)?.vehicleInfo;
   const vehicleClass = vehicleInfo?.vehicleClass;
   const vehicleType = vehicleInfo?.vehicleType;
@@ -100,6 +100,7 @@ export function DroneConfigureTab({
       FC_NAV_ITEMS.filter(
         (item) =>
           (!item.requiredCapability || supports(item.requiredCapability)) &&
+          (!item.requiredFacet || hasFacet(item.requiredFacet)) &&
           (!item.vehicleClasses ||
             (vehicleClass != null && item.vehicleClasses.includes(vehicleClass))) &&
           (item.requiredVehicleType == null ||
@@ -112,7 +113,7 @@ export function DroneConfigureTab({
             (firmwareType != null &&
               !item.excludeFirmware.includes(firmwareType))),
       ),
-    [supports, vehicleClass, vehicleType, firmwareType],
+    [supports, hasFacet, vehicleClass, vehicleType, firmwareType],
   );
 
   const sections = useMemo(() => {

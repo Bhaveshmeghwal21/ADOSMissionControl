@@ -73,11 +73,10 @@ export interface VisionCacheUsage {
 export interface VisionModelsResponse {
   registry: VisionRegistryModel[];
   installed: VisionInstalledModel[];
-  /** Operator-uploaded custom models. Empty on agents that predate the
-   * upload route. */
+  /** Operator-uploaded custom models. Empty when none was uploaded. */
   custom: VisionCustomModel[];
   /** Model id the engine has active (reads it at boot), or null when no
-   * detector is configured. Undefined on agents that don't report it. */
+   * detector is configured. */
   active: string | null;
   cache: VisionCacheUsage;
 }
@@ -186,7 +185,7 @@ export type EngineBackendState = "ready" | "mock" | "unavailable";
  * reports no real sampler value — the hub HIDES the bar rather than show a
  * fabricated 0 (no fabricated reading). `modelCount` is the engine's own count, falling back
  * to `models.length` when the agent does not report it. With no read-back at
- * all (older agent, unreachable engine, no LAN client) the status is
+ * all (stopped or unreachable engine, no LAN client) the status is
  * `{ known: false }` and carries no model list or counts, so nothing can render
  * an unread engine as "zero models".
  */
@@ -206,7 +205,7 @@ export type EngineStatus =
       backendReason: string | null;
     };
 
-/** The engine status when there is no read-back (older agent / unreachable). */
+/** The engine status when there is no read-back (stopped or unreachable engine). */
 export const UNKNOWN_ENGINE_STATUS: EngineStatus = { known: false };
 
 /** A pixel-space box in the source frame's own resolution (origin top-left). */
@@ -254,8 +253,8 @@ export interface VisionClient {
   uploadModel(file: File, meta: VisionUploadMeta): Promise<VisionUploadResult>;
   /** The engine's registered-model read-back + node perception telemetry
    * (`GET /api/vision/status`), so the hub shows loaded-but-idle models, per-
-   * model fps/latency, and NPU utilization. Optional — an older agent (or a
-   * cloud-only session) has no engine read-back; callers treat its absence as
+   * model fps/latency, and NPU utilization. Optional — a cloud-only session
+   * has no engine read-back; callers treat its absence as
    * "no engine status" and fall back to the live-stream view. */
   getEngineStatus?(): Promise<EngineStatus>;
 }

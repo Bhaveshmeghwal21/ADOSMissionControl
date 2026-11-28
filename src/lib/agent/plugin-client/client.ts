@@ -17,11 +17,8 @@
 
 import { timedFetch } from "@/lib/agent/agent-client/timeout";
 import { reportPluginWarning, withPluginArmedRetry } from "../plugin-lifecycle";
-import {
-  WS_TICKET_PROTOCOL,
-  mintWsTicket,
-  pluginHttpTicketScope,
-} from "@/lib/api/ground-station/ws-ticket";
+import { WS_TICKET_PROTOCOL, pluginHttpTicketScope } from "@/lib/api/ground-station/ws-ticket";
+import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
 import { parseInlineAttestation, type InlineAttestation } from "@/lib/plugins/inline-trust";
 import type {
   PluginAgentInstallSummary,

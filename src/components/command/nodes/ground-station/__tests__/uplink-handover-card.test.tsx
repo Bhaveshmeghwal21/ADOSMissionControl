@@ -7,13 +7,14 @@
  */
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 
 import messages from "../../../../../../locales/en.json";
 import { normaliseRadioUplink } from "@/lib/api/ground-station/uplink-handover";
 import { DEMO_UPLINK_HOLDER, demoGroundStationUplink } from "@/mock/ground-station-uplink";
 import { UplinkHandoverCard } from "../UplinkHandoverCard";
+import { loadDemo } from "@/lib/demo/load";
 
 const demo = vi.hoisted(() => ({ on: false }));
 vi.mock("@/hooks/use-demo-mode", () => ({ useDemoMode: () => demo.on }));
@@ -50,6 +51,10 @@ const STANDBY = {
 describe("UplinkHandoverCard", () => {
   let fetchMock: Mock;
   let uplink: unknown;
+
+  beforeAll(async () => {
+    await loadDemo("groundStationUplink");
+  });
 
   beforeEach(() => {
     demo.on = false;

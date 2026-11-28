@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ScaledImuCallback } from "@/lib/protocol/types/callbacks";
-import { CHART_GRID, CHART_TICK } from "../chart-theme";
+import { CHART_GRID, CHART_TICK } from "@/lib/theme/chart-palette";
 
 export type SourceTab = "gyro" | "accel" | "mag" | "vibration" | "ekf";
 export type TimeWindow = 5 | 15 | 30 | 60;

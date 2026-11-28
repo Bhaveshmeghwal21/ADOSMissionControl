@@ -7,30 +7,27 @@
  * demo client carries every public `AgentClient` method; the parity is
  * pinned by `tests/unit/mock-agent-client-parity.test.ts`.
  *
- * Nullable reads resolve `null`, the same answer an agent that predates the
- * route gives, so every caller takes its existing "not reported" path.
+ * Nullable reads resolve `null`, the agent's own answer while the surface has
+ * nothing to report, so every caller takes its existing "not reported" path.
  * @license GPL-3.0-only
  */
 
 import type {
-  AgentVersionInfo,
-  LanStatusFull,
+  AgentVersion,
+  RecordingList,
+  RecordingStarted,
+  RecordingStopped,
+  VideoProfile,
+  VideoProfileState,
   VideoStatus,
-} from "@/lib/agent/types";
+} from "@/lib/agent/agent-api.generated";
+import type { LanStatusFull } from "@/lib/agent/types";
 import type { SetupApplyResponse } from "@/lib/agent/agent-client/setup";
 import type {
   TouchCalibrationStart,
   TouchCalibrationStatus,
 } from "@/lib/agent/agent-client/setup";
-import type {
-  RecordingControlResponse,
-  RecordingListResponse,
-} from "@/lib/agent/agent-client/types";
-import type {
-  VideoAttentionProfile,
-  VideoProfileApplied,
-  VideoProfileLeaseRequest,
-} from "@/lib/agent/agent-client/extras";
+import type { VideoProfileLeaseRequest } from "@/lib/agent/agent-client/extras";
 import { delay } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "@/lib/agent/agent-diagnostics";
@@ -62,23 +59,16 @@ export const DEMO_VIDEO_CONFIG = {
 
 export class MockAgentClientExtras {
   private demoRecording: { filename: string; startedAt: number } | null = null;
-  private demoBaseProfile: VideoAttentionProfile = "hero";
+  private demoBaseProfile: VideoProfile = "hero";
   private demoLeases = new Map<string, number>();
 
-  async getVersion(_opts?: { force?: boolean }): Promise<AgentVersionInfo | null> {
+  async getVersion(_opts?: { force?: boolean }): Promise<AgentVersion | null> {
     await delay(DEMO_LATENCY_MS);
     return null;
   }
 
   async supports(_capability: string): Promise<boolean> {
     return false;
-  }
-
-  /** `null` sends the status poll down its per-endpoint path. */
-  async getFullStatus(): Promise<LanStatusFull | null> {
-    throwIfDemoAgentPollFails();
-    await delay(DEMO_LATENCY_MS);
-    return null;
   }
 
   /** The demo node's command-path verdicts: a healthy drone at system id 1. */
@@ -138,9 +128,9 @@ export class MockAgentClientExtras {
   /** The demo feed is a synthetic canvas with no encoder to retarget; the
    * answer is the agent's lease bookkeeping at its default settings. */
   async setVideoProfile(
-    profile: VideoAttentionProfile,
+    profile: VideoProfile,
     lease?: VideoProfileLeaseRequest,
-  ): Promise<VideoProfileApplied> {
+  ): Promise<VideoProfileState> {
     await delay(DEMO_LATENCY_MS);
     if (lease) {
       if (profile === "hero") this.demoLeases.set(lease.holder, lease.leaseS);
@@ -151,14 +141,14 @@ export class MockAgentClientExtras {
     return this.demoProfileState();
   }
 
-  async releaseVideoProfile(holder: string): Promise<VideoProfileApplied> {
+  async releaseVideoProfile(holder: string): Promise<VideoProfileState> {
     await delay(DEMO_LATENCY_MS);
     this.demoLeases.delete(holder);
     return this.demoProfileState();
   }
 
-  private demoProfileState(): VideoProfileApplied {
-    const profile: VideoAttentionProfile =
+  private demoProfileState(): VideoProfileState {
+    const profile: VideoProfile =
       this.demoLeases.size > 0 ? "hero" : this.demoBaseProfile;
     const leases = [...this.demoLeases].map(([holder, leaseS]) => ({
       holder,
@@ -172,6 +162,8 @@ export class MockAgentClientExtras {
       base_profile: this.demoBaseProfile,
       ...encoder,
       ceiling_kbps: null,
+      ceiling_deferred: false,
+      encoder_respawns: 0,
       leases,
     };
   }
@@ -183,31 +175,36 @@ export class MockAgentClientExtras {
     return null;
   }
 
-  async startRecording(): Promise<RecordingControlResponse> {
+  async startRecording(): Promise<RecordingStarted> {
     await delay(DEMO_LATENCY_MS);
     const startedAt = Date.now();
     const filename = `demo-${startedAt}.mp4`;
     this.demoRecording = { filename, startedAt };
-    return { filename, started_at: startedAt };
+    return {
+      filename,
+      path: `/var/lib/ados/recordings/${filename}`,
+      started_at: new Date(startedAt).toISOString(),
+    };
   }
 
-  async stopRecording(): Promise<RecordingControlResponse> {
+  /** Like the agent, stopping with no capture running is refused. */
+  async stopRecording(): Promise<RecordingStopped> {
     await delay(DEMO_LATENCY_MS);
     const rec = this.demoRecording;
+    if (!rec) throw new Error("No recording in progress");
     this.demoRecording = null;
-    if (!rec) return {};
     const stoppedAt = Date.now();
     return {
       filename: rec.filename,
-      started_at: rec.startedAt,
-      stopped_at: stoppedAt,
+      stopped_at: new Date(stoppedAt).toISOString(),
       duration_seconds: Math.round((stoppedAt - rec.startedAt) / 1000),
+      size_bytes: 0,
       segments: [rec.filename],
       interrupted_count: 0,
     };
   }
 
-  async listRecordings(): Promise<RecordingListResponse> {
+  async listRecordings(): Promise<RecordingList> {
     await delay(DEMO_LATENCY_MS);
     return {
       recording: this.demoRecording !== null,

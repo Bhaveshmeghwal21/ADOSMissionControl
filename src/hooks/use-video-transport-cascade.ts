@@ -50,7 +50,7 @@ import {
   stopStream,
 } from "@/lib/video/webrtc-client";
 import { useVideoStore, type VideoTransport } from "@/stores/video-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { whepKeyFor } from "@/lib/video/webrtc/whep-auth";
 import { acquireHeroProfile } from "@/lib/video/hero-profile-hold";
 import { streamQualityFor, useStreamQualityStore } from "@/lib/cockpit/stream-quality";

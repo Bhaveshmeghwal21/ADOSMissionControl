@@ -35,7 +35,7 @@ vi.mock("@/hooks/use-param-panel-actions", () => ({
 vi.mock("@/hooks/use-armed-lock", () => ({
   useArmedLock: () => ({ isHardBlocked: false, hardBlockMessage: "" }),
 }));
-vi.mock("@/lib/protocol/transport/slcan-flash-arbiter", () => ({
+vi.mock("@/lib/fc/slcan-flash-arbiter", () => ({
   enterSlcanMode: vi.fn(),
   SLCAN_TIMEOUT_MAX_S: 100,
 }));

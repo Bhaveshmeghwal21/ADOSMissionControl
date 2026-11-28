@@ -53,9 +53,9 @@ export function VtxPanel() {
   const [powerLevels, setPowerLevels] = useState<MspVtxTablePowerLevel[] | null>(null);
   useEffect(() => {
     const protocol = selectedProtocol;
-    if (!hasLoaded || !protocol?.getVtxPowerLevels) return;
+    if (!hasLoaded || !protocol?.facets.msp) return;
     let cancelled = false;
-    protocol.getVtxPowerLevels().then(
+    protocol.facets.msp.getVtxPowerLevels().then(
       (levels) => { if (!cancelled) setPowerLevels(levels); },
       () => { if (!cancelled) setPowerLevels([]); },
     );

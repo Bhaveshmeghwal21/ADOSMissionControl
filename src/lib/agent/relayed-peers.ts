@@ -89,26 +89,18 @@ export interface RelayedEnrollment {
 }
 
 /**
- * The WFB peers a node reports, preferring the `linkedPeers[]` list (a ground
- * node can relay more than one drone) and falling back to the scalar
- * `peerDeviceId`/`peerRssiDbm` until every agent ships the list. Entries with no
- * device id are dropped.
+ * The WFB peers a node reports in its `linkedPeers[]` list (a ground node can
+ * relay more than one drone). Entries with no device id are dropped.
  */
 export function extractLinkedPeers(
   status: CommandCloudStatus | undefined,
 ): LinkedPeer[] {
   if (!status) return [];
-  if (Array.isArray(status.linkedPeers) && status.linkedPeers.length > 0) {
-    return status.linkedPeers.filter(
-      (p): p is LinkedPeer =>
-        typeof p?.deviceId === "string" && p.deviceId.length > 0,
-    );
-  }
-  const id = status.peerDeviceId;
-  if (typeof id === "string" && id.length > 0) {
-    return [{ deviceId: id, rssiDbm: status.peerRssiDbm ?? null }];
-  }
-  return [];
+  if (!Array.isArray(status.linkedPeers)) return [];
+  return status.linkedPeers.filter(
+    (p): p is LinkedPeer =>
+      typeof p?.deviceId === "string" && p.deviceId.length > 0,
+  );
 }
 
 /**
@@ -201,10 +193,8 @@ function funneledStatusFor(args: {
     updatedAt,
     // Everything below rides the aux-lane node-status snapshot when the
     // ground station reports one fresh for this peer. `fcConnected` here is
-    // the agent's own connected-or-reachable verdict on a current build (true
-    // for a healthy MSP flight controller too); an older agent still sends
-    // only the raw heartbeat-gated field, so an MSP board on one of those can
-    // read false despite being reachable. Left honestly absent rather than
+    // the agent's own connected-or-reachable verdict (true for a healthy MSP
+    // flight controller too). Left honestly absent rather than
     // guessed when the ground station has no fresh reading at all.
     fcConnected: s?.fcConnected,
     mavlinkAlive: s?.mavlinkAlive,

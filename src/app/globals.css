@@ -90,6 +90,20 @@
   /* A profile this build does not know: the neutral text hue, no identity. */
   --node-accent-unknown: var(--alt-text-tertiary);
 
+  /* Chart series hues in series order (src/lib/theme/chart-palette.ts). The
+     leading series are theme roles so they follow the theme; the rest are
+     fixed identity hues. Canvas charts resolve them with resolveChartColor. */
+  --chart-series-1: var(--alt-accent-primary);
+  --chart-series-2: #eab308;
+  --chart-series-3: var(--alt-status-success);
+  --chart-series-4: var(--alt-status-error);
+  --chart-series-5: #a855f7;
+  --chart-series-6: var(--alt-status-warning);
+  --chart-series-7: #06b6d4;
+  --chart-series-8: #ec4899;
+  --chart-series-9: #14b8a6;
+  --chart-series-10: #f97316;
+
   /* Personalization swatches (user-chosen tile identity). These tint the tile
      wash + accent rule only; the semantic status dots/badges keep their own
      tokens so an error still reads red on any tile colour. */

@@ -51,7 +51,7 @@ export function AuxModesPanel() {
 
   const connected = !!selectedProtocol;
   const { isArmed, lockMessage } = useArmedLock();
-  const protocolCanSave = !!selectedProtocol?.setModeRanges;
+  const protocolCanSave = !!selectedProtocol?.facets.msp;
 
   const modeName = useCallback(
     (boxId: number) => boxes.find((b) => b.id === boxId)?.name ?? `Mode ${boxId}`,
@@ -68,14 +68,14 @@ export function AuxModesPanel() {
   const readFromFc = useCallback(async () => {
     const protocol = selectedProtocol;
     if (!protocol || !protocol.isConnected) { setError("Not connected to flight controller"); return; }
-    if (!protocol.getModeBoxes || !protocol.getModeRanges) {
+    if (!protocol.facets.msp) {
       setError("Mode ranges are not available on this connection");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const [fcBoxes, slots] = await Promise.all([protocol.getModeBoxes(), protocol.getModeRanges()]);
+      const [fcBoxes, slots] = await Promise.all([protocol.facets.msp.getModeBoxes(), protocol.facets.msp.getModeRanges()]);
       const loaded = slots.filter(isConfigured);
       setBoxes(fcBoxes);
       setRanges(loaded);
@@ -96,10 +96,10 @@ export function AuxModesPanel() {
 
   const saveToFc = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol || !protocol.isConnected || !protocol.setModeRanges) return;
+    if (!protocol || !protocol.isConnected || !protocol.facets.msp) return;
     setSaving(true);
     try {
-      const result = await protocol.setModeRanges(ranges);
+      const result = await protocol.facets.msp.setModeRanges(ranges);
       if (result.success) {
         setOriginalRanges(ranges.map((r) => ({ ...r })));
         toast(t("modeRangesSaved"), "success");

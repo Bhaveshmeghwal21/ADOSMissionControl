@@ -23,7 +23,7 @@ import { useTranslations } from "next-intl";
 import { BatteryMedium } from "lucide-react";
 
 import { AgentClient } from "@/lib/agent/client";
-import type { BatteryHealth } from "@/lib/agent/schemas/battery";
+import type { BatteryHealth } from "@/lib/agent/agent-api.generated";
 import { relayProxyBaseUrl, type RelayReach } from "@/lib/nodes/relay-reach";
 import { isRecordingFor, markRecording } from "@/lib/telemetry-recorder";
 import { isDemoMode } from "@/lib/utils";

@@ -24,7 +24,7 @@
 
 import { decode } from "@msgpack/msgpack";
 
-import type { SweepFrame } from "@/components/drone-detail/map/sweep-cloud";
+import type { SweepFrame } from "@/lib/reconstruct/sweep-cloud";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { parseOccupancyLive, type OccupancyLive } from "@/lib/hud/nav-types";
 import { isHttpsOrigin, pluginClientForReach, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";

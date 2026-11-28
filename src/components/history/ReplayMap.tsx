@@ -11,6 +11,7 @@ import { useMemo, useState, useEffect, useCallback } from "react";
 import { MapContainer, Polyline, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import { useRingStamp } from "@/hooks/use-telemetry-latest";
 import { useTrailStore, type TrailPoint } from "@/stores/trail-store";
 import { DEFAULT_CENTER } from "@/lib/map-constants";
 import { BasemapLayer } from "@/components/map/BasemapLayer";
@@ -45,8 +46,8 @@ const homeIcon = L.divIcon({
 
 export function ReplayMap() {
   const tk = useTranslations("history.replayMap");
-  // Position rings mutate in place; `_version` is the change signal.
-  useTelemetryStore((s) => s._version);
+  // Position rings mutate in place; the ring stamp is the change signal.
+  useRingStamp("position");
   const posBuffer = useTelemetryStore((s) => s.position);
   const trailVersion = useTrailStore((s) => s._version);
   const trailRing = useTrailStore((s) => s._ring);

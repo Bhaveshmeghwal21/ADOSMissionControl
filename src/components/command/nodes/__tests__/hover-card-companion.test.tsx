@@ -33,7 +33,7 @@ vi.hoisted(() => {
 import messages from "../../../../../locales/en.json";
 import { NodeStatusHoverCard } from "../NodeStatusHoverCard";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const companionDrone: FleetNodeEntry = {
   _id: "node:drone-a",

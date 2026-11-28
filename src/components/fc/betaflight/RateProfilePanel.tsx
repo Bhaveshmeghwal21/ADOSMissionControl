@@ -13,7 +13,7 @@ import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePanelScroll } from "@/hooks/use-panel-scroll";
-import { AXIS_COLORS } from "../chart-theme";
+import { AXIS_COLORS } from "@/lib/theme/chart-palette";
 import { RateCurvePreview, RATES_TYPE, RATES_TYPE_OPTIONS, type CurveData } from "./rate-curve-preview";
 import { BF_RATE_OPTIONAL_PARAM_NAMES, BF_RATE_PARAM_NAMES } from "./bf-rate-constants";
 

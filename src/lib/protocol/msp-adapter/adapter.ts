@@ -3,10 +3,10 @@
  * @module protocol/msp-adapter/adapter
  */
 
-import type { DroneProtocol, CommandResult, LogDownloadProgressCallback } from '../types'
+import type { DroneProtocol, CommandResult, LogDownloadProgressCallback, ProtocolFacets, MspFacet, InavFacet } from '../types'
 import { MSP } from '../msp/msp-constants'
-import * as cmds from '../msp-adapter-commands'
-import * as inav from '../msp-adapter-inav'
+import * as cmds from './commands'
+import * as inav from './inav'
 import * as bf from './bf-config'
 import * as ranges from './ranges'
 import type { MspSerialPort } from '../msp/decoders/config/serial'
@@ -25,7 +25,15 @@ import { MspAdapterCore } from './core'
  * MSP adapter configuration surfaces: iNav navigation and tuning, mode and
  * adjustment ranges, logs, blackbox and Betaflight binary config.
  */
-export class MSPAdapter extends MspAdapterCore implements DroneProtocol {
+export class MSPAdapter extends MspAdapterCore implements DroneProtocol, MspFacet, InavFacet {
+  /**
+   * Every MSP link carries the MSP facet; only an iNav flight controller
+   * carries the iNav facet. Both are this adapter.
+   */
+  get facets(): ProtocolFacets {
+    return { msp: this, inav: this.vehicleInfo?.firmwareType === 'inav' ? this : undefined }
+  }
+
   /**
    * Run a config write, then MSP_EEPROM_WRITE. MSP config writes only change
    * the FC's RAM, so without the EEPROM write every change is lost at the
@@ -155,10 +163,6 @@ export class MSPAdapter extends MspAdapterCore implements DroneProtocol {
   async downloadLog(id: number, onProgress?: LogDownloadProgressCallback) { return cmds.mspDownloadLog(id, onProgress) }
   async eraseAllLogs() { return cmds.mspEraseAllLogs() }
   cancelLogDownload(): void { /* no-op */ }
-  // MSP has no MAVLink FTP transport. Reject explicitly rather than return
-  // fabricated bytes so callers surface the real limitation.
-  async downloadFileViaFtp(): Promise<Uint8Array> { throw new Error('MAVLink FTP is not available over MSP') }
-
   // ── Blackbox (onboard-flash logging) ─────────────────────────
   /** Read the onboard-flash summary (total/used bytes + ready state). */
   async getDataflashSummary(): Promise<{ totalSize: number; usedSize: number; ready: boolean }> {

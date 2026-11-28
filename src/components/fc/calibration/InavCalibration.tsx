@@ -59,9 +59,9 @@ export function InavCalibration() {
 
   const readFlags = useCallback(async (): Promise<number | null> => {
     const protocol = selectedProtocol;
-    if (!protocol?.getCalibrationData) return null;
+    if (!protocol?.facets.inav) return null;
     try {
-      const data = await protocol.getCalibrationData();
+      const data = await protocol.facets.inav.getCalibrationData();
       setFlags(data.accPositionFlags);
       setReadError(null);
       return data.accPositionFlags;
@@ -73,9 +73,9 @@ export function InavCalibration() {
 
   useEffect(() => {
     const protocol = selectedProtocol;
-    if (!protocol?.getCalibrationData) return;
+    if (!protocol?.facets.inav) return;
     let live = true;
-    protocol.getCalibrationData().then(
+    protocol.facets.inav.getCalibrationData().then(
       (data) => { if (live) setFlags(data.accPositionFlags); },
       (err: unknown) => { if (live) setReadError(t("inavReadFailed", { message: formatErrorMessage(err) })); },
     );
@@ -110,18 +110,18 @@ export function InavCalibration() {
 
   async function calibrateCompass() {
     const protocol = selectedProtocol;
-    if (!protocol?.getCalibrationData) return;
+    if (!protocol?.facets.inav) return;
     if (isHardBlocked) { setMagNote({ tone: "error", text: hardBlockMessage }); return; }
     setMagNote(null);
     let seconds = INAV_MAG_CAL_DEFAULT_S;
     let timeKnown = false;
     try {
-      const setting = await protocol.settings?.getSetting("mag_calibration_time");
+      const setting = await protocol.facets.inav.settings?.getSetting("mag_calibration_time");
       if (setting && typeof setting.value === "number") { seconds = setting.value; timeKnown = true; }
     } catch { /* the default applies; the note says so */ }
     let before: [number, number, number];
     try {
-      before = (await protocol.getCalibrationData()).magZero;
+      before = (await protocol.facets.inav.getCalibrationData()).magZero;
     } catch (err) {
       setMagNote({ tone: "error", text: t("inavReadFailed", { message: formatErrorMessage(err) }) });
       return;
@@ -140,7 +140,7 @@ export function InavCalibration() {
     // iNav stores the offsets when its calibration time runs out.
     await wait(1000);
     try {
-      const after = (await protocol.getCalibrationData()).magZero;
+      const after = (await protocol.facets.inav.getCalibrationData()).magZero;
       const changed = after.some((v, i) => v !== before[i]);
       setMagNote(changed
         ? { tone: "success", text: t("inavCompassUpdated", { before: fmtOffsets(before), after: fmtOffsets(after) }) }

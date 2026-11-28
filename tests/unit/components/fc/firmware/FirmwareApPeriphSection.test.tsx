@@ -81,7 +81,7 @@ vi.mock("@/lib/protocol/firmware/ap-periph-manifest", async () => {
 import { FirmwareApPeriphSection } from "@/components/fc/firmware/FirmwareApPeriphSection";
 import { useDroneCanFlashStore } from "@/stores/dronecan/flash-store";
 import { useDroneCanNodeStore } from "@/stores/dronecan/node-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 describe("FirmwareApPeriphSection", () => {
   beforeEach(() => {

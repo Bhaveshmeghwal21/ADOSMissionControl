@@ -1,5 +1,4 @@
 import type { ParamMetadata } from "@/lib/protocol/param-metadata";
-import { isParamValueRefused } from "@/lib/protocol/param-fixed-limits";
 
 /**
  * Names treated as read-only when the metadata does not say. ArduPilot marks
@@ -43,13 +42,6 @@ export function getDangerousWarning(name: string, value: number): string | null 
     if (rule.test(name) && rule.check(value)) return rule.message;
   }
   return null;
-}
-
-/** Outside the documented range, or outside the parameter's fixed limits. */
-export function isValueOutOfRange(value: number, meta: ParamMetadata | undefined, name: string): boolean {
-  if (isParamValueRefused(name, value)) return true;
-  if (!meta?.range) return false;
-  return value < meta.range.min || value > meta.range.max;
 }
 
 /**

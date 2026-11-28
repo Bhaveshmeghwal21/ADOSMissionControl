@@ -8,8 +8,8 @@ import { renderHook } from "@testing-library/react";
 
 import { useSurfaceGate } from "@/hooks/use-surface-gate";
 import { useDroneManager } from "@/stores/drone-manager";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import { useAgentSystemStore } from "@/stores/agent-system-store";

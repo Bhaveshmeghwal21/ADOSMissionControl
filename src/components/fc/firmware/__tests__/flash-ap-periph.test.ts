@@ -22,7 +22,7 @@ vi.mock("@/lib/protocol/transport/can-transport", () => ({
     open = vi.fn(async () => undefined);
   },
 }));
-vi.mock("@/lib/protocol/transport/slcan-flash-arbiter", () => ({
+vi.mock("@/lib/fc/slcan-flash-arbiter", () => ({
   enterSlcanMode: vi.fn(),
   SLCAN_TIMEOUT_MAX_S: 127,
 }));

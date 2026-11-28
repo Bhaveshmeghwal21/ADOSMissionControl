@@ -41,7 +41,7 @@ const CRSF_LINK_STATES: ReadonlySet<CrsfLinkState> = new Set<CrsfLinkState>([
  *     `rssi_dbm`, `tx_power_mw`, ...; carries `flyable` + `pic` too).
  * Both paths carry the real TX power and the `fc_command_down_gated` safety
  * gate. Each field is read from whichever casing is present. A missing block —
- * an older agent that never emits crsf, or a lane that is down / whose sidecar
+ * a node with no CRSF lane, or a lane that is down / whose sidecar
  * is stale (the heartbeat omits the whole block, the LAN route 404s) — returns
  * null so the store field reads absent rather than a fabricated all-null block.
  */
@@ -85,7 +85,7 @@ export function normalizeCrsf(raw: unknown): CrsfState | null {
     // radio rfUnverified tri-state).
     rfUnverified: bool(r.rfUnverified ?? r.rf_unverified),
     // Arm-safety verdict, LAN-sidecar only (the heartbeat projection drops it).
-    // Null over the cloud path / on older agents rather than a fabricated false.
+    // Null over the cloud path rather than a fabricated false.
     flyable: bool(r.flyable),
     mode: str(r.mode),
     // MAVLink-over-ELRS command-down safety gate. A safety verdict must travel

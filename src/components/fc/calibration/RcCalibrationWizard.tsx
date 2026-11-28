@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useFirmwareCapabilities } from "@/hooks/use-firmware-capabilities";
-import { confirmArmedParamWrite, describeParamBatch, writeParamBatch, type ParamBatchEntry } from "@/lib/protocol/param-write";
+import { confirmArmedParamWrite, describeParamBatch, writeParamBatch, type ParamBatchEntry } from "@/lib/fc/param-write";
 import { cn } from "@/lib/utils";
 import { setupText } from "@/lib/fc-setup/strings";
 import { Button } from "@/components/ui/button";

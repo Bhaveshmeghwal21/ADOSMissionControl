@@ -11,6 +11,12 @@
 
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import { z } from "zod";
+
+/** The persisted slice; a missing or malformed value falls back to off. */
+const PersistedFollow = z
+  .object({ followLock: z.boolean().catch(false) })
+  .catch({ followLock: false });
 
 interface McpFollowState {
   /** Persisted opt-in: when on, the bridge auto-navigates + spotlights. */
@@ -59,7 +65,7 @@ export const useMcpFollowStore = create<McpFollowState>()(
       // Only the opt-in persists; the live follow state resets each load.
       partialize: (s) => ({ followLock: s.followLock }),
       version: 1,
-      migrate: (persisted) => persisted as McpFollowState,
+      migrate: (persisted) => PersistedFollow.parse(persisted),
     },
   ),
 );

@@ -13,8 +13,13 @@ import {
   type PluginSlotName,
   type PairedNodeProfile,
 } from "@/lib/plugins/types";
-import { getDemoFollowMeContribution } from "@/mock/mock-follow-me";
-import { DEMO_EXTENSION_PAGE_CONTRIBUTIONS } from "@/mock/mock-extension-pages";
+import type { DemoModules } from "@/lib/demo/load";
+
+/** The demo modules the inline mounts read, once loaded. */
+export interface DemoInlineSources {
+  followMe: DemoModules["followMe"];
+  extensionPages: DemoModules["extensionPages"];
+}
 
 /** A renderable contribution carrying the slot it mounts into. */
 export type SlottedContribution = PluginSlotContribution & { slot: PluginSlotName };
@@ -48,15 +53,16 @@ export function entryMounts(
  * node whose profile is known). In-memory modules handed straight to the host
  * (no trust gate, no agent). */
 export function demoInlineContributions(
+  sources: DemoInlineSources,
   deviceId: string | null,
   slot: PluginSlotName | undefined,
   nodeProfile: PairedNodeProfile | undefined,
 ): ReadonlyArray<SlottedContribution> {
   if (deviceId === null) return EMPTY_CONTRIBUTIONS;
   const out: SlottedContribution[] = [];
-  const tab = getDemoFollowMeContribution(deviceId);
+  const tab = sources.followMe.getDemoFollowMeContribution(deviceId);
   if (tab && entryMounts(tab.entry, slot, nodeProfile)) out.push(tab.contribution);
-  for (const page of DEMO_EXTENSION_PAGE_CONTRIBUTIONS) {
+  for (const page of sources.extensionPages.DEMO_EXTENSION_PAGE_CONTRIBUTIONS) {
     if (page.entry.slot === "node.surface" && nodeProfile === undefined) continue;
     if (entryMounts(page.entry, slot, nodeProfile)) out.push(page.contribution);
   }

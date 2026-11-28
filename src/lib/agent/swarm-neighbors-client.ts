@@ -48,9 +48,9 @@ export interface SwarmNeighborsSnapshot {
   rows: SwarmBeaconRow[];
   counters: SwarmBeaconCounters;
   /** The ground station's fleet-slot registry: every slot the fleet has
-   * issued, whether or not it is currently beaconing. `[]` for an older
-   * agent that predates the key, which is a version-skew fact, not an
-   * empty registry — the caller cannot tell the two apart from this alone. */
+   * issued, whether or not it is currently beaconing. `[]` on a node with no
+   * registry of its own (every drone, and a ground station that has paired
+   * nobody). */
   slots: SwarmFleetSlot[];
   /** The reporting bus's radio: open on `iface`, or not open. Null when the
    * reply carries no radio state (the degraded body of a bus that is not
@@ -190,7 +190,9 @@ export function parseSwarmNeighbors(
         ? doc.fleet_id
         : undefined;
   if (fleetId === undefined) return null;
-  if (!Array.isArray(doc.neighbors)) return null;
+  // The route normalises every body, the degraded one included, to carry both
+  // lists, so a reply without them is not a swarm reply.
+  if (!Array.isArray(doc.neighbors) || !Array.isArray(doc.slots)) return null;
 
   const rows: SwarmBeaconRow[] = [];
   for (const entry of doc.neighbors) {
@@ -198,16 +200,10 @@ export function parseSwarmNeighbors(
     if (row) rows.push(row);
   }
 
-  // Absent or non-array is an older agent predating this key, not a
-  // malformed reply — tolerate it as `[]`, the same posture `neighbors`
-  // itself does not need because it is required by the fleet-identity check
-  // above.
   const slots: SwarmFleetSlot[] = [];
-  if (Array.isArray(doc.slots)) {
-    for (const entry of doc.slots) {
-      const slot = parseFleetSlot(entry);
-      if (slot) slots.push(slot);
-    }
+  for (const entry of doc.slots) {
+    const slot = parseFleetSlot(entry);
+    if (slot) slots.push(slot);
   }
 
   const c =

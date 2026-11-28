@@ -21,16 +21,22 @@ import { EZ_TUNE_DEFAULTS, EZ_TUNE_FIELDS, ezTuneRangeError, type EzTuneSliderKe
 
 // ── Helpers ───────────────────────────────────────────────────
 
-const ezTuneSupported = (p: DroneProtocol): boolean => typeof p.getEzTune === "function";
+const ezTuneSupported = (p: DroneProtocol): boolean => !!p.facets.inav;
+
+function inavOf(protocol: DroneProtocol) {
+  const inav = protocol.facets.inav;
+  if (!inav) throw new Error("EzTune is not available on this firmware");
+  return inav;
+}
 
 async function readEzTune(protocol: DroneProtocol): Promise<INavEzTune> {
-  return protocol.getEzTune!();
+  return inavOf(protocol).getEzTune();
 }
 
 async function writeEzTune(protocol: DroneProtocol, values: INavEzTune): Promise<void> {
   const problem = ezTuneRangeError(values);
   if (problem) throw new Error(problem);
-  const result = await protocol.setEzTune!(values);
+  const result = await inavOf(protocol).setEzTune(values);
   if (!result.success) throw new Error(result.message);
 }
 

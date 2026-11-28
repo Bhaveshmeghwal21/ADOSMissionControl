@@ -1,8 +1,9 @@
 /**
  * Mock engine telemetry emission helpers.
  *
- * Extracted from engine.ts — emits protocol-level telemetry
- * callbacks for the selected drone in demo mode.
+ * Extracted from engine.ts — emits the selected drone's telemetry through its
+ * protocol callbacks, so it reaches the stores through the drone-manager
+ * bridge exactly as a real vehicle's frames do.
  *
  * @license GPL-3.0-only
  */
@@ -10,7 +11,6 @@
 import { FLIGHT_PATHS } from "./flight-paths";
 import { holdsHomeSlot, missionSeqForTarget } from "./engine-mission";
 import { generateStatusMessage } from "./status-messages";
-import { useTelemetryStore } from "@/stores/telemetry-store";
 import type { MockProtocol } from "./mock-protocol";
 import { mockEkfFlags } from "./mock-ekf-source";
 import type { FleetDrone } from "@/lib/types";
@@ -40,42 +40,38 @@ interface TelemetryTickContext {
 }
 
 /**
- * Push ring-buffer telemetry and protocol-emitted telemetry
- * for the currently selected drone.
+ * Emit the selected drone's telemetry through its protocol.
  */
 export function emitSelectedDroneTelemetry(ctx: TelemetryTickContext): number {
-  const telemetryStore = useTelemetryStore.getState();
   const now = Date.now();
   const path = FLIGHT_PATHS[ctx.pathIndex];
   const nextWp = path[(ctx.currentWaypointIdx + 1) % path.length];
 
-  telemetryStore.pushBatch({
-    attitude: {
-      timestamp: now,
-      roll: ctx.roll,
-      pitch: ctx.pitch,
-      yaw: ctx.pos.heading,
-      rollSpeed: ctx.roll * 0.1,
-      pitchSpeed: ctx.pitch * 0.05,
-      yawSpeed: ctx.headingDelta * 0.02,
-    },
-    position: ctx.droneUpdate.position!,
-    ...(ctx.tickCount % 3 === 0 ? { battery: ctx.droneUpdate.battery! } : {}),
-    gps: ctx.droneUpdate.gps!,
-    vfr: {
-      timestamp: now,
-      airspeed: ctx.speed * 1.05,
-      groundspeed: ctx.speed,
-      heading: ctx.pos.heading,
-      throttle: 45 + Math.random() * 15,
-      alt: ctx.pos.alt,
-      climb: ctx.climbRate,
-    },
-    rc: {
-      timestamp: now,
-      channels: ctx.rcChannels,
-      rssi: 200 + Math.floor(Math.random() * 55),
-    },
+  ctx.protocol.emitAttitude({
+    timestamp: now,
+    roll: ctx.roll,
+    pitch: ctx.pitch,
+    yaw: ctx.pos.heading,
+    rollSpeed: ctx.roll * 0.1,
+    pitchSpeed: ctx.pitch * 0.05,
+    yawSpeed: ctx.headingDelta * 0.02,
+  });
+  ctx.protocol.emitPosition(ctx.droneUpdate.position!);
+  if (ctx.tickCount % 3 === 0) ctx.protocol.emitBattery({ ...ctx.droneUpdate.battery!, id: 0 });
+  ctx.protocol.emitGps(ctx.droneUpdate.gps!);
+  ctx.protocol.emitVfr({
+    timestamp: now,
+    airspeed: ctx.speed * 1.05,
+    groundspeed: ctx.speed,
+    heading: ctx.pos.heading,
+    throttle: 45 + Math.random() * 15,
+    alt: ctx.pos.alt,
+    climb: ctx.climbRate,
+  });
+  ctx.protocol.emitRc({
+    timestamp: now,
+    channels: ctx.rcChannels,
+    rssi: 200 + Math.floor(Math.random() * 55),
   });
 
   ctx.protocol.setRcChannelValues(ctx.rcChannels);

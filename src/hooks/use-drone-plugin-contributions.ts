@@ -32,7 +32,7 @@ import { isDemoMode } from "@/lib/utils";
 import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
-import { getDemoDronePluginContributions } from "@/mock/mock-plugins";
+import { useDemoModule } from "@/lib/demo/load";
 import {
   slotOffersOnProfile,
   type GcsContributeRow,
@@ -168,6 +168,8 @@ export function useDronePluginContributions(
   nodeProfile?: PairedNodeProfile,
 ): DronePluginContribution[] {
   const rows = useLiveInstallRows(agentId);
+  const demo = isDemoMode();
+  const demoPlugins = useDemoModule("plugins", demo);
 
   return useMemo(() => {
     if (!agentId) return [];
@@ -175,9 +177,9 @@ export function useDronePluginContributions(
     // Demo mode short-circuits to the static mock contribution set so
     // the Plugins tab and the dynamic plugin tabs are observable
     // without a Convex backend or a real agent.
-    if (isDemoMode()) {
+    if (demo) {
       return sortContributions(
-        getDemoDronePluginContributions(agentId).filter((c) =>
+        (demoPlugins?.getDemoDronePluginContributions(agentId) ?? []).filter((c) =>
           slotOffersOnProfile(NODE_DETAIL_TAB_SLOT, c.profile, nodeProfile),
         ),
       );
@@ -213,7 +215,7 @@ export function useDronePluginContributions(
     }
 
     return sortContributions(list);
-  }, [agentId, rows, nodeProfile]);
+  }, [agentId, rows, nodeProfile, demo, demoPlugins]);
 }
 
 /** One installed extension's parameter set for a drone, whatever slots it
@@ -236,10 +238,12 @@ export function useDronePluginParameters(
   agentId: string | undefined,
 ): DronePluginParameters[] {
   const rows = useLiveInstallRows(agentId);
+  const demo = isDemoMode();
+  const demoPlugins = useDemoModule("plugins", demo);
   return useMemo(() => {
     if (!agentId) return [];
-    const source: DronePluginParameters[] = isDemoMode()
-      ? getDemoDronePluginContributions(agentId).map((c) => ({
+    const source: DronePluginParameters[] = demo
+      ? (demoPlugins?.getDemoDronePluginContributions(agentId) ?? []).map((c) => ({
           installId: c.installId,
           pluginId: c.pluginId,
           title: c.title,
@@ -257,7 +261,7 @@ export function useDronePluginParameters(
       byPlugin.set(entry.pluginId, entry);
     }
     return [...byPlugin.values()].sort((a, b) => a.title.localeCompare(b.title));
-  }, [agentId, rows]);
+  }, [agentId, rows, demo, demoPlugins]);
 }
 
 /**

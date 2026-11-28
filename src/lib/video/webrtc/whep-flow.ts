@@ -27,6 +27,7 @@ import {
 import { closePeerConnection, reportHealth } from "./peer-utils";
 import { onPeerConnectionClose } from "./teardown";
 import { attachSeiTransform } from "./sei-transform";
+import { deleteWhepResource, postWhepOffer, waitForIceGathering } from "./whep";
 import { whepAuthHeaders } from "./whep-auth";
 import {
   acquireSession,
@@ -221,21 +222,8 @@ async function negotiateWhep(
     await abortable(localPc.setLocalDescription(offer), signal);
     checkAborted(signal);
 
-    // Wait for ICE gathering to complete (or LAN_ICE_GATHER_TIMEOUT_MS)
-    await new Promise<void>((resolve) => {
-      if (localPc!.iceGatheringState === "complete") {
-        resolve();
-        return;
-      }
-      const check = () => {
-        if (localPc?.iceGatheringState === "complete") {
-          localPc.removeEventListener("icegatheringstatechange", check);
-          resolve();
-        }
-      };
-      localPc!.addEventListener("icegatheringstatechange", check);
-      setTimeout(resolve, LAN_ICE_GATHER_TIMEOUT_MS);
-    });
+    // The media server expects the candidates in-band in the offer.
+    await waitForIceGathering(localPc, LAN_ICE_GATHER_TIMEOUT_MS);
     checkAborted(signal);
 
     // SDP offer — send as-is. The previous mungeForLowLatency() injected
@@ -247,39 +235,16 @@ async function negotiateWhep(
     // own test page (no SDP munge) streams indefinitely.
     const offerSdp = localPc.localDescription!.sdp;
 
-    // Send offer to WHEP endpoint (fetch supports AbortSignal natively). The
-    // agent's front authenticates /whep like any other data-plane route.
+    // The agent's front authenticates /whep like any other data-plane route.
     const authHeaders = whepAuthHeaders(apiKey);
-    const response = await fetch(whepUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/sdp", ...authHeaders },
-      body: offerSdp,
-      signal,
-    });
-
-    if (!response.ok) {
-      const msg = response.status === 404
-        ? "No video stream on agent (WHEP 404, video pipeline not running)"
-        : response.status === 401 || response.status === 403
-          ? `WHEP request refused: ${response.status} (node API key missing or rejected)`
-          : `WHEP request failed: ${response.status} ${response.statusText}`;
-      throw new Error(msg);
-    }
+    const { answerSdp, resourceUrl } = await postWhepOffer(whepUrl, offerSdp, { headers: authHeaders, signal });
 
     // The server keeps a session resource at `Location` until it is deleted.
     // Release it whenever this connection is torn down, on success or on a
     // later failure, so closed viewers do not pile up on the agent.
-    const location = response.headers.get("Location");
-    if (location) {
-      const resourceUrl = new URL(location, whepUrl).toString();
-      onPeerConnectionClose(localPc, () => {
-        void fetch(resourceUrl, { method: "DELETE", headers: authHeaders, keepalive: true }).catch(
-          () => {},
-        );
-      });
+    if (resourceUrl) {
+      onPeerConnectionClose(localPc, () => void deleteWhepResource(resourceUrl, authHeaders));
     }
-
-    const answerSdp = await abortable(response.text(), signal);
     checkAborted(signal);
 
     // Set ontrack BEFORE setRemoteDescription to avoid race condition

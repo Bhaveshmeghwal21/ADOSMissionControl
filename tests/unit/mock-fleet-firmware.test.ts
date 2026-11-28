@@ -41,10 +41,10 @@ describe("demo-fleet firmware variants", () => {
     expect(caps.supportsPx4Tuning).toBe(true);
   });
 
-  it("inav-plane reports the iNav capabilities that gate the iNav-only panels", () => {
-    const caps = new MockProtocol("inav-plane").getCapabilities();
-    expect(caps.supportsLogicConditions).toBe(true);
-    expect(caps.supportsFwApproach).toBe(true);
+  it("the demo iNav plane carries the iNav facet that gates the iNav-only panels", () => {
+    const proto = new INavMockProtocol({ vehicleClass: "plane" });
+    expect(proto.facets.inav).toBeDefined();
+    expect(proto.getVehicleInfo().vehicleClass).toBe("plane");
   });
 
   it("ardupilot-heli reports MAV_TYPE HELICOPTER (4) that gates the heli panel", async () => {

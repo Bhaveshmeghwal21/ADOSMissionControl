@@ -17,7 +17,7 @@ import { handlePointCamera } from "../camera";
 import { handleSetEkfOrigin, handleSetHomeConfirmed } from "../home";
 import { handleSetHeading } from "../markers";
 import { handleOrbitConfirmed } from "../orbit";
-import type { CommandResult, DroneProtocol } from "@/lib/protocol/types";
+import type { CameraFacet, CommandResult, DroneProtocol } from "@/lib/protocol/types";
 
 const OK: CommandResult = { success: true, resultCode: 0, message: "" };
 const DENIED: CommandResult = { success: false, resultCode: 2, message: "denied" };
@@ -35,6 +35,11 @@ function recorder() {
   return { calls, rec };
 }
 
+/** A link carrying only the given camera-facet operations. */
+function withCamera(camera: Partial<CameraFacet>): DroneProtocol {
+  return { facets: { camera } } as unknown as DroneProtocol;
+}
+
 describe("map context-menu actions", () => {
   const report = vi.fn();
   beforeEach(() => {
@@ -46,7 +51,7 @@ describe("map context-menu actions", () => {
     it("sends the clicked point's AMSL ground elevation in the global frame", async () => {
       getElevation.mockResolvedValue(912.5);
       const { calls, rec } = recorder();
-      const protocol = { setRoiLocation: rec("setRoiLocation") } as Partial<DroneProtocol> as DroneProtocol;
+      const protocol = withCamera({ setRoiLocation: rec("setRoiLocation") });
       await handlePointCamera({ protocol, menuPos, report });
       expect(calls).toEqual([["setRoiLocation", [menuPos.lat, menuPos.lon, 912.5]]]);
       expect(report).toHaveBeenLastCalledWith("Camera pointed at the selected point", "success");
@@ -55,7 +60,7 @@ describe("map context-menu actions", () => {
     it("refuses without an elevation instead of sending a home-relative altitude", async () => {
       getElevation.mockResolvedValue(null);
       const { calls, rec } = recorder();
-      const protocol = { setRoiLocation: rec("setRoiLocation") } as Partial<DroneProtocol> as DroneProtocol;
+      const protocol = withCamera({ setRoiLocation: rec("setRoiLocation") });
       await handlePointCamera({ protocol, menuPos, report });
       expect(calls).toEqual([]);
       expect(report).toHaveBeenLastCalledWith(expect.stringContaining("Camera not pointed"), "error");
@@ -64,7 +69,7 @@ describe("map context-menu actions", () => {
     it("reports a refused ROI", async () => {
       getElevation.mockResolvedValue(10);
       const { rec } = recorder();
-      const protocol = { setRoiLocation: rec("setRoiLocation", DENIED) } as Partial<DroneProtocol> as DroneProtocol;
+      const protocol = withCamera({ setRoiLocation: rec("setRoiLocation", DENIED) });
       await handlePointCamera({ protocol, menuPos, report });
       expect(report).toHaveBeenLastCalledWith("Point camera failed: denied", "error");
     });

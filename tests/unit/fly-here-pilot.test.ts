@@ -18,7 +18,7 @@ import { useSkillRegistry } from "@/lib/skills/registry";
 import { resetCooldownState } from "@/lib/skills/cooldown";
 import { cancelGuidedTarget } from "@/lib/skills/guided-target";
 import { flyHereSkill } from "@/lib/skills/builtins/fly-here";
-import { flyHereRoute } from "@/components/map/map-point";
+import { flyHereRoute } from "@/lib/map/map-point";
 import { refusalText } from "@/lib/hud/refusal";
 import {
   handlePilotServerFrame,

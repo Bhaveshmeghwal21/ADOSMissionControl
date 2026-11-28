@@ -16,9 +16,10 @@ import { Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useDemoMode } from "@/hooks/use-demo-mode";
-import { GroundStationApiError, groundStationApiFromAgent } from "@/lib/api/ground-station-api";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { PhoneInvite } from "@/lib/api/ground-station/types";
-import { DEMO_PHONE_INVITES } from "@/mock/demo-seed/ground-station";
+import { useDemoModule } from "@/lib/demo/load";
 import { useGroundStationPoll } from "./use-gs-poll";
 
 /** How often the waiting list is re-read. Invites live for two minutes. */
@@ -34,7 +35,9 @@ export function PhoneReceiversCard({ agentUrl, apiKey }: PhoneReceiversCardProps
   const { toast } = useToast();
   const demo = useDemoMode();
   const [live, setLive] = useState<PhoneInvite[] | null>(null);
-  const [demoPending, setDemoPending] = useState<readonly PhoneInvite[]>(DEMO_PHONE_INVITES);
+  const demoInvites = useDemoModule("groundStationSeed", demo)?.DEMO_PHONE_INVITES;
+  /** Demo invites the operator has already approved or rejected. */
+  const [demoDecided, setDemoDecided] = useState<ReadonlySet<string>>(() => new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
   const [poll, setPoll] = useState<"ok" | "absent" | "failed">("ok");
 
@@ -44,17 +47,20 @@ export function PhoneReceiversCard({ agentUrl, apiKey }: PhoneReceiversCardProps
       setLive(list.pending);
       setPoll("ok");
     } catch (err) {
-      const absent =
-        err instanceof GroundStationApiError && (err.status === 404 || err.status === 501);
+      // Only a node that is not a ground station answers 404 (the agent's
+      // profile gate, E_PROFILE_MISMATCH); every other error is a failed poll.
+      const absent = err instanceof AgentHttpError && err.status === 404;
       setPoll(absent ? "absent" : "failed");
     }
   });
 
-  const pending = demo ? demoPending : live;
+  const pending = demo
+    ? demoInvites?.filter((r) => !demoDecided.has(r.invite_id)) ?? null
+    : live;
 
   const decide = async (invite: PhoneInvite, decision: "approve" | "reject") => {
     if (demo) {
-      setDemoPending((rows) => rows.filter((r) => r.invite_id !== invite.invite_id));
+      setDemoDecided((ids) => new Set(ids).add(invite.invite_id));
       toast(t(decision === "approve" ? "approved" : "rejected", { label: invite.label }), "info");
       return;
     }
@@ -75,8 +81,8 @@ export function PhoneReceiversCard({ agentUrl, apiKey }: PhoneReceiversCardProps
     }
   };
 
-  // An agent that predates phone invites (or answers as a non-ground-station)
-  // has nothing to approve here, so the card is not shown at all.
+  // A node that is not a ground station has no phone invites to approve, so
+  // the card is not shown at all.
   if (!demo && poll === "absent") return null;
   const pollFailed = !demo && poll === "failed";
 

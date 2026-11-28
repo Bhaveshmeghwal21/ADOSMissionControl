@@ -12,7 +12,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
@@ -35,7 +35,7 @@ import { OverviewGrid, OverviewTile } from "./OverviewGrid";
 import { NodeReachBlock } from "../shared/NodeReachBlock";
 import { useNodeDirectAgent } from "../settings/use-node-direct-agent";
 import { NodeNotAttachedNotice } from "./NodeNotAttachedNotice";
-import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { selectDeviceCapabilities, useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useLoraStore } from "@/stores/ground-station/lora-store";
 import { GroundStationLoraChip } from "../nodes/ground-station/lora/LoraOverviewChip";
 

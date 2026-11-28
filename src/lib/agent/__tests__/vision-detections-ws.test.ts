@@ -203,15 +203,11 @@ describe("mapWireBatch wire-version gate (A7)", () => {
     expect(batch).toBeNull();
   });
 
-  it("maps a batch that omits `v` (back-compat with a pre-version agent)", () => {
-    const batch = mapWireBatch({
-      model_id: "m",
-      camera_id: "c",
-      frame_id: 1,
-      ts_ms: 0,
-      detections: [],
-    });
+  it("maps the poll's stale reply, which carries no `v`, as an empty batch", () => {
+    const staleReply = { detections: [], stale: true, available: true };
+    const batch = mapWireBatch(staleReply);
     expect(batch).not.toBeNull();
+    expect(batch!.detections).toEqual([]);
   });
 });
 

@@ -33,7 +33,7 @@ import { applyFullStatus } from "@/stores/agent-connection/apply-full-status";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { inferCapabilities } from "@/lib/agent/infer-capabilities";
 import { buildHeartbeatExtras } from "@/components/command/bridges/status-mapper";
 import type { AgentStatus, LanStatusFull } from "@/lib/agent/types";

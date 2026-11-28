@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect, vi } from "vitest";
-import { requestDataStreams } from "../mavlink-adapter-frame-handlers";
+import { requestDataStreams } from "../mavlink-adapter/frame-handlers";
 import type { Transport } from "../types/transport";
 
 function transport(over: Partial<Transport>): Transport {
@@ -51,21 +51,21 @@ describe("requestDataStreams on a receive-only link", () => {
     const t = transport({ canCommand: false, send });
     // Must not throw: this runs inside connect() and on a 10s interval, so a
     // throw here rejects the session or becomes a recurring unhandled error.
-    expect(() => requestDataStreams(state(t))).not.toThrow();
+    expect(() => requestDataStreams(state(t), true)).not.toThrow();
     expect(send).not.toHaveBeenCalled();
   });
 
   it("still sends on a link that can carry commands", () => {
     const send = vi.fn();
     const t = transport({ canCommand: true, send });
-    requestDataStreams(state(t));
+    requestDataStreams(state(t), true);
     expect(send).toHaveBeenCalled();
   });
 
   it("stays silent on a disconnected link regardless of authority", () => {
     const send = vi.fn();
     const t = transport({ isConnected: false, canCommand: true, send });
-    requestDataStreams(state(t));
+    requestDataStreams(state(t), true);
     expect(send).not.toHaveBeenCalled();
   });
 });

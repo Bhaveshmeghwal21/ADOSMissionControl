@@ -19,11 +19,8 @@ import type { Id } from "../../../convex/_generated/dataModel";
 
 import { cn, isDemoMode } from "@/lib/utils";
 import { useConvexAvailable } from "@/hooks/use-convex-available";
-import {
-  installJobTicketScope,
-  mintWsTicket,
-  WS_TICKET_PROTOCOL,
-} from "@/lib/api/ground-station/ws-ticket";
+import { installJobTicketScope, WS_TICKET_PROTOCOL } from "@/lib/api/ground-station/ws-ticket";
+import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
 
 import {
   INSTALL_STAGES,

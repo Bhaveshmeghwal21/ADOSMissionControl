@@ -33,7 +33,7 @@ import {
   capabilityPresence,
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import type { LanStatusFull } from "@/lib/agent/types";
 
 // Top-level fields of a `/api/status/full` body captured from agent 0.104.0 on
@@ -108,10 +108,10 @@ describe("LAN status carries the node flags into the capability store", () => {
     expect(capabilityPresence(caps, (c) => c.lora === true)).toBe("present");
   });
 
-  it("keeps the prior reading when an older agent omits the flags", () => {
+  it("keeps the prior reading through a body that omits the flags", () => {
     applyFullStatus(full({ ...CAPTURED, gnss: true, lora: true }), URL, "gs-dev");
-    const { gnss: _g, lora: _l, ...older } = CAPTURED;
-    applyFullStatus(full(older), URL, "gs-dev");
+    const { gnss: _g, lora: _l, ...sparse } = CAPTURED;
+    applyFullStatus(full(sparse), URL, "gs-dev");
     const caps = selectDeviceCapabilities(useAgentCapabilitiesStore.getState(), "gs-dev");
     expect(caps?.gnss).toBe(true);
     expect(caps?.lora).toBe(true);

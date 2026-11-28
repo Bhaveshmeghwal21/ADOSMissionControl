@@ -24,7 +24,7 @@ const mockClient = {
   getTouchCalibrationStatus: vi.fn(),
 };
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ client: mockClient, nodeDeviceId: "gs-1" }),
 }));
@@ -35,7 +35,7 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 
 import { HdmiKioskCard } from "@/components/hardware/HdmiKioskCard";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const initial = useAgentCapabilitiesStore.getState();
 

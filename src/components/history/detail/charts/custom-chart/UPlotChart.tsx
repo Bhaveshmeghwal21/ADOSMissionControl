@@ -15,6 +15,7 @@ import type { TelemetryFrame } from "@/lib/telemetry-recorder";
 import { CHANNEL_REGISTRY } from "./channel-registry";
 import { extractTraceData } from "./trace-data";
 import type { TraceConfig } from "./types";
+import { CHART_GRID, CHART_TICK, resolveChartColor } from "@/lib/theme/chart-palette";
 
 const CHART_HEIGHT = 220;
 const FALLBACK_WIDTH = 600;
@@ -40,6 +41,9 @@ export function UPlotChart({ frames, traces }: UPlotChartProps) {
     const el = containerRef.current;
     const width = el.clientWidth || FALLBACK_WIDTH;
 
+    // uPlot draws on a canvas, which cannot read CSS variables.
+    const tick = resolveChartColor(CHART_TICK);
+    const grid = resolveChartColor(CHART_GRID);
     const series: uPlot.Series[] = [
       { label: "Time (s)" },
       ...traces.map((tr) => {
@@ -47,7 +51,7 @@ export function UPlotChart({ frames, traces }: UPlotChartProps) {
         const fieldDef = chanDef?.fields.find((f) => f.key === tr.field);
         return {
           label: `${chanDef?.label ?? tr.channel} · ${fieldDef?.label ?? tr.field}`,
-          stroke: tr.color,
+          stroke: resolveChartColor(tr.color),
           width: 1.5,
           spanGaps: true,
         } satisfies uPlot.Series;
@@ -65,16 +69,16 @@ export function UPlotChart({ frames, traces }: UPlotChartProps) {
       },
       axes: [
         {
-          stroke: "#909090",
-          grid: { stroke: "#262626", dash: [3, 3] },
-          ticks: { stroke: "#262626" },
+          stroke: tick,
+          grid: { stroke: grid, dash: [3, 3] },
+          ticks: { stroke: grid },
           font: "9px JetBrains Mono, monospace",
           values: (_: uPlot, vals: number[]) => vals.map((v) => `${Math.round(v)}s`),
         },
         {
-          stroke: "#909090",
-          grid: { stroke: "#262626", dash: [3, 3] },
-          ticks: { stroke: "#262626" },
+          stroke: tick,
+          grid: { stroke: grid, dash: [3, 3] },
+          ticks: { stroke: grid },
           font: "9px JetBrains Mono, monospace",
           size: 48,
         },

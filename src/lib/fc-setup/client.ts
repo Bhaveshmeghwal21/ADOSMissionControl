@@ -1,28 +1,22 @@
-/**
- * @module fc-setup/client
- * @description Client for a drone agent's flight-controller setup routes
- * (pairing-key auth, WebSocket ticket scope `fc.setup`):
- *
- *   GET  /api/v1/fc-setup                                    wizards, state, report
- *   POST /api/v1/fc-setup/{wizard}/start                     -> {ok, wizard}
- *   POST /api/v1/fc-setup/{wizard}/resume                    -> {ok, wizard} (an interrupted run)
- *   POST /api/v1/fc-setup/{wizard}/steps/{step}/actions/{id} {args?} -> {ok, step}
- *   POST /api/v1/fc-setup/{wizard}/steps/{step}/run          -> {ok, step}
- *   POST /api/v1/fc-setup/{wizard}/abort                     -> {ok, wizard}
- *   POST /api/v1/fc-setup/revert {snapshot}                  -> {ok, restored}
- *   WS   /api/v1/fc-setup/stream                             step/wizard frames while a wizard runs
- *
- * A refusal is HTTP 409/422 (503 with no setup engine) with
- * `{ok:false, err:"<msg_key>"}`. Requests go through a {@link SetupTransport}
- * so demo mode can answer in place of an agent.
- * @license GPL-3.0-only
- */
+// Client for a drone agent's FC setup routes (pairing-key auth, WS ticket
+// scope `fc.setup`):
+//   GET  /api/v1/fc-setup                                    wizards, state, report
+//   POST /api/v1/fc-setup/{wizard}/start                     -> {ok, wizard}
+//   POST /api/v1/fc-setup/{wizard}/resume                    -> {ok, wizard} (an interrupted run)
+//   POST /api/v1/fc-setup/{wizard}/steps/{step}/actions/{id} {args?} -> {ok, step}
+//   POST /api/v1/fc-setup/{wizard}/steps/{step}/run          -> {ok, step}
+//   POST /api/v1/fc-setup/{wizard}/abort                     -> {ok, wizard}
+//   POST /api/v1/fc-setup/revert {snapshot}                  -> {ok, restored}
+//   WS   /api/v1/fc-setup/stream                             step/wizard frames, 5 Hz while running
+// A refusal is HTTP 409/422 with `{ok:false, err:"<msg_key>"}`; a node with no
+// setup engine (no pilot service, e.g. a ground station) answers 503.
+//
+// Requests go through a `SetupTransport`, so each surface reaches the agent
+// its own way (the page's own origin on the agent's dashboard and cockpit,
+// the paired node's address or the demo engine in Mission Control).
 
-import { GroundStationApiError, gsRequest, type RequestContext } from "@/lib/api/ground-station/request";
-import { WS_TICKET_PROTOCOL, mintWsTicket } from "@/lib/api/ground-station/ws-ticket";
-import { openReconnectingSocket } from "@/lib/net/reconnecting-socket";
-
-import { parseFrame, parseStatus, parseStep, parseWizard } from "./parse";
+import { parseStatus, parseStep, parseWizard } from "./parse";
+import { setupRefusalText, setupText } from "./strings";
 import type { SetupFrame, SetupStatus, SetupStep, SetupValue, Wizard } from "./types";
 
 export const FC_SETUP_BASE = "/api/v1/fc-setup";
@@ -40,12 +34,13 @@ export const fcSetupUrls = {
   run: (wizard: string, step: string) => `${FC_SETUP_BASE}/${seg(wizard)}/steps/${seg(step)}/run`,
   abort: (wizard: string) => `${FC_SETUP_BASE}/${seg(wizard)}/abort`,
   revert: () => `${FC_SETUP_BASE}/revert`,
-  /** The stream URL on the agent's origin (`ws:` or `wss:`). */
+  /** The stream URL on the given origin (`ws:` or `wss:`). */
   stream: (loc: { protocol: string; host: string }) =>
     `${loc.protocol === "https:" ? "wss:" : "ws:"}//${loc.host}${FC_SETUP_BASE}/stream`,
 };
 
-/** A refused setup request, carrying the engine's message key. */
+/** A refused or failed setup request: the HTTP status and the engine's
+ *  message key when the body carries one. */
 export class SetupRequestError extends Error {
   constructor(
     public readonly status: number,
@@ -57,61 +52,35 @@ export class SetupRequestError extends Error {
   }
 }
 
-/** How the setup client reaches one drone: the agent over HTTP, or the demo. */
+/** How the setup client reaches one drone's setup engine. A transport throws
+ *  `SetupRequestError` for an HTTP refusal. */
 export interface SetupTransport {
   get: (path: string, signal?: AbortSignal) => Promise<unknown>;
   post: (path: string, body: unknown) => Promise<unknown>;
-  /** Hold the stream open; `onOpen` fires on each (re)connect. Returns stop. */
-  openStream: (onFrame: (frame: SetupFrame) => void, onOpen?: () => void) => () => void;
-}
-
-function toSetupError(err: unknown): unknown {
-  if (!(err instanceof GroundStationApiError)) return err;
-  let key: string | null = null;
-  try {
-    const body = JSON.parse(err.body) as { err?: unknown };
-    if (typeof body.err === "string") key = body.err;
-  } catch {
-    // A non-JSON body (a proxy error page) carries no key.
-  }
-  return new SetupRequestError(err.status, key, err.message);
-}
-
-/** The agent transport: pairing key (or dashboard session) on every request,
- *  a fresh `fc.setup` ticket per stream dial. */
-export function agentSetupTransport(ctx: RequestContext): SetupTransport {
-  const call = async (path: string, init: RequestInit): Promise<unknown> => {
-    try {
-      return await gsRequest<unknown>(ctx, path, init);
-    } catch (err) {
-      throw toSetupError(err);
-    }
-  };
-  return {
-    get: (path, signal) => call(path, { method: "GET", signal }),
-    post: (path, body) => call(path, { method: "POST", body: JSON.stringify(body ?? {}) }),
-    openStream: (onFrame, onOpen) => {
-      const url = fcSetupUrls.stream(new URL(ctx.baseUrl));
-      return openReconnectingSocket<WebSocket>({
-        open: async (signal) => {
-          const ticket = await mintWsTicket(ctx, FC_SETUP_SCOPE, signal);
-          return ticket ? new WebSocket(url, [WS_TICKET_PROTOCOL, ticket]) : new WebSocket(url);
-        },
-        // The server keeps alive once a second.
-        livenessTimeoutMs: 5000,
-        onOpen: () => onOpen?.(),
-        onMessage: (data) => {
-          const frame = typeof data === "string" ? parseFrame(data) : null;
-          if (frame) onFrame(frame);
-        },
-      });
-    },
-  };
+  /** Hold the stream open. `onOpen` fires on each (re)connect, so the caller
+   *  can re-read the full status it may have missed; `onUp` reports the
+   *  stream up on each open and down on each close or silence, when the
+   *  transport tracks it. Returns the stop function. */
+  openStream: (
+    onFrame: (frame: SetupFrame) => void,
+    onOpen?: () => void,
+    onUp?: (up: boolean) => void,
+  ) => () => void;
 }
 
 /** The engine's message key from a refused request, else null. */
 export function setupErrorKey(err: unknown): string | null {
   return err instanceof SetupRequestError ? err.errKey : null;
+}
+
+/** A failed request as display text: the engine's refusal in words, a 503 as
+ *  "setup not available on this node" (no flight controller service, as on a
+ *  ground station) rather than a transport error, else the error message. */
+export function setupFailureText(err: unknown): string {
+  const key = setupErrorKey(err);
+  if (key) return setupRefusalText(key);
+  if (err instanceof SetupRequestError && err.status === 503) return setupText("setup.blocker.setup_unavailable");
+  return err instanceof Error ? err.message : String(err);
 }
 
 function badBody(path: string): Error {
@@ -143,7 +112,7 @@ export function startWizard(t: SetupTransport, wizard: string): Promise<Wizard> 
   return postWizard(t, fcSetupUrls.start(wizard));
 }
 
-/** Continue an interrupted wizard from its first unfinished step. */
+/** Continue an `interrupted` wizard from its first unfinished step. */
 export function resumeWizard(t: SetupTransport, wizard: string): Promise<Wizard> {
   return postWizard(t, fcSetupUrls.resume(wizard));
 }

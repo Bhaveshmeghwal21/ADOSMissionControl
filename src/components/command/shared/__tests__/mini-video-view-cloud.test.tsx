@@ -18,7 +18,7 @@ vi.mock("@/hooks/use-singleton-agent-video", () => ({
 vi.mock("@/hooks/use-resolved-agent-video", () => ({
   useResolvedAgentVideo: () => ({ whepUrl: null, videoState: null }),
 }));
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: { cloudMode: boolean; cloudDeviceId: string }) => unknown) =>
     sel({ cloudMode: true, cloudDeviceId: "drone-1" }),
 }));

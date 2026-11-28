@@ -24,38 +24,25 @@ import {
   type SelectOption,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
-import type {
-  CameraEntry,
-  CameraListResponse,
-} from "@/lib/agent/client";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
+import type { VideoCameraRow } from "@/lib/agent/agent-api.generated";
 import { cn } from "@/lib/utils";
 
 const RESTART_INDICATOR_MS = 3000;
 
-function inferType(entry: CameraEntry): "CSI" | "USB" | "IP" | "Unknown" {
-  const t = (entry.type ?? "").toLowerCase();
+function inferType(entry: VideoCameraRow): "CSI" | "USB" | "IP" | "Unknown" {
+  const t = entry.type.toLowerCase();
   if (t.includes("csi") || t.includes("mipi")) return "CSI";
   if (t.includes("usb") || t.includes("uvc")) return "USB";
   if (t.includes("ip") || t.includes("rtsp") || t.includes("onvif")) return "IP";
-  const path = entry.device_path ?? "";
-  if (path.startsWith("/dev/video")) return "USB";
-  if (path.startsWith("rtsp://")) return "IP";
+  if (entry.device_path.startsWith("/dev/video")) return "USB";
+  if (entry.device_path.startsWith("rtsp://")) return "IP";
   return "Unknown";
 }
 
-function pickPrimary(
-  cameras: ReadonlyArray<CameraEntry>,
-  assignments: Record<string, unknown>,
-): string | null {
-  const raw = assignments["primary"];
-  if (typeof raw === "string" && raw) return raw;
-  // Fall back to the camera whose hardware_role is "primary".
-  const tagged = cameras.find(
-    (c) => (c.hardware_role ?? "").toLowerCase() === "primary",
-  );
-  if (tagged) return tagged.device_path;
-  return null;
+/** `WIDTHxHEIGHT`, or null when the agent reported no capture size. */
+function resolutionOf(entry: VideoCameraRow): string | null {
+  return entry.width > 0 && entry.height > 0 ? `${entry.width}x${entry.height}` : null;
 }
 
 export function LcdCameraSwitch() {
@@ -63,7 +50,7 @@ export function LcdCameraSwitch() {
   const t = useTranslations("hardware.lcdCameraSwitch");
   const { toast } = useToast();
 
-  const [cameras, setCameras] = useState<CameraEntry[]>([]);
+  const [cameras, setCameras] = useState<VideoCameraRow[]>([]);
   const [primaryPath, setPrimaryPath] = useState<string | null>(null);
   const [optimisticPrimary, setOptimisticPrimary] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -77,9 +64,9 @@ export function LcdCameraSwitch() {
       if (mode === "load") setLoading(true);
       else setRefreshing(true);
       try {
-        const res: CameraListResponse = await client.listCameras();
-        setCameras(res.cameras ?? []);
-        setPrimaryPath(pickPrimary(res.cameras ?? [], res.assignments ?? {}));
+        const res = await client.listCameras();
+        setCameras(res.cameras);
+        setPrimaryPath(res.assignments["primary"] || null);
       } catch (err) {
         const msg = err instanceof Error ? err.message : t("loadError");
         toast(msg, "error");
@@ -108,11 +95,14 @@ export function LcdCameraSwitch() {
   const effectivePrimary = optimisticPrimary ?? primaryPath;
   const switchOptions = useMemo<SelectOption[]>(
     () =>
-      cameras.map((c) => ({
-        value: c.device_path,
-        label: c.label ?? c.name ?? c.device_path,
-        description: `${inferType(c)}${c.resolution ? ` - ${c.resolution}` : ""}`,
-      })),
+      cameras.map((c) => {
+        const resolution = resolutionOf(c);
+        return {
+          value: c.device_path,
+          label: c.label || c.device_path,
+          description: `${inferType(c)}${resolution ? ` - ${resolution}` : ""}`,
+        };
+      }),
     [cameras],
   );
 
@@ -195,7 +185,7 @@ export function LcdCameraSwitch() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-text-primary">
-                      {c.label ?? c.name ?? c.device_path}
+                      {c.label || c.device_path}
                     </span>
                     {isPrimary ? (
                       <span
@@ -211,9 +201,9 @@ export function LcdCameraSwitch() {
                     <span className="rounded border border-border-default px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-text-tertiary">
                       {inferType(c)}
                     </span>
-                    {c.resolution ? (
+                    {resolutionOf(c) ? (
                       <span className="text-[11px] text-text-tertiary">
-                        {c.resolution}
+                        {resolutionOf(c)}
                       </span>
                     ) : null}
                   </div>

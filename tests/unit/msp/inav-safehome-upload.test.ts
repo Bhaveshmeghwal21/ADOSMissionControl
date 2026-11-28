@@ -43,7 +43,7 @@ describe('iNav safehome upload', () => {
 
   it('marks a read with no safehomes as loaded', async () => {
     const empty = Array.from({ length: 8 }, (_, index) => ({ index, enabled: false, lat: 0, lon: 0 }))
-    const protocol = { downloadSafehomes: vi.fn().mockResolvedValue(empty) } as unknown as DroneProtocol
+    const protocol = { facets: { inav: { downloadSafehomes: vi.fn().mockResolvedValue(empty) } } } as unknown as DroneProtocol
     await useSafehomeStore.getState().loadFromFc(protocol)
     expect(useSafehomeStore.getState().loaded).toBe(true)
   })

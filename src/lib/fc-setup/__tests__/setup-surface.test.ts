@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { fetchSetupStatus, rerunStep, resumeWizard, runStepAction, setupErrorKey, startWizard } from "../client";
 import { currentStep } from "../parse";
-import { SETUP_IMAGES, optionText, setupImageUrl, setupText } from "../strings";
+import { SETUP_IMAGES } from "../setup-images";
+import { optionText, setupImageUrl, setupText } from "../strings";
 import { demoSetupTransport, resetDemoSetup } from "@/mock/mock-fc-setup";
 import type { SetupFrame } from "../types";
 

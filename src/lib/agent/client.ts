@@ -11,14 +11,3 @@ export { AgentClient } from "./agent-client/client";
 export { agentSupports } from "./agent-client/version-cache";
 export { normaliseSystemResources } from "./agent-client/system";
 export { SigningPartialEnrollError } from "./agent-client/extras";
-export type {
-  CameraEntry,
-  CameraListResponse,
-  RecordingControlResponse,
-  RecordingFileEntry,
-  RecordingListResponse,
-  SigningCapability,
-  SigningCounters,
-  SigningDisableResult,
-  SigningEnrollResult,
-} from "./agent-client/types";

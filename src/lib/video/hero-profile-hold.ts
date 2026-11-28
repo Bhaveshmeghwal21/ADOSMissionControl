@@ -21,11 +21,8 @@
  * - a failed promotion is retried for as long as some surface still holds the
  *   drone: a 429 (the request burst while a detail view mounts) after
  *   {@link HERO_RETRY_BACKOFF_MS}, anything else on the next status poll
- *   ({@link HERO_PROMOTE_RETRY_MS}). Only a 404, an agent with no profile
- *   route, ends it.
- * An agent that predates leases answers without a `leases` list; there the
- * hold falls back to a plain set, promoting only a drone it saw on
- * `thumbnail` and demoting only what it promoted.
+ *   ({@link HERO_PROMOTE_RETRY_MS}). Only a 404 (no profile route answered)
+ *   ends it.
  * Fleet tiles never take a hold: a grid stays on the fleet's allocation.
  *
  * @license GPL-3.0-only
@@ -86,7 +83,7 @@ export function heroHolderId(): string {
 }
 
 /** How this hold ended up holding the drone. */
-type Outcome = "lease" | "legacy" | "none";
+type Outcome = "lease" | "none";
 
 interface Hold {
   count: number;
@@ -103,18 +100,14 @@ const holds = new Map<string, Hold>();
 
 async function attemptPromote(client: HeroProfileClient, holder: string): Promise<Outcome> {
   const full = await client.getFullStatus();
-  if (!full || full.profile === "ground-station") return "none";
+  if (full.profile === "ground-station") return "none";
   const observed = full.telemetry?.video_profile;
-  // An agent that does not report its profile predates leases too.
+  // No reported profile means the video service is not publishing one yet.
   if (observed !== "hero" && observed !== "thumbnail") return "none";
-  const applied = await client.setVideoProfile("hero", {
-    holder,
-    leaseS: HERO_LEASE_S,
-  });
-  if (Array.isArray(applied?.leases)) return "lease";
-  // A pre-lease agent applied a plain set, which was a no-op on a drone
-  // already on hero, so only a promotion from thumbnail is ours to undo.
-  return observed === "thumbnail" ? "legacy" : "none";
+  // The agent answers every set with its live `leases` list
+  // (`ados-control` `video_profile.rs`), so a set that lands holds a lease.
+  await client.setVideoProfile("hero", { holder, leaseS: HERO_LEASE_S });
+  return "lease";
 }
 
 function retryDelay(attempt: number): number {
@@ -131,7 +124,7 @@ async function promote(
     try {
       return await attemptPromote(client, holder);
     } catch (err) {
-      // A 404 is an agent with no profile route: nothing to retry. Anything
+      // A 404 means no profile route answered: nothing to retry. Anything
       // else (a pipeline mid-restart answering 503, a dropped request, a 429
       // for this tab's request budget) is transient, and giving up on it left
       // the drone on thumbnail for as long as the view stayed open.
@@ -152,7 +145,7 @@ async function promote(
 async function renewOnce(client: HeroProfileClient, holder: string): Promise<boolean> {
   try {
     const applied = await client.setVideoProfile("hero", { holder, leaseS: HERO_LEASE_S });
-    return applied?.profile === "hero" && Array.isArray(applied.leases);
+    return applied?.profile === "hero";
   } catch {
     return false;
   }
@@ -222,7 +215,6 @@ export function acquireHeroProfile(agentUrl: string, client: HeroProfileClient):
       void held.outcome
         .then((outcome) => {
           if (outcome === "lease") return held.client.releaseVideoProfile(holder);
-          if (outcome === "legacy") return held.client.setVideoProfile("thumbnail");
           return undefined;
         })
         .catch(() => {});

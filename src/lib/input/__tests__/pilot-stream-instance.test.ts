@@ -11,8 +11,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-vi.mock("@/lib/api/ground-station/ws-ticket", () => ({
-  WS_TICKET_PROTOCOL: "ados.ticket",
+vi.mock("@/lib/api/ground-station/ws-ticket-mint", () => ({
   mintWsTicket: async () => null,
 }));
 

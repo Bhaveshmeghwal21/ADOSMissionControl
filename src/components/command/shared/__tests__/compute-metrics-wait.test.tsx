@@ -12,7 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import messages from "../../../../../locales/en.json";
 import { CAPABILITIES_WAIT_MS, ComputeMetricsCard } from "../ComputeMetricsCard";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 afterEach(() => {
   cleanup();

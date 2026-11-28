@@ -30,7 +30,7 @@ vi.hoisted(() => {
 });
 
 import { applyFullStatus } from "@/stores/agent-connection/apply-full-status";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import type { LanStatusFull } from "@/lib/agent/types";
 
 // `/api/status/full` body (ados-control routes/status_full.rs) with every

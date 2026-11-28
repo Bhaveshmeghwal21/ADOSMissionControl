@@ -21,6 +21,7 @@ import { BluetoothTransport } from "@/lib/protocol/transport/ble";
 import { createFcAdapter } from "@/lib/protocol/select-fc-adapter";
 import type { Transport } from "@/lib/protocol/types";
 import type { ConnectionMeta } from "@/lib/connection-meta";
+import { protocolEnv } from "@/lib/fc/protocol-env";
 import { matchKnownPort, serialPortManager } from "@/lib/serial-port-manager";
 import {
   type RecentConnection,
@@ -104,7 +105,7 @@ async function openRecent(
         mode: conn.mode,
         bridgeUrl: conn.bridgeUrl,
       };
-      const transport = new NetMavlinkTransport(conn.proto);
+      const transport = new NetMavlinkTransport(conn.proto, protocolEnv.diagnostics);
       await transport.connect(endpoint);
       return { transport, meta: { ...base, type: conn.type, ...endpoint } };
     }
@@ -145,7 +146,7 @@ export function RecentConnections() {
     try {
       const { transport, meta } = await openRecent(conn);
       opened = transport;
-      const adapter = await createFcAdapter(conn.firmwareType);
+      const adapter = await createFcAdapter(conn.firmwareType, protocolEnv);
       const vehicleInfo = await adapter.connect(transport);
       const droneId = resolveNodeId();
       const droneName = `${vehicleInfo.firmwareVersionString} (${vehicleInfo.vehicleClass})`;

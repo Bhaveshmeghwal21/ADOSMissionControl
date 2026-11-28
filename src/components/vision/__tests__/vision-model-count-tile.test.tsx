@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 
 import { VisionModelCountTile } from "@/components/vision/VisionModelCountTile";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 import messages from "../../../../locales/en.json";
 

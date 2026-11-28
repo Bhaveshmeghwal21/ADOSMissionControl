@@ -55,8 +55,8 @@ export function FwApproachPanel() {
 
   useEffect(() => {
     const protocol = selectedProtocol;
-    if (!protocol?.getMixerConfig) return;
-    protocol.getMixerConfig().then((m) => {
+    if (!protocol?.facets.inav) return;
+    protocol.facets.inav.getMixerConfig().then((m) => {
       setPlatformType(m.platformType);
     }).catch(() => {
       // Leave platformType null on unsupported firmware.
@@ -65,10 +65,10 @@ export function FwApproachPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getFwApproach) { setError("FW approach config not available on this firmware"); return; }
+    if (!protocol?.facets.inav) { setError("FW approach config not available on this firmware"); return; }
     setLoading(true); setError(null);
     try {
-      const data = await protocol.getFwApproach();
+      const data = await protocol.facets.inav.getFwApproach();
       setFcSlots(data.map((s) => ({ ...s })));
       setSlots(data.map((s) => ({ ...s })));
     } catch (err) {
@@ -85,7 +85,7 @@ export function FwApproachPanel() {
 
   const handleSave = useCallback(async (idx: number) => {
     const protocol = selectedProtocol;
-    if (!protocol?.setFwApproach) { setError("FW approach write not available on this firmware"); return; }
+    if (!protocol?.facets.inav) { setError("FW approach write not available on this firmware"); return; }
     const slot = slots[idx];
     if ([slot.landHeading1, slot.landHeading2].some((h) => h < HEADING_MIN || h > HEADING_MAX)) {
       setError(`Land headings must be ${HEADING_MIN} to ${HEADING_MAX}`);
@@ -93,7 +93,7 @@ export function FwApproachPanel() {
     }
     setSavingIdx(idx); setError(null);
     try {
-      const result = await protocol.setFwApproach(slot);
+      const result = await protocol.facets.inav.setFwApproach(slot);
       if (!result.success) { setError(result.message); return; }
       setFcSlots((prev) => prev && prev.map((s, i) => (i === idx ? { ...slot } : s)));
     } catch (err) {

@@ -1,19 +1,12 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 import {
   createPluginBridge,
   type BridgeHandler,
   type BridgeTokenValidatorOptions,
 } from "@/lib/plugins/bridge";
-import { isDemoMode } from "@/lib/utils";
-import { acquireAgentStateFeed } from "@/lib/plugins/agent-state-feed";
-import {
-  agentStateOrigin,
-  isReservedEventTopic,
-  subscribePluginEvent,
-} from "@/lib/plugins/event-bus";
 import {
   pluginConfigKey,
   usePluginConfigCache,
@@ -22,12 +15,16 @@ import {
   PLUGIN_CAMERAS_EVENT,
   usePluginCameraNames,
 } from "@/lib/plugins/use-plugin-camera-names";
-import { PluginAgentClient } from "@/lib/agent/plugin-client";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
-import { resolveLanAgent } from "@/lib/agent/resolve-agent";
 
 import { useHostThemeVars } from "./host-theme-vars";
 import { liveHandlers, liveValidator, refusalLogger } from "./live-bridge-inputs";
+import {
+  useAgentConfigSeed,
+  useAgentStateForward,
+  useFrameEvent,
+  type FramePush,
+} from "./use-frame-event-channels";
 
 interface PluginIframeHostProps {
   pluginId: string;
@@ -222,6 +219,9 @@ export function PluginIframeHost({
   // the wrapper below reads them through `validatorRef.current`.
   const validatorEnabled = tokenValidator !== undefined;
 
+  // The frame bridge's `pushEvent`. Every host event below goes out through
+  // it, read at send time so a rebuilt bridge takes over.
+  const pushEventRef = useRef<FramePush | null>(null);
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe) return;
@@ -235,220 +235,67 @@ export function PluginIframeHost({
       onSecurityEvent: refusalLogger(pluginId),
       tokenValidator: validatorEnabled ? liveValidator(validatorRef) : undefined,
     });
-    return () => bridge.dispose();
+    pushEventRef.current = bridge.pushEvent;
+    return () => {
+      pushEventRef.current = null;
+      bridge.dispose();
+    };
   }, [pluginId, validatorEnabled]);
+  const push = useCallback<FramePush>(
+    (method, capability, args) => pushEventRef.current?.(method, capability, args),
+    [],
+  );
 
-  // Stream theme vars to the iframe once it loads, and on every change.
-  // Captures the iframe element by reference so the cleanup detaches
-  // from the same node we attached to, even if the ref later swaps.
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe || !themeVars) return;
-    const post = () => {
-      iframe.contentWindow?.postMessage(
-        {
-          id: "theme-" + Date.now(),
-          type: "event",
-          method: "theme.changed",
-          capability: "theme.useTheme",
-          args: themeVars,
-          version: 1,
-        },
-        "*",
-      );
-    };
-    iframe.addEventListener("load", post);
-    post();
-    return () => {
-      iframe.removeEventListener("load", post);
-    };
-  }, [themeVars]);
+  // Theme vars, on load and on every change.
+  const themeEvent = useMemo(
+    () => (themeVars ? { method: "theme.changed", capability: "theme.useTheme", args: themeVars } : null),
+    [themeVars],
+  );
+  useFrameEvent(iframeRef, push, themeEvent);
 
-  // Publish the minted capability token into the iframe on load and on every
-  // change, over the same one-way channel theme vars use. The bridge verifies
-  // `env.token` on every RPC but never tells the iframe what that value is —
-  // without this post, a validated iframe's every call is answered
-  // `capability_denied:token_missing`. Re-posting on `load` covers the mint
-  // resolving before the document is ready; re-posting on change covers a
-  // refresh after a verifier-side expiry.
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe || !token) return;
-    const post = () => {
-      iframe.contentWindow?.postMessage(
-        {
-          id: "token-" + Date.now(),
-          type: "event",
-          method: "capability.token",
-          capability: "",
-          args: { token },
-          version: 1,
-        },
-        "*",
-      );
-    };
-    iframe.addEventListener("load", post);
-    post();
-    return () => {
-      iframe.removeEventListener("load", post);
-    };
-  }, [token]);
+  // The minted capability token. The bridge verifies `env.token` on every RPC
+  // but never tells the iframe what that value is; without this event a
+  // validated iframe's every call is answered `capability_denied:token_missing`.
+  // The load re-post covers the mint resolving before the document is ready;
+  // the change re-post covers a refresh after a verifier-side expiry.
+  const tokenEvent = useMemo(
+    () => (token ? { method: "capability.token", capability: "", args: { token } } : null),
+    [token],
+  );
+  useFrameEvent(iframeRef, push, tokenEvent);
 
-  // Seed the plugin's config from the agent's own read-back on mount, so a
-  // setting written in an earlier session (or from another GCS) reaches the
-  // plugin's UI. A drone with no LAN agent leaves the plugin on its defaults
-  // until a write here records a value.
-  useEffect(() => {
-    if (!agentId || isDemoMode()) return;
-    const agent = resolveLanAgent(agentId);
-    if (!agent) return;
-    let cancelled = false;
-    new PluginAgentClient(agent.agentUrl, agent.apiKey)
-      .getConfig(pluginId)
-      .then((values) => {
-        if (!cancelled) usePluginConfigCache.getState().seed(agentId, pluginId, values);
-      })
-      .catch(() => {
-        // Unreadable (plugin host down, older agent): keep what is known.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [agentId, pluginId]);
-
-  // Deliver the plugin's per-drone config (the agent's read-back plus every
-  // value written since, from the plugin itself, the native parameter panel or
-  // the Skill Bar) as a `config.changed` event, on load and after every
-  // accepted write, so the plugin's UI reflects a setting changed anywhere.
-  // The SDK's `ctx.config.onChange` listens for this event.
+  // The plugin's per-drone config (the agent's read-back plus every value
+  // written since, from the plugin itself, the native parameter panel or the
+  // Skill Bar) as a `config.changed` event, so the plugin's UI reflects a
+  // setting changed anywhere. The SDK's `ctx.config.onChange` listens for it.
+  useAgentConfigSeed(agentId, pluginId);
   const knownConfig = usePluginConfigCache((s) =>
     agentId ? s.values[pluginConfigKey(agentId, pluginId)] : undefined,
   );
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe || !knownConfig) return;
-    const post = () => {
-      iframe.contentWindow?.postMessage(
-        {
-          id: "config-" + Date.now(),
-          type: "event",
-          method: "config.changed",
-          capability: "",
-          args: knownConfig,
-          version: 1,
-        },
-        "*",
-      );
-    };
-    iframe.addEventListener("load", post);
-    post();
-    return () => {
-      iframe.removeEventListener("load", post);
-    };
-  }, [knownConfig]);
+  const configEvent = useMemo(
+    () => (knownConfig ? { method: "config.changed", capability: "", args: knownConfig } : null),
+    [knownConfig],
+  );
+  useFrameEvent(iframeRef, push, configEvent);
 
-  // Forward this plugin's own agent-published state on this drone as host
-  // events whose method is the topic, which is what the SDK's
-  // `ctx.events.subscribe(topic)` listens for. The host holds the node's
-  // agent-state feed while the frame is mounted, so the state arrives however
-  // the node is reached (its fresh heartbeat slice when signed in, the same
-  // source the native HUD reads; else the node itself), each report once with
-  // the agent's report time on it. The latest report per topic is posted
-  // again when the frame document loads, so a report that arrived before the
-  // document was ready is not lost; it carries its own time, so the plugin
-  // does not take it for a new one. Only this plugin's own state on this
-  // drone reaches it, so no grant is needed; host-reserved namespaces are
-  // never forwarded so a state topic cannot pose as a host push.
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe || !agentId) return;
-    const origin = agentStateOrigin(pluginId, agentId);
-    const latest = new Map<string, unknown>();
-    const post = (topic: string, payload: unknown) => {
-      iframe.contentWindow?.postMessage(
-        {
-          id: "state-" + Date.now(),
-          type: "event",
-          method: topic,
-          capability: "",
-          args: payload,
-          version: 1,
-        },
-        "*",
-      );
-    };
-    const off = subscribePluginEvent("*", pluginId, (payload, topic, from) => {
-      if (from !== origin || isReservedEventTopic(topic)) return;
-      latest.set(topic, payload);
-      post(topic, payload);
-    });
-    const replay = () => {
-      for (const [topic, payload] of latest) post(topic, payload);
-    };
-    iframe.addEventListener("load", replay);
-    const release = acquireAgentStateFeed(pluginId, deviceIdFromNodeId(agentId) ?? agentId);
-    return () => {
-      off();
-      release();
-      iframe.removeEventListener("load", replay);
-    };
-  }, [pluginId, agentId]);
+  useAgentStateForward(iframeRef, push, pluginId, agentId);
 
   // The node's camera display names, so a plugin that holds a camera by id
-  // can show the operator's name for it. Posted on load and on every change,
-  // like the config; nothing is sent while the roster is unknown.
+  // can show the operator's name for it; nothing is sent while the roster is
+  // unknown.
   const cameraNames = usePluginCameraNames(
     agentId ? (deviceIdFromNodeId(agentId) ?? agentId) : null,
   );
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe || !cameraNames) return;
-    const post = () => {
-      iframe.contentWindow?.postMessage(
-        {
-          id: "cameras-" + Date.now(),
-          type: "event",
-          method: PLUGIN_CAMERAS_EVENT,
-          capability: "",
-          args: cameraNames,
-          version: 1,
-        },
-        "*",
-      );
-    };
-    iframe.addEventListener("load", post);
-    post();
-    return () => {
-      iframe.removeEventListener("load", post);
-    };
-  }, [cameraNames]);
+  const camerasEvent = useMemo(
+    () => (cameraNames ? { method: PLUGIN_CAMERAS_EVENT, capability: "", args: cameraNames } : null),
+    [cameraNames],
+  );
+  useFrameEvent(iframeRef, push, camerasEvent);
 
-  // Stream the latest host event to the iframe (e.g. video-overlay host
-  // props). Re-posts on every change and once on iframe load so an overlay
-  // that mounts mid-stream still receives the current payload. One-way and
-  // not capability-gated, mirroring the theme-vars channel.
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe || !hostEvent) return;
-    const post = () => {
-      iframe.contentWindow?.postMessage(
-        {
-          id: "hostevent-" + Date.now(),
-          type: "event",
-          method: hostEvent.method,
-          capability: hostEvent.capability,
-          args: hostEvent.args,
-          version: 1,
-        },
-        "*",
-      );
-    };
-    iframe.addEventListener("load", post);
-    post();
-    return () => {
-      iframe.removeEventListener("load", post);
-    };
-  }, [hostEvent]);
+  // The latest host event (e.g. video-overlay host props), so an overlay that
+  // mounts mid-stream still receives the current payload. One-way and not
+  // capability-gated, like the theme channel.
+  useFrameEvent(iframeRef, push, hostEvent);
 
   // An empty bundle URL would render `<iframe src="">`, which loads nothing and
   // trips the `frame-src` CSP ("Framing '' violates ..."). A plugin with no

@@ -6,6 +6,7 @@ import { Gamepad2, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useTelemetryFreshness } from "@/hooks/use-telemetry-freshness";
+import { useRingStamp } from "@/hooks/use-telemetry-latest";
 
 interface RcInputCardProps {
   className?: string;
@@ -22,7 +23,7 @@ const RC_RSSI_MAX = 254;
 
 export function RcInputCard({ className }: RcInputCardProps) {
   const tq = useTranslations("command.rcInputCard");
-  useTelemetryStore((s) => s._version);
+  useRingStamp("rc");
   const rc = useTelemetryStore((s) => s.rc);
   // The ring buffer keeps its last sample when the link dies, so the bars are
   // shown only while the RC channel is fresh or recently stale, never frozen.

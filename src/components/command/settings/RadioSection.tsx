@@ -29,14 +29,14 @@ import type { NodeProfile } from "@/lib/nodes/node-profile";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import {
   ConfigIntField,
   ConfigReadonlyRow,
   ConfigSelectField,
   ConfigToggleField,
 } from "./ConfigFields";
-import { configAdvertises, readConfigPath } from "./use-node-config";
+import { readConfigPath } from "./use-node-config";
 import { InfoNote, Section } from "./Section";
 
 interface SectionProps {
@@ -114,14 +114,6 @@ export function RadioSection({
     return (
       <Section title={t("title")} icon={RadioTower} blurb={t("blurb")}>
         {null}
-      </Section>
-    );
-  }
-
-  if (!configAdvertises(config, "video.wfb")) {
-    return (
-      <Section title={t("title")} icon={RadioTower} blurb={t("blurb")}>
-        <InfoNote>{t("notAdvertised")}</InfoNote>
       </Section>
     );
   }

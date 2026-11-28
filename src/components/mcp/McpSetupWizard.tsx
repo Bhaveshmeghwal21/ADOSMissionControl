@@ -40,8 +40,8 @@ import {
   localFleetEnvJsonSnippet,
   DEFAULT_FLEET_PATH,
   LOCAL_FLEET_FILENAME,
-  type McpRuntime,
 } from "./mcp-shared";
+import type { McpRuntime } from "@/stores/mcp-tab-store";
 import { CopyBlock } from "./CopyBlock";
 import { McpRuntimeToggle } from "./McpRuntimeToggle";
 import { downloadBlob } from "@/lib/download";

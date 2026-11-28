@@ -14,7 +14,7 @@
 
 import { agentMediaBase } from "@/lib/agent/video-url";
 import { whepKeyFor } from "@/lib/video/webrtc/whep-auth";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 

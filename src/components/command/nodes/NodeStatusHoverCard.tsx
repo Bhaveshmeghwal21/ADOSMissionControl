@@ -43,7 +43,7 @@ import { countRunning } from "@/lib/agent/service-state";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 
 /** The hover-card label for each host-only profile. */
 const HOST_LABEL = {
@@ -106,18 +106,12 @@ function HostMetrics({
  * transport-open-no-heartbeat → "Port open · no MAVLink"; else "FC
  * Disconnected". */
 function fcLinkState(status: {
-  fcConnected?: boolean;
   fcVariant?: string;
   fcFirmware?: string;
   transportOpen?: boolean;
   mavlinkAlive?: boolean;
 }): { label: string; level: StatusLevel } {
   const link = deriveMavlinkLink({
-    // The agent status types fc_connected as a required boolean while the
-    // per-node cloud fields leave it absent until a status carries one. The
-    // derivation only ever tests this for `=== true`, so an absent flag and an
-    // explicit false take the identical path.
-    fc_connected: status.fcConnected ?? false,
     transport_open: status.transportOpen,
     mavlink_alive: status.mavlinkAlive,
     fc_variant: status.fcVariant,
@@ -127,7 +121,7 @@ function fcLinkState(status: {
       return { label: "FC Connected", level: "good" };
     case "msp":
       return {
-        label: mspFcLabel(link.state, status.fcFirmware, status.fcVariant) ?? "FC (MSP)",
+        label: mspFcLabel(link.state, status.fcFirmware) ?? "FC (MSP)",
         level: "good",
       };
     case "silent":
@@ -253,13 +247,12 @@ function DroneBody({
 }) {
   const tq = useTranslations("command.nodeStatusHoverCard");
   const link = fcLinkState({
-    fcConnected: node.fcConnected,
     fcVariant: node.fcVariant,
     fcFirmware: node.fcFirmware,
     transportOpen: node.transportOpen,
     mavlinkAlive: status?.mavlinkAlive,
   });
-  const flav = fcFlavorLabel(node.fcFirmware, node.fcVariant, node.frameType);
+  const flav = fcFlavorLabel(node.fcFirmware, node.frameType);
   const portBaud =
     status?.transportOpen !== false && status?.fcPort
       ? `${status.fcPort}${status.fcBaud ? ` @ ${status.fcBaud}` : ""}`

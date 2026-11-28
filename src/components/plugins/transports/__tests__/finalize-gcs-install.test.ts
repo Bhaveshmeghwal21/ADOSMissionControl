@@ -9,7 +9,7 @@ import {
   buildIframeHtml,
   type FinalizeGcsInstallInputs,
 } from "../finalize-gcs-install";
-import { computeSha256 } from "../manifest-parse";
+import { computeSha256 } from "@/lib/plugins/manifest/manifest-parse";
 import { UNSIGNED_REFUSAL } from "@/lib/plugins/archive-signature";
 import { createSignerResolver } from "@/lib/plugins/node-signers";
 import { makeSigner } from "@/lib/plugins/__tests__/fixtures/test-signer";

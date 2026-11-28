@@ -119,3 +119,9 @@ export function parseNodePageContributions(contributes: unknown): GcsContributeR
     ...parseNodeSurfaceContributions(contributes.node_surfaces),
   ];
 }
+
+/** Stable sidebar / tab id for a plugin page: keyed by plugin id rather than
+ * install id so the remembered page survives a reinstall. */
+export function pluginPageId(pluginId: string, panelId: string): string {
+  return `x:${pluginId}/${panelId}`;
+}

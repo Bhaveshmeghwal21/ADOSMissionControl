@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { getFreshness, useClockTick } from "@/lib/agent/freshness";
 import type {
   CrsfLinkState,

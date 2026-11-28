@@ -40,7 +40,7 @@ export function AdjustmentsPanel() {
   const [error, setError] = useState<string | null>(null);
 
   const connected = !!selectedProtocol;
-  const canSave = !!selectedProtocol?.setAdjustmentRanges;
+  const canSave = !!selectedProtocol?.facets.msp;
   const hasDirty = useMemo(() => JSON.stringify(ranges) !== JSON.stringify(original), [ranges, original]);
   useUnsavedGuard(hasDirty);
 
@@ -48,14 +48,14 @@ export function AdjustmentsPanel() {
 
   const read = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getAdjustmentRanges) {
+    if (!protocol?.facets.msp) {
       setError("Adjustment ranges are not available on this connection");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const slots = (await protocol.getAdjustmentRanges()).filter((r) => r.rangeStart < r.rangeEnd);
+      const slots = (await protocol.facets.msp.getAdjustmentRanges()).filter((r) => r.rangeStart < r.rangeEnd);
       setRanges(slots);
       setOriginal(slots.map((r) => ({ ...r })));
       setHasLoaded(true);
@@ -72,10 +72,10 @@ export function AdjustmentsPanel() {
 
   async function handleSave() {
     const protocol = selectedProtocol;
-    if (!protocol?.setAdjustmentRanges) return;
+    if (!protocol?.facets.msp) return;
     setSaving(true);
     try {
-      const result = await protocol.setAdjustmentRanges(ranges);
+      const result = await protocol.facets.msp.setAdjustmentRanges(ranges);
       if (result.success) {
         setOriginal(ranges.map((r) => ({ ...r })));
         toast(t("adjustmentsSaved"), "success");

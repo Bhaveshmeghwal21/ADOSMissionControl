@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-import { SWEEP_HEADER_BYTES } from "@/components/drone-detail/map/sweep-cloud";
+import { SWEEP_HEADER_BYTES } from "@/lib/reconstruct/sweep-cloud";
 import { PILLARS, WALLS, ROOM_HALF_M } from "./mock-nav-world";
 
 /** One map-frame point (x north, y east, z up, metres). */

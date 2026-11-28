@@ -17,11 +17,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Camera, Loader2, Plus, RefreshCw } from "lucide-react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import {
   useAgentCapabilitiesStore,
   selectDeviceCapabilities,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useCameraManagerStore } from "@/stores/camera-manager-store";

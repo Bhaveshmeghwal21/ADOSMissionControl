@@ -277,7 +277,7 @@ describe("claimPairingCode (signed in)", () => {
     seedLiveRequest(ctx);
     await expect(
       invoke(pairing.claimPairingCode, ctx, { code: "ABC234" }),
-    ).rejects.toThrow(/Not authenticated/);
+    ).rejects.toThrow(/unauthenticated/);
     expect(ctx.db.rows("cmd_pairingRequests")[0].claimedBy).toBeUndefined();
   });
 
@@ -294,7 +294,7 @@ describe("preGenerateCode / getMyPendingCodes", () => {
   it("rejects an unauthenticated generator", async () => {
     const ctx = makeCtx();
     await expect(invoke(pairing.preGenerateCode, ctx, {})).rejects.toThrow(
-      /Not authenticated/,
+      /unauthenticated/,
     );
     expect(ctx.db.rows("cmd_pairingRequests")).toHaveLength(0);
   });

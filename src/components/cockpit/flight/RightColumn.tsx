@@ -52,7 +52,7 @@ import { useFlightGrid } from "./flight-context";
 import { rectStyle } from "./flight-grid";
 import { useFlightSheet } from "./flight-sheet";
 import { GIMBAL_PAD_PX, GimbalPad, useGimbalRateAvailable } from "./GimbalPad";
-import { useViewZoomStore } from "./view-zoom-store";
+import { useViewZoomStore } from "@/stores/view-zoom-store";
 
 export type RightItem = "shutter" | "photo_video_switch" | "zoom" | "gimbal_pad" | "camera_settings";
 

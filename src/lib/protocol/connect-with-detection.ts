@@ -13,6 +13,7 @@
 
 import { detectProtocol } from "./detector";
 import { createProtocolAdapter } from "./select-fc-adapter";
+import type { ProtocolEnv } from "./env";
 import type {
   DroneProtocol,
   FirmwareType,
@@ -29,10 +30,11 @@ import type {
  * there is no double-consumption of incoming frames.
  *
  * @param transport An already-connected byte-level transport.
+ * @param env The application's protocol environment for the adapter.
  * @returns The connected adapter, the vehicle identity, and the detected
  *   firmware family (persist this so a reconnect re-selects the same adapter).
  */
-export async function connectWithDetection(transport: Transport): Promise<{
+export async function connectWithDetection(transport: Transport, env: ProtocolEnv): Promise<{
   adapter: DroneProtocol;
   vehicleInfo: VehicleInfo;
   firmwareType: FirmwareType;
@@ -46,7 +48,7 @@ export async function connectWithDetection(transport: Transport): Promise<{
   const detection = await detectProtocol(send, onData);
   // A confirmed MSP link takes the MSP adapter whatever its variant: the
   // variant only names the family, and an unmodeled MSP board is still MSP.
-  const adapter = await createProtocolAdapter(detection.protocol === "msp" ? "msp" : "mavlink");
+  const adapter = await createProtocolAdapter(detection.protocol === "msp" ? "msp" : "mavlink", env);
   const vehicleInfo = await adapter.connect(transport);
 
   return { adapter, vehicleInfo, firmwareType: detection.firmwareType };

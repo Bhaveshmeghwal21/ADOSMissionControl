@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AgentClient, agentSupports } from "@/lib/agent/client";
-import type { AgentVersionInfo } from "@/lib/agent/types";
+import type { AgentVersion } from "@/lib/agent/agent-api.generated";
 
 describe("agentSupports", () => {
   it("returns true when capability is in the list", () => {
-    const info: AgentVersionInfo = {
+    const info: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.6",
       capabilities: ["status.full", "video.pipeline"],
@@ -15,7 +15,7 @@ describe("agentSupports", () => {
   });
 
   it("returns false when capability is missing", () => {
-    const info: AgentVersionInfo = {
+    const info: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.6",
       capabilities: ["status.full"],
@@ -49,7 +49,7 @@ describe("AgentClient.getVersion", () => {
   }
 
   it("returns parsed version on success", async () => {
-    const payload: AgentVersionInfo = {
+    const payload: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.6",
       capabilities: ["status.full", "version.endpoint"],
@@ -62,15 +62,6 @@ describe("AgentClient.getVersion", () => {
     expect(info).toEqual(payload);
   });
 
-  it("returns null when /api/version is missing (older agent)", async () => {
-    globalThis.fetch = vi.fn().mockResolvedValue(
-      new Response("not found", { status: 404 }),
-    );
-    const client = uniqueClient();
-    const info = await client.getVersion();
-    expect(info).toBeNull();
-  });
-
   it("returns null on network failure", async () => {
     globalThis.fetch = vi.fn().mockRejectedValue(new Error("ECONNREFUSED"));
     const client = uniqueClient();
@@ -79,7 +70,7 @@ describe("AgentClient.getVersion", () => {
   });
 
   it("caches the result across consecutive calls", async () => {
-    const payload: AgentVersionInfo = {
+    const payload: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.6",
       capabilities: ["status.full"],
@@ -97,7 +88,7 @@ describe("AgentClient.getVersion", () => {
   });
 
   it("force option bypasses cache", async () => {
-    const payload: AgentVersionInfo = {
+    const payload: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.6",
       capabilities: [],
@@ -127,7 +118,7 @@ describe("AgentClient.supports", () => {
   });
 
   it("returns true when capability is advertised", async () => {
-    const payload: AgentVersionInfo = {
+    const payload: AgentVersion = {
       api_version: "1",
       agent_version: "0.8.6",
       capabilities: ["video.pipeline"],
@@ -149,7 +140,7 @@ describe("AgentClient.supports", () => {
   });
 });
 
-describe("AgentClient.getFullStatus capability gating", () => {
+describe("AgentClient.getFullStatus", () => {
   let originalFetch: typeof fetch;
   let unique = 200;
 
@@ -162,38 +153,9 @@ describe("AgentClient.getFullStatus capability gating", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("skips /api/status/full when capability not advertised", async () => {
-    const versionPayload: AgentVersionInfo = {
-      api_version: "1",
-      agent_version: "0.7.0",
-      capabilities: [], // no status.full
-    };
-    const fetchSpy = vi.fn().mockImplementation(async (url: string) => {
-      if (url.includes("/api/version")) {
-        return new Response(JSON.stringify(versionPayload), { status: 200 });
-      }
-      // Should never be called
-      throw new Error(`Unexpected fetch: ${url}`);
-    });
-    globalThis.fetch = fetchSpy;
-    const client = new AgentClient(`http://gate-${unique}.local`);
-    const result = await client.getFullStatus();
-    expect(result).toBeNull();
-    const calls = fetchSpy.mock.calls.map((c) => c[0]);
-    expect(calls.some((c: string) => c.includes("/api/status/full"))).toBe(false);
-  });
-
-  it("calls /api/status/full when capability is advertised", async () => {
-    const versionPayload: AgentVersionInfo = {
-      api_version: "1",
-      agent_version: "0.8.6",
-      capabilities: ["status.full"],
-    };
+  it("reads /api/status/full directly, with no version probe", async () => {
     const fullPayload = { agent: { version: "0.8.6" } };
     const fetchSpy = vi.fn().mockImplementation(async (url: string) => {
-      if (url.includes("/api/version")) {
-        return new Response(JSON.stringify(versionPayload), { status: 200 });
-      }
       if (url.includes("/api/status/full")) {
         return new Response(JSON.stringify(fullPayload), { status: 200 });
       }
@@ -201,25 +163,17 @@ describe("AgentClient.getFullStatus capability gating", () => {
     });
     globalThis.fetch = fetchSpy;
     const client = new AgentClient(`http://gate-${unique}.local`);
-    const result = await client.getFullStatus();
-    expect(result).toEqual(fullPayload);
+    await expect(client.getFullStatus()).resolves.toEqual(fullPayload);
+    const calls = fetchSpy.mock.calls.map((c) => c[0]);
+    expect(calls.some((c: string) => c.includes("/api/version"))).toBe(false);
   });
 
-  it("calls /api/status/full and falls back when version is unavailable", async () => {
-    const fullPayload = { agent: { version: "unknown" } };
-    const fetchSpy = vi.fn().mockImplementation(async (url: string) => {
-      if (url.includes("/api/version")) {
-        return new Response("missing", { status: 404 });
-      }
-      if (url.includes("/api/status/full")) {
-        return new Response(JSON.stringify(fullPayload), { status: 200 });
-      }
-      throw new Error(`Unexpected fetch: ${url}`);
-    });
-    globalThis.fetch = fetchSpy;
+  it("throws on a 404 instead of answering null", async () => {
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response("missing", { status: 404 }));
     const client = new AgentClient(`http://gate-${unique}.local`);
-    const result = await client.getFullStatus();
-    expect(result).toEqual(fullPayload);
+    await expect(client.getFullStatus()).rejects.toThrow(/Agent API 404/);
   });
 });
 

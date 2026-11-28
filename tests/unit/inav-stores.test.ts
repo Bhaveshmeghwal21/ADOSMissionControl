@@ -10,30 +10,40 @@
 import { describe, it, expect, beforeEach, vi, type MockInstance } from "vitest";
 import { useSafehomeStore, SAFEHOME_MAX } from "@/stores/safehome-store";
 import { useGeozoneStore, GEOZONE_MAX, GEOZONE_VERTEX_MAX, GEOZONE_SHAPE, GEOZONE_TYPE } from "@/stores/geozone-store";
-import type { DroneProtocol } from "@/lib/protocol/types";
+import type { DroneProtocol, InavFacet } from "@/lib/protocol/types";
 import type { INavSafehome, INavGeozone, INavGeozoneVertex } from "@/lib/protocol/types/inav";
 
 // ── Fake protocol helpers ─────────────────────────────────────
 
+/** A protocol whose iNav facet is the given fake; `facets.inav` is non-optional so tests can assert on it. */
+type FakeProtocol = DroneProtocol & { facets: { inav: InavFacet } };
+
+/** A link with no iNav facet: safehomes and geozones are unavailable. */
+const NO_INAV = { facets: {} } as unknown as DroneProtocol;
+
+function withInav(inav: Partial<InavFacet>): FakeProtocol {
+  return { facets: { inav } } as unknown as FakeProtocol;
+}
+
 function makeFakeSafehomeProtocol(
   slots: INavSafehome[] = [],
   uploadResult = { success: true, resultCode: 0, message: "ok" },
-): Partial<DroneProtocol> {
-  return {
+): FakeProtocol {
+  return withInav({
     downloadSafehomes: vi.fn().mockResolvedValue(slots),
     uploadSafehomes: vi.fn().mockResolvedValue(uploadResult),
-  };
+  });
 }
 
 function makeFakeGeozoneProtocol(
   zones: INavGeozone[] = [],
   vertices: INavGeozoneVertex[] = [],
   uploadResult = { success: true, resultCode: 0, message: "ok" },
-): Partial<DroneProtocol> {
-  return {
+): FakeProtocol {
+  return withInav({
     downloadGeozones: vi.fn().mockResolvedValue({ zones, vertices }),
     uploadGeozones: vi.fn().mockResolvedValue(uploadResult),
-  };
+  });
 }
 
 function fakeSafehome(index: number, enabled = true): INavSafehome {
@@ -103,7 +113,7 @@ describe("useSafehomeStore", () => {
   });
 
   it("loadFromFc sets error if downloadSafehomes is missing", async () => {
-    const proto = {} as DroneProtocol;
+    const proto = NO_INAV;
     await useSafehomeStore.getState().loadFromFc(proto);
     expect(useSafehomeStore.getState().error).toBeTruthy();
   });
@@ -115,7 +125,7 @@ describe("useSafehomeStore", () => {
     const { dirty, error } = useSafehomeStore.getState();
     expect(dirty).toBe(false);
     expect(error).toBeNull();
-    expect(proto.uploadSafehomes).toHaveBeenCalledOnce();
+    expect(proto.facets.inav.uploadSafehomes).toHaveBeenCalledOnce();
   });
 
   it("uploadToFc sets error on protocol failure", async () => {
@@ -258,7 +268,7 @@ describe("useGeozoneStore", () => {
   });
 
   it("loadFromFc sets error if downloadGeozones is missing", async () => {
-    const proto = {} as DroneProtocol;
+    const proto = NO_INAV;
     await useGeozoneStore.getState().loadFromFc(proto);
     expect(useGeozoneStore.getState().error).toBeTruthy();
   });
@@ -271,8 +281,8 @@ describe("useGeozoneStore", () => {
     useGeozoneStore.getState().addVertex(id, { lat: 5, lon: 6 });
     const proto = makeFakeGeozoneProtocol();
     await useGeozoneStore.getState().uploadToFc(proto as DroneProtocol);
-    expect(proto.uploadGeozones).toHaveBeenCalledOnce();
-    const [, calledVerts] = (proto.uploadGeozones as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(proto.facets.inav.uploadGeozones).toHaveBeenCalledOnce();
+    const [, calledVerts] = vi.mocked(proto.facets.inav.uploadGeozones).mock.calls[0];
     expect(calledVerts).toHaveLength(3);
     expect(useGeozoneStore.getState().dirty).toBe(false);
   });
@@ -293,12 +303,12 @@ describe("useGeozoneStore", () => {
     const proto = makeFakeGeozoneProtocol();
 
     await useGeozoneStore.getState().uploadToFc(proto as DroneProtocol);
-    expect(proto.uploadGeozones).not.toHaveBeenCalled();
+    expect(proto.facets.inav.uploadGeozones).not.toHaveBeenCalled();
     expect(useGeozoneStore.getState().error).toMatch(/radius/);
 
     useGeozoneStore.getState().setCircle(id, 12.5, 77.5, 15000);
     await useGeozoneStore.getState().uploadToFc(proto as DroneProtocol);
-    const [zones, verts] = (proto.uploadGeozones as ReturnType<typeof vi.fn>).mock.calls[0];
+    const [zones, verts] = vi.mocked(proto.facets.inav.uploadGeozones).mock.calls[0];
     expect(zones[0].vertexCount).toBe(2);
     expect(verts).toEqual([{ geozoneId: id, vertexIdx: 0, lat: 12.5, lon: 77.5, radius: 15000 }]);
   });
@@ -343,9 +353,9 @@ describe("useSafehomeStore - slot 15 boundary", () => {
     useSafehomeStore.getState().setSlot(15, { lat: 13.01, lon: 77.70, enabled: true });
     const uploadProto = makeFakeSafehomeProtocol();
     await useSafehomeStore.getState().uploadToFc(uploadProto as DroneProtocol);
-    expect(uploadProto.uploadSafehomes).toHaveBeenCalledOnce();
+    expect(uploadProto.facets.inav.uploadSafehomes).toHaveBeenCalledOnce();
 
-    const capturedSlots = (uploadProto.uploadSafehomes as ReturnType<typeof vi.fn>).mock.calls[0][0] as INavSafehome[];
+    const capturedSlots = vi.mocked(uploadProto.facets.inav.uploadSafehomes).mock.calls[0][0];
     const downloadProto = makeFakeSafehomeProtocol(capturedSlots);
     await useSafehomeStore.getState().loadFromFc(downloadProto as DroneProtocol);
     expect(useSafehomeStore.getState().safehomes[15].lat).toBeCloseTo(13.01, 4);
@@ -368,7 +378,7 @@ describe("useGeozoneStore - 10-vertex polygon boundary", () => {
 
     const proto = makeFakeGeozoneProtocol();
     await useGeozoneStore.getState().uploadToFc(proto as DroneProtocol);
-    expect(proto.uploadGeozones).toHaveBeenCalledOnce();
+    expect(proto.facets.inav.uploadGeozones).toHaveBeenCalledOnce();
   });
 
   it("rejects an 11th vertex with an error", () => {
@@ -406,7 +416,7 @@ describe("useSafehomeStore - concurrent loadFromFc guard", () => {
       .mockReturnValueOnce(firstCall)
       .mockResolvedValue([]);
 
-    const proto = { downloadSafehomes: downloadFn } as unknown as DroneProtocol;
+    const proto = withInav({ downloadSafehomes: downloadFn });
 
     const p1 = useSafehomeStore.getState().loadFromFc(proto);
     const p2 = useSafehomeStore.getState().loadFromFc(proto);

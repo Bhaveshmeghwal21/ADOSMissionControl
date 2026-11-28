@@ -32,7 +32,7 @@ const mockClient = {
   setDisplayPage: vi.fn().mockResolvedValue({ ok: true }),
 };
 
-vi.mock("@/stores/agent-connection-store", () => ({
+vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({ agentUrl: "http://gs-node.local:8080", apiKey: null, client: mockClient }),
 }));
@@ -43,7 +43,7 @@ vi.mock("@/components/ui/toast", () => ({
 }));
 
 import { LcdRemoteControl } from "@/components/hardware/LcdRemoteControl";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 
 const initialCaps = useAgentCapabilitiesStore.getState();

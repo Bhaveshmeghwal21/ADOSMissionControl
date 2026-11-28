@@ -9,8 +9,17 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { z } from "zod";
 
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
+
+/** The persisted slice; a missing or malformed value falls back to its default. */
+const PersistedPrefs = z
+  .object({
+    voicePrompts: z.boolean().catch(true),
+    onScreenSticks: z.boolean().catch(layoutSpec.on_screen_sticks.default),
+  })
+  .catch({ voicePrompts: true, onScreenSticks: layoutSpec.on_screen_sticks.default });
 
 interface CockpitPrefsState {
   voicePrompts: boolean;
@@ -31,6 +40,10 @@ export const useCockpitPrefsStore = create<CockpitPrefsState>()(
       name: "altcmd:cockpit-prefs",
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ voicePrompts: s.voicePrompts, onScreenSticks: s.onScreenSticks }),
+      // v0 was the same shape, unversioned. Bump `version` and add a branch
+      // here when the persisted shape changes.
+      version: 1,
+      migrate: (persisted) => PersistedPrefs.parse(persisted),
     },
   ),
 );

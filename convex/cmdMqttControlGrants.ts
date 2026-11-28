@@ -39,7 +39,7 @@
 
 import { v } from "convex/values";
 import { action, internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { optionalUser, requireUser } from "./lib/callerAuth";
 import { internal } from "./_generated/api";
 import { buildPasswdEntry } from "./mosquittoPasswd";
 
@@ -88,8 +88,7 @@ export const mint = action({
   // it; nothing else of the operator's is touched.
   args: { replaces: v.optional(v.string()) },
   handler: async (ctx, { replaces }): Promise<GrantMintResult> => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
 
     // Scope is derived, never accepted from the caller.
     const deviceIds: string[] = await ctx.runQuery(
@@ -181,7 +180,7 @@ export const insert = internalMutation({
 export const myCurrent = query({
   args: { principal: v.string() },
   handler: async (ctx, { principal }) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await optionalUser(ctx);
     if (!userId) return null;
     const row = await ctx.db
       .query("cmd_mqttControlGrants")
@@ -205,8 +204,7 @@ export const myCurrent = query({
 export const revoke = mutation({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
     const rows = await ctx.db
       .query("cmd_mqttControlGrants")
       .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -232,8 +230,7 @@ export const revoke = mutation({
 export const confirmWrite = mutation({
   args: { principal: v.string() },
   handler: async (ctx, { principal }) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
+    const userId = await requireUser(ctx);
     const row = await ctx.db
       .query("cmd_mqttControlGrants")
       .withIndex("by_principal", (q) => q.eq("principal", principal))

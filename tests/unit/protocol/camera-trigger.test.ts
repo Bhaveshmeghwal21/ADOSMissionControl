@@ -15,7 +15,7 @@
 import { describe, it, expect } from "vitest";
 
 import { decodeCameraTrigger } from "@/lib/protocol/messages/peripheral";
-import { PAYLOAD_LENGTHS } from "@/lib/protocol/mavlink-crc-extra";
+import { PAYLOAD_LENGTHS } from "@/lib/protocol/mavlink-wire.generated";
 
 /** A canonical 12-byte CAMERA_TRIGGER payload. */
 function payload(timeUsec: bigint, seq: number): DataView {

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { Trash2 } from "lucide-react";
 import { communityApi } from "@/lib/community-api";
 import { useConvexSkipQueryState } from "@/hooks/use-convex-skip-query";
@@ -46,7 +47,7 @@ export function CommunityComments({ targetType, targetId }: CommunityCommentsPro
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setPostError(
-        msg.includes("Not authenticated")
+        err instanceof ConvexError && err.data === "unauthenticated"
           ? "Sign in again to post a comment."
           : `Could not post the comment: ${msg}`,
       );

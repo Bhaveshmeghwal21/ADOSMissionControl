@@ -24,10 +24,10 @@ export function agentMediaBase(lastIp: string | undefined): string | null {
   return lastIp ? `http://${lastIp}:8080` : null;
 }
 
-/** Resolve a WHEP path the agent advertised into a playable URL. A RELATIVE
- * path (starts with `/`) — the contract of current agents — is prefixed with
- * the agent base to become an absolute same-origin URL. An already-absolute
- * URL (older agent / CDN / relay) is left untouched. Returns `null` when
+/** Resolve a WHEP path into a playable URL. A RELATIVE path (starts with
+ * `/`), the only form the agent advertises, is prefixed with the agent base
+ * to become an absolute same-origin URL. An already-absolute URL (the demo
+ * fixtures, a manual override) is left untouched. Returns `null` when
  * nothing is advertised or a relative path has no base to resolve against. */
 export function resolveMediaPath(
   path: string | null | undefined,

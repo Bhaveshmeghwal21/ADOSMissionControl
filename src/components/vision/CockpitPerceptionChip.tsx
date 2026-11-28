@@ -35,7 +35,7 @@ import {
   tierLabel,
 } from "@/lib/vision/perception-health";
 import { VISION_NOT_RUNNING_COPY, detectionVersionNotice } from "@/lib/agent/vision-detections-ws";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useVisionDetectionsStore } from "@/stores/vision-detections-store";
 
 export function CockpitPerceptionChip({ droneId }: { droneId: string }) {

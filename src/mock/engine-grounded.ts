@@ -1,15 +1,14 @@
 /**
  * Tick for a demo drone on the ground after a Land command
  * (mock-protocol-flight). It holds its touchdown point with motors idle and
- * keeps heartbeating its own arm state and mode, so the registry and the
- * selected-drone store track a landed vehicle, and a disarmed one once the
- * operator disarms it.
+ * keeps heartbeating its own arm state and mode through its protocol, so the
+ * drone-manager bridge feeds the registry and this drone's telemetry record a
+ * landed vehicle, and a disarmed one once the operator disarms it.
  *
  * @license GPL-3.0-only
  */
 
 import { useNodeRegistryStore } from "@/stores/node-registry";
-import { useTelemetryStore } from "@/stores/telemetry-store";
 import type { MockProtocol } from "./mock-protocol";
 import { SENSOR_MASK } from "./engine-telemetry";
 import { mockEkfFlags } from "./mock-ekf-source";
@@ -45,16 +44,14 @@ export function tickGroundedDrone(
   const heading = position?.heading ?? 0;
   const battery = fc?.battery && { ...fc.battery, timestamp: now, current: 0 };
   const gps = fc?.gps && { ...fc.gps, timestamp: now };
-  useTelemetryStore.getState().pushBatch({
-    attitude: { timestamp: now, roll: 0, pitch: 0, yaw: heading, rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0 },
-    ...(position ? { position } : {}),
-    // A landed drone keeps reporting its pack and fix, so the take-off checks
-    // read real values again after a Land instead of going stale.
-    ...(battery ? { battery } : {}),
-    ...(gps ? { gps } : {}),
-    vfr: { timestamp: now, airspeed: 0, groundspeed: 0, heading, throttle: 0, alt: position?.alt ?? 0, climb: 0 },
-    rc: { timestamp: now, channels: IDLE_RC, rssi: 230 },
-  });
+  protocol.emitAttitude({ timestamp: now, roll: 0, pitch: 0, yaw: heading, rollSpeed: 0, pitchSpeed: 0, yawSpeed: 0 });
+  if (position) protocol.emitPosition(position);
+  // A landed drone keeps reporting its pack and fix, so the take-off checks
+  // read real values again after a Land instead of going stale.
+  if (battery) protocol.emitBattery({ ...battery, id: 0 });
+  if (gps) protocol.emitGps(gps);
+  protocol.emitVfr({ timestamp: now, airspeed: 0, groundspeed: 0, heading, throttle: 0, alt: position?.alt ?? 0, climb: 0 });
+  protocol.emitRc({ timestamp: now, channels: IDLE_RC, rssi: 230 });
   protocol.setRcChannelValues(IDLE_RC);
   if (tickCount % 5 === 0) {
     protocol.emitHeartbeat(protocol.flight.armed, protocol.flight.mode);

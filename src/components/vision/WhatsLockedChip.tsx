@@ -33,7 +33,7 @@ import { useClockTick } from "@/lib/agent/freshness";
 import type { FollowState } from "@/lib/hud/nav-types";
 import { perceptionFeedState, staleReason } from "@/lib/vision/perception-health";
 import { classWord, holdReasonWord } from "@/lib/vision/target-format";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useClockStore } from "@/stores/clock-store";
 import { FOLLOW_STALE_MS, useNavStreamStore } from "@/stores/nav-stream-store";
 import { useSelectedTargetStore } from "@/stores/selected-target-store";

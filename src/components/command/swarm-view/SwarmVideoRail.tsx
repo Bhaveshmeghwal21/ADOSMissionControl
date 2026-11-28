@@ -29,7 +29,7 @@ import { Crosshair, Expand, Video } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { formatCommandAge } from "@/hooks/use-command-agent-fleet";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { StatusDot } from "@/components/ui/status-dot";
 import { VideoFeedCard } from "@/components/command/shared/VideoFeedCard";
 import type { SwarmBeaconRow } from "@/stores/swarm-beacon-store";

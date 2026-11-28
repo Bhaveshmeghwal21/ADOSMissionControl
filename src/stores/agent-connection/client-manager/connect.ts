@@ -8,7 +8,7 @@ import { useAgentPluginInventoryStore } from "../../agent-plugin-inventory-store
 import { useFleetNetworkStore } from "../../fleet-network-store";
 import { useVideoStore } from "../../video-store";
 import { resolveAgentWhepUrl } from "@/lib/video/rewrite-whep-host";
-import { useAgentCapabilitiesStore } from "../../agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "../../agent-capabilities";
 import { useLocalNodesStore } from "../../local-nodes-store";
 import { usePairingStore } from "../../pairing-store";
 import { useCommandFleetStore } from "../../command-fleet-store";

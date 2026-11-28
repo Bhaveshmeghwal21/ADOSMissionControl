@@ -59,20 +59,18 @@ function scalarMap(v: unknown, skip: (key: string) => boolean = () => false): Re
   return out;
 }
 
-function strings(v: unknown): string[] {
-  return Array.isArray(v) ? v.filter((s): s is string => typeof s === "string" && s !== "") : [];
-}
-
 function parseParams(raw: unknown): ParamRow[] {
   if (!Array.isArray(raw)) return [];
   const out: ParamRow[] = [];
   for (const r of raw) {
     const name = isObj(r) ? str(r.name) : null;
-    if (name && isObj(r) && isScalar(r.value)) {
-      out.push({ name, value: r.value, have: typeof r.have === "number" && Number.isFinite(r.have) ? r.have : null });
-    }
+    if (name && isObj(r) && isScalar(r.value)) out.push({ name, value: r.value, have: num(r.have) });
   }
   return out;
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((s): s is string => typeof s === "string" && s !== "") : [];
 }
 
 export function parseAction(raw: unknown): SetupAction | null {
@@ -293,9 +291,10 @@ export function applyFrame(status: SetupStatus, frame: SetupFrame): SetupStatus 
   }
 }
 
-/** Whether the status needs a full read: none yet, or one taken while the
- *  agent was still restarting (no uid or firmware yet), which stream frames
- *  never fill in. */
+/** Whether a stream frame should trigger a full status read: frames carry
+ *  steps and wizards only, never the FC's identity, so a status read while
+ *  the agent was still restarting (no uid or firmware yet) stays stale until
+ *  read again. */
 export function needsFullStatus(status: SetupStatus | null): boolean {
   return !status || !status.uid || !status.firmware;
 }

@@ -41,7 +41,7 @@ import type JSZip from "jszip";
 
 import { PLUGIN_FRAME_HEAD } from "@/lib/plugins/iframe-csp";
 import type { InstallManifestSummary } from "../install-dialog/types";
-import { computeSha256 } from "./manifest-parse";
+import { computeSha256 } from "@/lib/plugins/manifest/manifest-parse";
 import type { PluginParameter } from "@/lib/plugins/parameters/schema";
 import type { GcsIsolation } from "@/lib/plugins/types";
 import {
@@ -255,7 +255,15 @@ export async function finalizeGcsInstall(
           `archive fetch failed: HTTP ${res.status}`,
         );
       }
-      archive = await res.blob();
+      try {
+        // The proxy streams the body; one past its ceiling is cut off mid-read.
+        archive = await res.blob();
+      } catch (err) {
+        throw new FinalizeGcsInstallError(
+          "fetch-archive",
+          err instanceof Error ? err.message : String(err),
+        );
+      }
       const expected = inputs.expectedSha256?.trim().toLowerCase();
       if (expected && (await computeSha256(archive)) !== expected) {
         throw new FinalizeGcsInstallError(

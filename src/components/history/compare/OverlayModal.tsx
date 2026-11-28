@@ -15,6 +15,7 @@ import { X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import type { FlightRecord } from "@/lib/types";
 import { formatDuration } from "@/lib/utils";
+import { SERIES_COLORS } from "@/lib/theme/chart-palette";
 
 const OverlayMapInner = dynamic(() => import("./OverlayMapInner"), {
   ssr: false,
@@ -24,10 +25,6 @@ const OverlayMapInner = dynamic(() => import("./OverlayMapInner"), {
     </div>
   ),
 });
-
-const COLORS = [
-  "#3a82ff", "#eab308", "#22c55e", "#ef4444", "#a855f7",
-];
 
 interface OverlayModalProps {
   open: boolean;
@@ -82,7 +79,7 @@ function Legend({ records }: { records: FlightRecord[] }) {
     <div className="flex items-center gap-3 text-[10px] font-mono flex-wrap">
       {records.map((r, i) => (
         <span key={r.id} className="flex items-center gap-1">
-          <span className="inline-block w-3 h-1 rounded-sm" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
+          <span className="inline-block w-3 h-1 rounded-sm" style={{ backgroundColor: SERIES_COLORS[i % SERIES_COLORS.length] }} />
           <span className="text-text-secondary">{r.customName ?? r.droneName}</span>
         </span>
       ))}
@@ -114,7 +111,7 @@ function OverlayStatsTable({ records }: { records: FlightRecord[] }) {
             <tr className="border-b border-border-default">
               <th className="text-left py-1.5 px-2 text-[10px] uppercase text-text-secondary font-semibold">{tq("metric")}</th>
               {records.map((r, i) => (
-                <th key={r.id} className="text-right py-1.5 px-2 text-[10px] uppercase font-semibold" style={{ color: COLORS[i % COLORS.length] }}>
+                <th key={r.id} className="text-right py-1.5 px-2 text-[10px] uppercase font-semibold" style={{ color: SERIES_COLORS[i % SERIES_COLORS.length] }}>
                   {String.fromCharCode(65 + i)}
                 </th>
               ))}

@@ -197,8 +197,10 @@ through `useParamPanelActions(params)`. Add one `{ name, value, type: 9 }` mock
 param per parameter, wire the panel into the configuration tab navigation, add
 `useArmedLock()`, and smoke it in `npm run demo`.
 
-**New MAVLink decoder.** Add the ID and `CRC_EXTRA` (and payload length) in
-`mavlink-crc-extra.ts`, and a `decodeX(dv)` in the matching
+**New MAVLink decoder.** List the message in the agent's
+`crates/ados-protocol/mavlink-wire.toml` and run its codegen (it regenerates
+`src/lib/protocol/mavlink-wire.generated.ts` with the `CRC_EXTRA` and payload
+length), and add a `decodeX(dv)` in the matching
 `src/lib/protocol/messages/*.ts` file. Define the callback type under
 `src/lib/protocol/types/`, add `onMyNew()` to `DroneProtocol`, add the handler
 in `src/lib/protocol/handlers/`, wire it in

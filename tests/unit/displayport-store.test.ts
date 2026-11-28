@@ -6,24 +6,25 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import { useDisplayPortStore } from "@/stores/displayport-store";
-import type { DroneProtocol } from "@/lib/protocol/types";
+import type { DroneProtocol, MspFacet } from "@/lib/protocol/types";
 import type { DisplayPortOp } from "@/lib/protocol/msp/decoders/config/displayport";
 
 function fakeProto() {
   let emit: ((op: DisplayPortOp) => void) | null = null;
-  const proto = {
+  const msp: Partial<MspFacet> = {
     onDisplayPort: (cb: (op: DisplayPortOp) => void) => {
       emit = cb;
       return () => {
         emit = null;
       };
     },
-  } as Partial<DroneProtocol>;
+  };
+  const proto = { facets: { msp } } as unknown as DroneProtocol;
   const send = (op: DisplayPortOp) => {
     if (!emit) throw new Error("not attached");
     emit(op);
   };
-  return { proto: proto as DroneProtocol, send };
+  return { proto, send };
 }
 
 describe("displayport-store", () => {
@@ -50,8 +51,8 @@ describe("displayport-store", () => {
     expect(useDisplayPortStore.getState().resolutionLabel).toContain("60x22");
   });
 
-  it("attach is inert when the protocol lacks onDisplayPort", () => {
-    useDisplayPortStore.getState().attach({} as DroneProtocol);
+  it("attach is inert when the link carries no MSP facet", () => {
+    useDisplayPortStore.getState().attach({ facets: {} } as unknown as DroneProtocol);
     expect(useDisplayPortStore.getState().attached).toBe(false);
   });
 });

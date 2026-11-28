@@ -10,12 +10,9 @@
  */
 
 import { isDemoMode } from "@/lib/utils";
-import { BatteryHealthSchema, type BatteryHealth } from "@/lib/agent/schemas/battery";
-import {
-  GroundStationApiError,
-  gsRequest,
-  type RequestContext,
-} from "@/lib/api/ground-station/request";
+import { AGENT_ROUTES, type BatteryHealth } from "@/lib/agent/agent-api.generated";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { gsRequest, type RequestContext } from "@/lib/api/ground-station/request";
 import type {
   CaptureSessionSummary,
   ClockStatus,
@@ -43,7 +40,8 @@ export function getStorage(ctx: RequestContext): Promise<StorageStatus> {
 }
 
 export async function getBattery(ctx: RequestContext): Promise<BatteryHealth> {
-  return BatteryHealthSchema.parse(await gsRequest<unknown>(ctx, "/api/v1/battery"));
+  const route = AGENT_ROUTES.getV1Battery;
+  return route.response.parse(await gsRequest<unknown>(ctx, route.path));
 }
 
 /** Store a contract `rig.json` document on the node. A document the node's
@@ -69,7 +67,7 @@ export async function listCaptureSessions(
     );
     return [...body.sessions].sort((a, b) => b.started_at_utc.localeCompare(a.started_at_utc));
   } catch (err) {
-    if (err instanceof GroundStationApiError && (err.status === 404 || err.status === 503)) {
+    if (err instanceof AgentHttpError && (err.status === 404 || err.status === 503)) {
       return null;
     }
     throw err;

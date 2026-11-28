@@ -20,7 +20,7 @@
  */
 
 import { useEffect, useRef } from "react";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { onUnexpectedDisconnect } from "@/stores/drone-manager";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";

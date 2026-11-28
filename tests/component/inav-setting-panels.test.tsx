@@ -34,27 +34,31 @@ vi.mock("@/hooks/use-unsaved-guard", () => ({
 
 const FIRMWARE = new Set<string>(FIRMWARE_SETTING_NAMES);
 
-/** A settings capability that knows exactly the firmware's names. */
+/** An iNav link whose settings capability knows exactly the firmware's names. */
 function firmwareProtocol(requested: string[]) {
   const check = (name: string) => {
     requested.push(name);
     if (!FIRMWARE.has(name)) throw new SettingsError(`Failed to read setting "${name}"`, name);
   };
   return {
-    settings: {
-      getSetting: vi.fn(async (name: string) => {
-        check(name);
-        return { type: "uint8" as const, value: 1 };
-      }),
-      setSetting: vi.fn().mockResolvedValue({ success: true, resultCode: 0, message: "OK" }),
-      getSettingInfo: vi.fn(async (name: string) => {
-        check(name);
-        return {
-          name, pgId: 0, type: 0, section: 0, mode: 0, min: 0, max: 255,
-          index: 0, profileCurrent: 0, profileCount: 1,
-        };
-      }),
-      enumerate: vi.fn().mockResolvedValue([]),
+    facets: {
+      inav: {
+        settings: {
+          getSetting: vi.fn(async (name: string) => {
+            check(name);
+            return { type: "uint8" as const, value: 1 };
+          }),
+          setSetting: vi.fn().mockResolvedValue({ success: true, resultCode: 0, message: "OK" }),
+          getSettingInfo: vi.fn(async (name: string) => {
+            check(name);
+            return {
+              name, pgId: 0, type: 0, section: 0, mode: 0, min: 0, max: 255,
+              index: 0, profileCurrent: 0, profileCount: 1,
+            };
+          }),
+          enumerate: vi.fn().mockResolvedValue([]),
+        },
+      },
     },
   };
 }

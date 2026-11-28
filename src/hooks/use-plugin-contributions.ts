@@ -43,6 +43,7 @@ import { useConvex } from "convex/react";
 import { useTranslations } from "next-intl";
 
 import { isDemoMode } from "@/lib/utils";
+import { useDemoModule } from "@/lib/demo/load";
 import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { useAuthStore } from "@/stores/auth-store";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
@@ -118,6 +119,9 @@ export function usePluginContributions(
   nodeProfile?: PairedNodeProfile,
 ): ReadonlyArray<SlottedContribution> {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const demo = isDemoMode();
+  const demoFollowMe = useDemoModule("followMe", demo);
+  const demoExtensionPages = useDemoModule("extensionPages", demo);
 
   const installs = useConvexSkipQuery(api.cmdPlugins.listForDeviceWithDetail, {
     args: { deviceId: deviceId ?? undefined },
@@ -354,7 +358,11 @@ export function usePluginContributions(
 
   // ── Build the stable, sorted contribution list ──────────────────────
   return useMemo(() => {
-    if (isDemoMode()) return demoInlineContributions(deviceId, slot, nodeProfile);
+    if (demo) {
+      return demoFollowMe && demoExtensionPages
+        ? demoInlineContributions({ followMe: demoFollowMe, extensionPages: demoExtensionPages }, deviceId, slot, nodeProfile)
+        : EMPTY;
+    }
     if (!slotRows) return EMPTY;
 
     const built: Array<{ contribution: SlottedContribution; order: number }> = [];
@@ -410,5 +418,5 @@ export function usePluginContributions(
       return a.contribution.pluginId.localeCompare(b.contribution.pluginId);
     });
     return built.map((b) => b.contribution);
-  }, [slotRows, loaded, handlers, bundleErrors, retry, slot, nodeProfile, deviceId, t]);
+  }, [slotRows, loaded, handlers, bundleErrors, retry, slot, nodeProfile, deviceId, t, demo, demoFollowMe, demoExtensionPages]);
 }

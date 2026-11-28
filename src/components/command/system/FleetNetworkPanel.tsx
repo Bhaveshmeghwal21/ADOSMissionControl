@@ -14,7 +14,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, Network, Wifi } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NO_DATA_GLYPH } from "@/lib/hud-draw";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useFleetNetworkStore } from "@/stores/fleet-network-store";
 import { useMqttBrokerTest } from "@/hooks/use-mqtt-broker-test";
 import { CollapsibleSection } from "./shared";

@@ -19,30 +19,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { resolveLanAgentUrl, resolvePairedApiKey } from "@/lib/agent/resolve-agent";
 import { isDemoMode } from "@/lib/utils";
-import { demoSetupTransport } from "@/mock/mock-fc-setup";
+import { demoSetupTransport } from "@/lib/demo/lazy-clients";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 import {
   abortWizard,
-  agentSetupTransport,
   fetchSetupStatus,
   rerunStep,
   revertToSnapshot,
   runStepAction,
-  setupErrorKey,
   resumeWizard,
+  setupFailureText,
   startWizard,
   type SetupTransport,
 } from "./client";
 import { applyFrame, needsFullStatus, withStep, withWizard } from "./parse";
-import { setupRefusalText } from "./strings";
+import { agentSetupTransport } from "./transport";
 import type { SetupStatus, SetupStep, SetupValue, Wizard } from "./types";
 
 export interface FcSetupController {
   status: SetupStatus | null;
   /** True until the first read settles. */
   loading: boolean;
-  /** The last failed read, or null. */
+  /** The last failed read as display text (the engine's message, or "not
+   *  available on this node" for a 503), or null. */
   loadError: string | null;
   /** The last refused or failed request, as display text, or null. */
   requestError: string | null;
@@ -65,12 +65,6 @@ export interface FcSetupController {
  *  while the status lacks the FC's identity; keepalives arrive at 1 Hz, so
  *  this holds those reads to one every 2 s. */
 const FRAME_REREAD_MS = 2000;
-
-function requestMessage(err: unknown): string {
-  const key = setupErrorKey(err);
-  if (key) return setupRefusalText(key);
-  return err instanceof Error ? err.message : String(err);
-}
 
 /** The setup transport for a drone, or null when it has no reachable agent. */
 export function useDroneSetupTransport(droneId: string | null | undefined): SetupTransport | null {
@@ -115,7 +109,7 @@ export function useFcSetup(transport: SetupTransport | null): FcSetupController 
       setLoadError(null);
     } catch (err) {
       failed.current = true;
-      if (live.current) setLoadError(requestMessage(err));
+      if (live.current) setLoadError(setupFailureText(err));
     } finally {
       reading.current = false;
       if (live.current) setLoading(false);
@@ -151,7 +145,7 @@ export function useFcSetup(transport: SetupTransport | null): FcSetupController 
     try {
       return await run(transport);
     } catch (err) {
-      if (live.current) setRequestError(requestMessage(err));
+      if (live.current) setRequestError(setupFailureText(err));
       return null;
     } finally {
       if (live.current) setBusy(null);

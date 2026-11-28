@@ -1,6 +1,7 @@
 import { query, mutation, type MutationCtx } from "./_generated/server";
 import { v, type Infer } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
+import { paginationOptsValidator } from "convex/server";
+import { requireAdmin } from "./lib/callerAuth";
 import { internal } from "./_generated/api";
 import {
   CONTACT_GLOBAL_POLICY,
@@ -107,20 +108,11 @@ export const submit = mutation({
   },
 });
 
+/** Admin read of the submissions, newest first, one page at a time. */
 export const list = query({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (!userId) throw new Error("Not authenticated");
-
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .first();
-    if (!profile || profile.role !== "admin") {
-      throw new Error("Admin access required");
-    }
-
-    return await ctx.db.query("contactSubmissions").order("desc").collect();
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    await requireAdmin(ctx);
+    return await ctx.db.query("contactSubmissions").order("desc").paginate(paginationOpts);
   },
 });

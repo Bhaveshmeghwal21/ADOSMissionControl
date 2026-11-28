@@ -3,6 +3,7 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
+import { parseNodeProfile } from "@/lib/nodes/node-profile";
 import { deriveProfile } from "../derivers";
 
 describe("deriveProfile", () => {
@@ -16,8 +17,9 @@ describe("deriveProfile", () => {
     expect(deriveProfile({ node_profile: "visor" })).toBe("visor");
   });
 
-  it("reads a legacy heartbeat with no profile as a drone", () => {
-    expect(deriveProfile({})).toBe("drone");
+  it("returns undefined for a payload without a profile so the store keeps the prior one", () => {
+    expect(deriveProfile({})).toBeUndefined();
+    expect(deriveProfile({ profile: null })).toBeUndefined();
   });
 
   it("keeps a profile it does not know as unknown instead of clamping it to drone", () => {
@@ -27,5 +29,13 @@ describe("deriveProfile", () => {
     // Warned once per unknown value, not at heartbeat rate.
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+});
+
+describe("parseNodeProfile", () => {
+  it("reads a profile not reported yet as unknown, never as a drone", () => {
+    expect(parseNodeProfile(undefined)).toBe("unknown");
+    expect(parseNodeProfile(null)).toBe("unknown");
+    expect(parseNodeProfile("")).toBe("unknown");
   });
 });

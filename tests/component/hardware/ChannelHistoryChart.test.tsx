@@ -10,10 +10,8 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { screen } from "@testing-library/react";
 import { renderWithIntl } from "../../helpers/intl-wrapper";
-import {
-  ChannelHistoryChart,
-  type HoppingState,
-} from "@/components/hardware/ChannelHistoryChart";
+import { ChannelHistoryChart } from "@/components/hardware/ChannelHistoryChart";
+import type { HoppingState } from "@/lib/agent/agent-client/types";
 
 // Recharts requires a non-zero container size for ResponsiveContainer to
 // render its children. jsdom returns 0 by default; this stub lets the

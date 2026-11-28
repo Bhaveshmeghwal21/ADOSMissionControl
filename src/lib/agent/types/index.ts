@@ -7,4 +7,3 @@
 export * from "./status";
 export * from "./setup";
 export * from "./full-status";
-export * from "./pairing";

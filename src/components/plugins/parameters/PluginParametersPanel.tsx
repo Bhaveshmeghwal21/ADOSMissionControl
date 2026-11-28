@@ -44,7 +44,7 @@ import {
 import { loadPluginLocale, type PluginLocaleBundle } from "@/lib/plugins/plugin-locale";
 import { writePluginConfigValue } from "@/lib/skills/plugin-config-writer";
 import { isDemoMode } from "@/lib/utils";
-import { demoExtensionLocale } from "@/mock/extension-locales";
+import { useDemoModule } from "@/lib/demo/load";
 
 import { ParameterControl } from "./ParameterControl";
 
@@ -142,6 +142,7 @@ export function PluginParametersPanel({
   // Demo mode has no node to read the bundle from; it ships the published
   // English bundles of the extensions it installs.
   const demo = isDemoMode();
+  const demoLocales = useDemoModule("extensionLocales", demo);
   useEffect(() => {
     if (parameters.length === 0 || demo) return;
     const reach = resolveNodeAgentReach(droneId);
@@ -154,7 +155,9 @@ export function PluginParametersPanel({
       alive = false;
     };
   }, [droneId, pluginId, lang, parameters.length, demo]);
-  const strings: PluginLocaleBundle = demo ? demoExtensionLocale(pluginId) : fetched;
+  const strings: PluginLocaleBundle = demo
+    ? demoLocales?.demoExtensionLocale(pluginId) ?? {}
+    : fetched;
 
   // Group parameters by `ui.group`; order groups by first appearance and
   // controls within a group by `ui.order` then declaration order.

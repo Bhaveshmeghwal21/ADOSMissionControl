@@ -18,7 +18,7 @@ vi.mock("@/components/command/nodes/ground-station/use-gs-poll", () => ({
 
 import messages from "../../../locales/en.json";
 import { IntlWrapper, renderWithIntl } from "../../helpers/intl-wrapper";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";

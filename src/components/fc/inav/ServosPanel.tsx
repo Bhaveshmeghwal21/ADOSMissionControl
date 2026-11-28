@@ -42,8 +42,8 @@ export function ServosPanel() {
 
   useEffect(() => {
     const protocol = selectedProtocol;
-    if (!protocol?.getMixerConfig) return;
-    protocol.getMixerConfig().then((m) => {
+    if (!protocol?.facets.inav) return;
+    protocol.facets.inav.getMixerConfig().then((m) => {
       setPlatformType(m.platformType);
     }).catch(() => {
       // Leave platformType null so the panel shows normally on unsupported firmware.
@@ -57,10 +57,10 @@ export function ServosPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getServoConfigs) { setError("Servo config not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Servo config not supported"); return; }
     setLoading(true); setError(null);
     try {
-      const data = await protocol.getServoConfigs();
+      const data = await protocol.facets.inav.getServoConfigs();
       setServos(data); setHasLoaded(true); setDirty(false);
     } catch (err) {
       setError(String(err));
@@ -71,10 +71,10 @@ export function ServosPanel() {
 
   const handleWrite = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.setServoConfigs) { setError("Servo write not supported"); return; }
+    if (!protocol?.facets.inav) { setError("Servo write not supported"); return; }
     setLoading(true); setError(null);
     try {
-      const result = await protocol.setServoConfigs(servos);
+      const result = await protocol.facets.inav.setServoConfigs(servos);
       if (!result.success) { setError(result.message); return; }
       setDirty(false);
     } catch (err) {

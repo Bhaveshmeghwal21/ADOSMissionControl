@@ -52,7 +52,7 @@ import { WEB_BUTTON_INDEX } from "@/lib/input/ds4-bindings";
 import { useCockpitLayersStore } from "@/stores/cockpit-layers-store";
 import { useControlsStore } from "@/stores/controls-store";
 import { useInputStore } from "@/stores/input-store";
-import { useViewZoomStore } from "@/components/cockpit/flight/view-zoom-store";
+import { useViewZoomStore } from "@/stores/view-zoom-store";
 
 function Dispatcher() {
   useDs4Dispatcher("pad-drone");

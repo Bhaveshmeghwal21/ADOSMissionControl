@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { getLogList, handleLogEntry, type LogContext } from "../mavlink-adapter-logs";
+import { getLogList, handleLogEntry, type LogContext } from "../mavlink-adapter/logs";
 import type { MAVLinkFrame } from "../mavlink-parser";
 
 function ctx(): { ctx: LogContext; sent: Uint8Array[] } {

@@ -14,7 +14,10 @@ import { act, renderHook } from "@testing-library/react";
 
 vi.mock("@/stores/drone-manager-bridge", () => ({ bridgeTelemetry: vi.fn(() => []) }));
 vi.mock("@/stores/telemetry-store", () => ({
-  useTelemetryStore: { getState: () => ({ clear: vi.fn() }), setState: vi.fn() },
+  useTelemetryStore: {
+    getState: () => ({ showDrone: vi.fn(), removeDrone: vi.fn() }),
+    setState: vi.fn(),
+  },
 }));
 // The selected drone's live arm state, set per test.
 const arm = vi.hoisted(() => ({ state: "disarmed" as string }));
@@ -32,6 +35,7 @@ vi.mock("@/stores/drone-store", () => ({
     }),
     setState: vi.fn(),
   },
+  syncSelectedFlightState: vi.fn(),
 }));
 vi.mock("@/stores/settings-store", () => ({
   useSettingsStore: { getState: () => ({ autoRecordOnConnect: false }), setState: vi.fn() },
@@ -50,7 +54,7 @@ import { useDisconnectGuard } from "@/hooks/use-disconnect-guard";
 import type { DroneProtocol, Transport, VehicleInfo } from "@/lib/protocol/types";
 import { IntlWrapper } from "../helpers/intl-wrapper";
 
-/** A drone whose transport emits `close` synchronously when disconnected. */
+/** A drone whose transport emits `close`, and whose protocol reports its link lost, synchronously when disconnected. */
 function addWebSocketDrone(id: string, commit?: () => Promise<unknown>) {
   const listeners = new Map<string, Set<() => void>>();
   const transport = {
@@ -63,12 +67,18 @@ function addWebSocketDrone(id: string, commit?: () => Promise<unknown>) {
     close: vi.fn(),
   } as unknown as Transport;
   const events: string[] = [];
+  const linkLost = new Set<() => void>();
   const protocol = {
     isConnected: true,
     disconnect: vi.fn(async () => {
       events.push("disconnect");
       for (const h of listeners.get("close") ?? []) h();
+      for (const cb of linkLost) cb();
     }),
+    onDisconnect: (cb: () => void) => {
+      linkLost.add(cb);
+      return () => linkLost.delete(cb);
+    },
     commitParamsToFlash: vi.fn(async () => {
       events.push("commit-sent");
       await commit?.();

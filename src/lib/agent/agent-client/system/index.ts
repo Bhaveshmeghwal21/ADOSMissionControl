@@ -24,8 +24,6 @@ export {
 export {
   getConfig,
   setConfigValue,
-  type ServiceRestartResult,
-  type SupervisorRestartResult,
   SERVICE_RESTART_TIMEOUT_MS,
   restartService,
   restartSupervisor,

@@ -36,7 +36,7 @@ import { useLoraStore } from "@/stores/ground-station/lora-store";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import { useGroundStationPoll } from "./use-gs-poll";
 import { NotFitted } from "./lane-ui";
 import { LoraLaneView } from "./lora/LoraLaneView";

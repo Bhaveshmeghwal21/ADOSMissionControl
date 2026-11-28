@@ -30,6 +30,7 @@ jobs:
   # installers so a download can at least be checked against the release.
   gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -93,6 +94,7 @@ jobs:
     needs: gate
     if: vars.MC_MACOS == 'true'
     runs-on: macos-15
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -130,6 +132,7 @@ jobs:
   build-windows:
     needs: gate
     runs-on: windows-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -166,6 +169,7 @@ jobs:
   build-linux:
     needs: gate
     runs-on: ubuntu-latest
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
         with:
@@ -207,6 +211,7 @@ jobs:
       needs.build-linux.result == 'success' &&
       (needs.build-macos.result == 'success' || needs.build-macos.result == 'skipped')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:

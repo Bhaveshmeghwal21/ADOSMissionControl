@@ -1,8 +1,8 @@
 /**
  * The hero hold takes a renewed lease under one per-tab holder, shares it
  * between surfaces, releases it after a grace, never promotes a ground
- * station, retries a failed promotion and a failed renewal while still held,
- * and falls back to a plain set on an agent without leases.
+ * station, and retries a failed promotion and a failed renewal while still
+ * held.
  *
  * @license GPL-3.0-only
  */
@@ -23,7 +23,7 @@ import {
 
 function fakeClient(
   videoProfile: string | undefined,
-  { profile = "drone", leases = true }: { profile?: string; leases?: boolean } = {},
+  { profile = "drone" }: { profile?: string } = {},
 ) {
   const applied = (p: "hero" | "thumbnail") => ({
     profile: p,
@@ -32,7 +32,8 @@ function fakeClient(
     fps: 30,
     bitrate_kbps: 4000,
     ceiling_kbps: null,
-    ...(leases ? { base_profile: "thumbnail", leases: [] } : {}),
+    base_profile: "thumbnail",
+    leases: [],
   });
   const setVideoProfile = vi.fn(
     async (p: "hero" | "thumbnail", _lease?: { holder: string; leaseS: number }) => applied(p),
@@ -151,7 +152,7 @@ describe("acquireHeroProfile", () => {
     expect(releaseVideoProfile).toHaveBeenCalledTimes(1);
   });
 
-  it("gives up only on an agent with no profile route", async () => {
+  it("gives up only when no profile route answers", async () => {
     const { client, setVideoProfile, releaseVideoProfile } = fakeClient("thumbnail");
     setVideoProfile.mockRejectedValueOnce(new AgentHttpError(404, "not found"));
     const release = acquireHeroProfile(agent, client);
@@ -168,7 +169,7 @@ describe("acquireHeroProfile", () => {
     acquireHeroProfile(agent, client);
     await settle();
     setVideoProfile.mockRejectedValueOnce(new Error("network"));
-    // A reply without a live lease is a failure too, not a renewal.
+    // A reply that did not land hero is a failure too, not a renewal.
     setVideoProfile.mockResolvedValueOnce({
       profile: "thumbnail",
       width: 320,
@@ -176,6 +177,8 @@ describe("acquireHeroProfile", () => {
       fps: 1,
       bitrate_kbps: 100,
       ceiling_kbps: null,
+      base_profile: "thumbnail",
+      leases: [],
     });
     await vi.advanceTimersByTimeAsync(HERO_RENEW_MS);
     expect(setVideoProfile).toHaveBeenCalledTimes(2);
@@ -252,30 +255,5 @@ describe("acquireHeroProfile", () => {
     again();
     await vi.advanceTimersByTimeAsync(HERO_RELEASE_GRACE_MS);
     expect(releaseVideoProfile).toHaveBeenCalledTimes(1);
-  });
-
-  describe("agent without leases", () => {
-    it("demotes only a drone it promoted from thumbnail", async () => {
-      const { client, setVideoProfile, releaseVideoProfile } = fakeClient("thumbnail", {
-        leases: false,
-      });
-      const release = acquireHeroProfile(agent, client);
-      await settle();
-      await vi.advanceTimersByTimeAsync(HERO_RENEW_MS);
-      expect(setVideoProfile).toHaveBeenCalledTimes(1);
-      release();
-      await vi.advanceTimersByTimeAsync(HERO_RELEASE_GRACE_MS);
-      expect(setVideoProfile.mock.calls[1]).toEqual(["thumbnail"]);
-      expect(releaseVideoProfile).not.toHaveBeenCalled();
-    });
-
-    it("never demotes a drone that was already on hero", async () => {
-      const { client, setVideoProfile } = fakeClient("hero", { leases: false });
-      const release = acquireHeroProfile(agent, client);
-      await settle();
-      release();
-      await vi.advanceTimersByTimeAsync(HERO_RELEASE_GRACE_MS);
-      expect(setVideoProfile).toHaveBeenCalledTimes(1);
-    });
   });
 });

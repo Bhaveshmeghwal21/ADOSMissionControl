@@ -52,7 +52,7 @@ describe("mergeFleetNodes", () => {
     expect(out[0]).toMatchObject({
       deviceId: "alpha",
       isLocal: false,
-      profile: "drone",
+      profile: "unknown",
     });
   });
 
@@ -185,18 +185,18 @@ describe("mergeFleetNodes", () => {
     expect(out[0].role).toBe("receiver");
   });
 
-  it("cloud entry without profile defaults to drone", () => {
+  it("cloud entry without a reported profile reads unknown, not drone", () => {
     const out = mergeFleetNodes(
       [
         cloudDrone({
-          _id: "legacy",
-          deviceId: "legacy",
-          name: "Legacy",
+          _id: "unreported",
+          deviceId: "unreported",
+          name: "Unreported",
           pairedAt: 100,
         }),
       ],
       [],
     );
-    expect(out[0].profile).toBe("drone");
+    expect(out[0].profile).toBe("unknown");
   });
 });

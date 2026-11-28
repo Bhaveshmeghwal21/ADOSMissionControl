@@ -16,7 +16,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
 import { RadioSection } from "@/components/command/settings/RadioSection";
-import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities-store";
+import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const BASE_CONFIG = {
   video: {
@@ -86,15 +86,8 @@ describe("RadioSection profile gate", () => {
     expect(utils.container.innerHTML).toBe("");
   });
 
-  it("says so plainly when the agent advertises no WFB block", () => {
-    renderSection("drone", { video: {} });
-    expect(screen.getByText(/does not expose a WFB radio block/)).toBeTruthy();
-    expect(screen.queryByText("Fleet ID")).toBeNull();
-  });
-
-  it("does not claim the block is missing while the config has not loaded", () => {
+  it("renders no fields while the config has not loaded", () => {
     renderSection("drone", null);
-    expect(screen.queryByText(/does not expose a WFB radio block/)).toBeNull();
     expect(screen.queryByText("Fleet ID")).toBeNull();
   });
 });

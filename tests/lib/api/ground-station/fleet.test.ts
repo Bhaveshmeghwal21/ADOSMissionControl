@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fleetHeroFailureReason, setFleetHero } from "@/lib/api/ground-station/fleet";
-import { GroundStationApiError, type RequestContext } from "@/lib/api/ground-station/request";
+import { AgentHttpError } from "@/lib/agent/agent-client/transport";
+import { type RequestContext } from "@/lib/api/ground-station/request";
 
 const ctx: RequestContext = { baseUrl: "http://gs.test.local", apiKey: "test-key" };
 
@@ -50,12 +51,12 @@ describe("setFleetHero", () => {
 
 describe("fleetHeroFailureReason", () => {
   it("names the hero row's own error from a 502 body", () => {
-    const err = new GroundStationApiError(502, JSON.stringify(HERO_FAILED_BODY));
+    const err = new AgentHttpError(502, JSON.stringify(HERO_FAILED_BODY));
     expect(fleetHeroFailureReason(err)).toBe("encoder busy");
   });
 
   it("falls back to the error message for a body without slots", () => {
-    const err = new GroundStationApiError(404, JSON.stringify({ code: "E_PROFILE_MISMATCH" }));
+    const err = new AgentHttpError(404, JSON.stringify({ code: "E_PROFILE_MISMATCH" }));
     expect(fleetHeroFailureReason(err)).toBe(err.message);
   });
 });

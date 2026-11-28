@@ -72,8 +72,7 @@ export function buildMcpPluginViews(nodes: readonly NodePluginDetails[]): McpPlu
       const resources = parseResourceContributions(d.manifest.mcp?.resources) ?? [];
       const prompts = parsePromptContributions(d.manifest.mcp?.prompts) ?? [];
       if (tools.length + resources.length + prompts.length === 0) continue;
-      const grantedCaps = d.granted_capabilities ?? [];
-      const mcpExposed = grantedCaps.includes("mcp.expose");
+      const mcpExposed = d.granted_capabilities.includes("mcp.expose");
       const firstParty = isEnrolledFirstPartySigner(d.install.signer_id);
       const prior = byId.get(d.manifest.id);
       if (prior) {
@@ -88,7 +87,7 @@ export function buildMcpPluginViews(nodes: readonly NodePluginDetails[]): McpPlu
         version: d.manifest.version,
         firstParty,
         mcpExposed,
-        grantedCaps: [...grantedCaps],
+        grantedCaps: [...d.granted_capabilities],
         installedOn: [nodeId],
         tools,
         resources,

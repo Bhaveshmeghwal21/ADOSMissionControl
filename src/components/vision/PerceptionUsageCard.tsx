@@ -19,7 +19,7 @@ import {
   SystemResourceGauges,
 } from "@/components/command/shared/SystemResourceGauges";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useVisionEngineStatus, type VisionEngineConnection } from "@/hooks/use-vision-engine-models";
 
 const REFRESH_MS = 5000;

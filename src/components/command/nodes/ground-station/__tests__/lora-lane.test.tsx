@@ -137,6 +137,7 @@ const IN_ROW: LoraRegionPlan = {
   band_mhz: [865, 867],
   rules: ["duty_cycle", "max_power"],
   supported_by_module: true,
+  meshtastic_preset: "IN",
   elrs_domains: { "2g4": "ISM2G4", "900": "IN866" },
 };
 
@@ -153,7 +154,6 @@ describe("LoRa region advisories", () => {
   it("makes no ELRS claim when the region expects nothing for that band", () => {
     const row = { ...IN_ROW, elrs_domains: { "2g4": "ISM2G4", "900": null } };
     expect(loraMismatches(makeStatus(), row, null, null, [mod("m1", "FCC915")])).toEqual([]);
-    expect(loraMismatches(makeStatus(), { ...IN_ROW, elrs_domains: null }, null, null, [mod("m1", "FCC915")])).toEqual([]);
     // A 2.4 GHz EU module under a region expecting ISM2G4 is flagged.
     expect(loraMismatches(makeStatus(), IN_ROW, null, null, [mod("m0", "CE_LBT")])[0]).toMatchObject({ expected: "ISM2G4" });
   });
@@ -172,7 +172,7 @@ describe("LoRa region advisories", () => {
     const auWrong = makeStatus({ meshtastic: { ...mesh, region_preset: "AU_915" } });
     auWrong.region = { ...auWrong.region!, code: "AU", meshtastic_preset: "ANZ" };
     expect(loraMismatches(auWrong, null, null, null, [])).toEqual([{ kind: "meshtastic", preset: "AU_915", expected: "ANZ" }]);
-    // No expected preset (region without one, or an older agent): no chip.
+    // No expected preset (a region without one): no chip.
     const none = makeStatus({ meshtastic: mesh });
     none.region = { ...none.region!, meshtastic_preset: null };
     expect(loraMismatches(none, IN_ROW, null, null, [])).toEqual([]);

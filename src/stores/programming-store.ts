@@ -197,7 +197,8 @@ export const useProgrammingStore = create<ProgrammingStoreState>((set, get) => (
 
   async loadFromFc(protocol) {
     if (get().loading) return
-    if (!protocol.downloadLogicConditions || !protocol.downloadProgrammingPids) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Programming framework not supported by this firmware' })
       return
     }
@@ -205,8 +206,8 @@ export const useProgrammingStore = create<ProgrammingStoreState>((set, get) => (
     set({ loading: true, error: null })
     try {
       const [rawConditions, rawPids] = await Promise.all([
-        protocol.downloadLogicConditions(),
-        protocol.downloadProgrammingPids(),
+        inav.downloadLogicConditions(),
+        inav.downloadProgrammingPids(),
       ])
 
       const conditions = defaultLogicConditions()
@@ -227,14 +228,15 @@ export const useProgrammingStore = create<ProgrammingStoreState>((set, get) => (
 
   async uploadConditions(protocol) {
     if (get().loading) return false
-    if (!protocol.uploadLogicConditions) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Logic condition upload not supported' })
       return false
     }
     const droneId = get().droneId
     set({ loading: true, error: null })
     try {
-      const result = await protocol.uploadLogicConditions(get().conditions)
+      const result = await inav.uploadLogicConditions(get().conditions)
       set((st) => slices.patchFor(st, droneId, result.success
         ? { loading: false, conditionsDirty: false }
         : { loading: false, error: result.message }))
@@ -247,14 +249,15 @@ export const useProgrammingStore = create<ProgrammingStoreState>((set, get) => (
 
   async uploadPids(protocol) {
     if (get().loading) return false
-    if (!protocol.uploadProgrammingPids) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Programming PID upload not supported' })
       return false
     }
     const droneId = get().droneId
     set({ loading: true, error: null })
     try {
-      const result = await protocol.uploadProgrammingPids(get().pids)
+      const result = await inav.uploadProgrammingPids(get().pids)
       set((st) => slices.patchFor(st, droneId, result.success
         ? { loading: false, pidsDirty: false }
         : { loading: false, error: result.message }))
@@ -266,13 +269,14 @@ export const useProgrammingStore = create<ProgrammingStoreState>((set, get) => (
   },
 
   async writeGvar(protocol, index, value) {
-    if (!protocol.setGvar) {
+    const inav = protocol.facets.inav
+    if (!inav) {
       set({ error: 'Global variable set not supported by this firmware' })
       return
     }
     set({ error: null })
     try {
-      const res = await protocol.setGvar(index, value)
+      const res = await inav.setGvar(index, value)
       if (!res.success) {
         set({ error: res.message })
         return
@@ -290,10 +294,11 @@ export const useProgrammingStore = create<ProgrammingStoreState>((set, get) => (
     if (pollInFlight?.protocol === protocol) return pollInFlight.outcome
     const droneId = get().droneId
     const run = async (): Promise<StatusPollOutcome> => {
+      const inav = protocol.facets.inav
       const [lc, gv, pid] = await Promise.allSettled([
-        protocol.downloadLogicConditionsStatus?.(),
-        protocol.downloadGvarStatus?.(),
-        protocol.downloadProgrammingPidStatus?.(),
+        inav?.downloadLogicConditionsStatus(),
+        inav?.downloadGvarStatus(),
+        inav?.downloadProgrammingPidStatus(),
       ])
       // A failed request keeps the last value and its read time, so the
       // panels can tell a live value from an old one.

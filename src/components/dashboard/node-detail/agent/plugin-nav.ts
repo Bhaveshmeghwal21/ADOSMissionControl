@@ -15,7 +15,7 @@
  */
 
 import type { AgentNavContribution, SurfaceContext } from "../surface-types";
-import { pluginPageId } from "../surface-types";
+import { pluginPageId } from "@/lib/plugins/contributions/node-pages";
 import type { AgentNavEntry } from "./agent-nav-sections";
 
 /** The i18n fallback behind a plugin page's literal label. */

@@ -22,25 +22,19 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from "recharts";
+import {
+  CHART_ERROR,
+  CHART_GRID,
+  CHART_NEUTRAL,
+  CHART_SUCCESS,
+  CHART_SURFACE,
+  CHART_TICK,
+  CHART_TOOLTIP_STYLE,
+  CHART_WARNING,
+  SERIES_COLORS,
+} from "@/lib/theme/chart-palette";
 
-export type HopEntry = {
-  at: number; // unix seconds
-  from: number; // channel before
-  to: number; // channel after
-  trigger: "periodic" | "reactive" | string;
-  ok: boolean;
-};
-
-export type HoppingState = {
-  enabled: boolean;
-  band: string | null;
-  hop_period_seconds: number | null;
-  history: HopEntry[];
-  last_hop_at?: number;
-  // Ground station only: which key the control plane authenticates under.
-  // Read through `normalizeHopKeyStatus`; absent on the drone side.
-  key_status?: string | null;
-};
+import type { HopEntry, HoppingState } from "@/lib/agent/agent-client/types";
 
 type Props = {
   hopping: HoppingState | undefined;
@@ -59,10 +53,10 @@ type ChartPoint = {
   ts: string;
 };
 
-const COLOR_PERIODIC_OK = "#22c55e"; // green
-const COLOR_REACTIVE_OK = "#f59e0b"; // amber
-const COLOR_FAILED = "#ef4444"; // red
-const COLOR_LINE = "#6B7280"; // neutral grey for the step path
+const COLOR_PERIODIC_OK = CHART_SUCCESS;
+const COLOR_REACTIVE_OK = CHART_WARNING;
+const COLOR_FAILED = CHART_ERROR;
+const COLOR_LINE = CHART_NEUTRAL; // the step path
 
 function colorFor(trigger: string, ok: boolean): string {
   if (!ok) return COLOR_FAILED;
@@ -144,21 +138,21 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
               dataKey="t"
               domain={["dataMin", "dataMax"]}
               tickFormatter={(v) => `${Math.round(v)}s`}
-              tick={{ fontSize: 9, fill: "#9CA3AF" }}
-              stroke="#374151"
+              tick={{ fontSize: 9, fill: CHART_TICK }}
+              stroke={CHART_GRID}
             />
             <YAxis
               type="number"
               domain={[yMin, yMax]}
               tickFormatter={(v) => String(v)}
-              tick={{ fontSize: 9, fill: "#9CA3AF" }}
-              stroke="#374151"
+              tick={{ fontSize: 9, fill: CHART_TICK }}
+              stroke={CHART_GRID}
               width={28}
             />
             {currentChannel != null ? (
               <ReferenceLine
                 y={currentChannel}
-                stroke="#3A82FF"
+                stroke={SERIES_COLORS[0]}
                 strokeDasharray="3 3"
                 strokeWidth={1}
               />
@@ -185,7 +179,7 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
                     cy={cy}
                     r={3.5}
                     fill={c}
-                    stroke="#0A0A0A"
+                    stroke={CHART_SURFACE}
                     strokeWidth={1}
                   />
                 );
@@ -194,9 +188,7 @@ export function ChannelHistoryChart({ hopping, currentChannel }: Props) {
             />
             <Tooltip
               contentStyle={{
-                backgroundColor: "#0A0A0A",
-                border: "1px solid #3D3D3D",
-                fontSize: 11,
+                ...CHART_TOOLTIP_STYLE,
                 fontFamily: "monospace",
               }}
               labelFormatter={(_, items) => {

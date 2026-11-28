@@ -13,7 +13,7 @@ import {
   ReferenceLine,
 } from "recharts";
 import type { StepResponseEvent } from "@/lib/analysis/types";
-import { AXIS_COLORS, CHART_GRID, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, tint } from "../chart-theme";
+import { AXIS_COLORS, CHART_GRID, CHART_TICK, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE, tint } from "@/lib/theme/chart-palette";
 
 interface PidStepResponseChartProps {
   event: StepResponseEvent;

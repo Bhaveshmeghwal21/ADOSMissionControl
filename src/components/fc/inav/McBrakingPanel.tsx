@@ -54,8 +54,8 @@ export function McBrakingPanel() {
 
   useEffect(() => {
     const protocol = selectedProtocol;
-    if (!protocol?.getMixerConfig) return;
-    protocol.getMixerConfig().then((m) => {
+    if (!protocol?.facets.inav) return;
+    protocol.facets.inav.getMixerConfig().then((m) => {
       setPlatformType(m.platformType);
     }).catch(() => {
       // Leave platformType null on unsupported firmware.
@@ -69,10 +69,10 @@ export function McBrakingPanel() {
 
   const handleRead = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.getMcBraking) { setError("MC braking config not supported"); return; }
+    if (!protocol?.facets.inav) { setError("MC braking config not supported"); return; }
     setLoading(true); setError(null);
     try {
-      const data = await protocol.getMcBraking();
+      const data = await protocol.facets.inav.getMcBraking();
       setBraking(data); setHasLoaded(true); setDirty(false);
     } catch (err) {
       setError(String(err));
@@ -83,7 +83,7 @@ export function McBrakingPanel() {
 
   const handleWrite = useCallback(async () => {
     const protocol = selectedProtocol;
-    if (!protocol?.setMcBraking) { setError("MC braking write not supported"); return; }
+    if (!protocol?.facets.inav) { setError("MC braking write not supported"); return; }
     // Values outside the firmware range would wrap on the wire (bank angle 300
     // arrives as 44), so they are brought into range and shown before writing.
     const { value, adjusted } = clampMcBraking(braking);
@@ -94,7 +94,7 @@ export function McBrakingPanel() {
     }
     setLoading(true); setError(null);
     try {
-      const result = await protocol.setMcBraking(value);
+      const result = await protocol.facets.inav.setMcBraking(value);
       if (!result.success) { setError(result.message); return; }
       setDirty(false);
     } catch (err) {

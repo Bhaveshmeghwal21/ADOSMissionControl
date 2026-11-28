@@ -12,7 +12,7 @@ import path from "node:path";
 
 import { describe, it, expect } from "vitest";
 
-import { parseManifestYaml } from "@/components/plugins/transports/manifest-parse";
+import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { permissionsToChips, type CapabilityChip } from "@/lib/plugins/capability-chips";
 
 const ids = (chips: CapabilityChip[]) => chips.map((c) => c.id);
@@ -26,15 +26,14 @@ describe("permissionsToChips", () => {
     for (const p of [
       "hardware.usb.uvc",
       "hardware.camera.csi",
-      "sensor.camera.register",
       "mavlink.component.camera",
       "vision.frame.read",
     ]) {
       expect(ids(permissionsToChips([p])), p).toEqual(["camera"]);
     }
-    expect(
-      ids(permissionsToChips(["hardware.camera.csi", "hardware.usb.uvc", "sensor.camera.register"])),
-    ).toEqual(["camera"]);
+    expect(ids(permissionsToChips(["hardware.camera.csi", "hardware.usb.uvc"]))).toEqual([
+      "camera",
+    ]);
   });
 
   it("maps a declared hardware_requirements camera to a Camera chip", () => {
@@ -62,12 +61,8 @@ describe("permissionsToChips", () => {
     ).toEqual([]);
   });
 
-  it("never derives GPS or IMU from telemetry reads", () => {
+  it("never derives a chip from telemetry reads", () => {
     expect(permissionsToChips(["telemetry.read"])).toEqual([]);
-  });
-
-  it("maps sensor.imu.register to an IMU chip", () => {
-    expect(ids(permissionsToChips(["sensor.imu.register"]))).toEqual(["imu"]);
   });
 
   it("does not treat raw USB access as a thermal camera", () => {
@@ -78,17 +73,12 @@ describe("permissionsToChips", () => {
     expect(ids(permissionsToChips([], { telemetryFields: ["thermal"] }))).toEqual(["thermal"]);
   });
 
-  it("maps sensor.lidar.register to a LIDAR chip", () => {
-    expect(ids(permissionsToChips(["sensor.lidar.register"]))).toEqual(["lidar"]);
-  });
-
   it("renders chips in the canonical order with stable labels", () => {
-    const chips = permissionsToChips(
-      ["sensor.lidar.register", "sensor.imu.register", "vision.model.register", "hardware.camera.csi"],
-      { telemetryFields: ["thermal"] },
-    );
-    expect(ids(chips)).toEqual(["camera", "npu", "imu", "thermal", "lidar"]);
-    expect(chips.map((c) => c.label)).toEqual(["Camera", "NPU", "IMU", "Thermal", "LIDAR"]);
+    const chips = permissionsToChips(["vision.model.register", "hardware.camera.csi"], {
+      telemetryFields: ["thermal"],
+    });
+    expect(ids(chips)).toEqual(["camera", "npu", "thermal"]);
+    expect(chips.map((c) => c.label)).toEqual(["Camera", "NPU", "Thermal"]);
   });
 });
 

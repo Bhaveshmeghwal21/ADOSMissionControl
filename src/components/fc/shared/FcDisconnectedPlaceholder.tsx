@@ -20,7 +20,7 @@ import {
   openPairNode,
   removeFocusedLocalNode,
 } from "@/components/shared/link-up/link-up-actions";
-import { useAgentConnectionStore } from "@/stores/agent-connection-store";
+import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 interface FcDisconnectedPlaceholderProps {
   droneName: string;

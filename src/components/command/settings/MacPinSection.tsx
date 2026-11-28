@@ -10,10 +10,11 @@
  * two config switches — automatic pinning and the opt-in live re-tag — through
  * the shared config writer.
  *
- * Honesty posture: the adapter list is the node's own report. A node that has
- * not reported adapter stability (older agent, no status yet) reads "not
- * reported"; a node that reports an empty list reads "no adapters need
- * pinning" — the two are different facts and render differently. Pin / unpin
+ * Honesty posture: the adapter list is the node's own report. The agent omits
+ * the `macStability` block while its pin state tracks no adapter
+ * (`ados-macpin` `adapters_camel_from`), and no status may have arrived yet,
+ * so an absent block reads "not reported", never "no adapters need pinning".
+ * Pin / unpin
  * of individual adapters stays on the node (`ados network mac` CLI); this page
  * only surfaces the state and the enable switches.
  * @license GPL-3.0-only
@@ -25,7 +26,7 @@ import { Fingerprint } from "lucide-react";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
-} from "@/stores/agent-capabilities-store";
+} from "@/stores/agent-capabilities";
 import type { MacStabilityAdapter } from "@/lib/agent/feature-types";
 import { ConfigToggleField } from "./ConfigFields";
 import { Section } from "./Section";
@@ -184,9 +185,9 @@ export function MacPinSection({
         setValue={setValue}
       />
 
-      {/* Tracked adapters — the node's own report. "Not reported" (no status
-          from this node yet / older agent) and "none tracked" (the node says
-          nothing needs pinning) are different facts. */}
+      {/* Tracked adapters — the node's own report. An absent block (no status
+          yet, or the node tracks no adapter) reads "not reported", not as an
+          empty list. */}
       <div className="space-y-2 border-t border-border-default pt-3">
         <div className="text-xs text-text-secondary">{t("adaptersTitle")}</div>
         {adapters === undefined ? (
