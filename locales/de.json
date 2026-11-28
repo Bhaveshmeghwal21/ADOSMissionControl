@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "Bodenkontrolle für softwaredefinierte Drohnen.",
       "description": "Konfiguriere, plane Missionen und fliege jede ArduPilot-, PX4- oder Betaflight-Drohne. Kombiniere mit ADOS Drone Agent für Intelligenz direkt an der Drohne. Open Source. Läuft im Browser.",
-      "openBeta": "Open Beta",
+      "openPlatform": "Offene Plattform",
       "freeForever": "Kostenlos für immer",
       "openSource": "GPL-3.0 Open Source",
       "getStarted": "Loslegen",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "Wähle ein Fahrzeug, um seine Parameter zu durchsuchen"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "Node hinzufügen",
     "installAndConnect": "Agent installieren, Code eingeben, verbunden.",
     "turnAnyDrone": "Verwandle jede Drohne in eine smarte Drohne",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "Vollständiges TUI-Dashboard über SSH. Fünf Bildschirme für Telemetrie, MAVLink-Inspektion, Konfigurationsbearbeitung und Logs. Kein Browser nötig.",
     "devTools": "Entwickler-Tools",
     "devToolsDesc": "REST API auf :8080, Python SDK, YAML Missions, CLI Tools und fünf Scripting-Stufen von einfachen Textbefehlen bis volle Autonomie.",
-    "alphaDisclaimer": "Dies ist Alpha-Software. Erwarten Sie Bugs, Breaking Changes und unvollständige Features. Der Command-Tab bietet direkte Kontrolle über Drone-Agent-Dienste und Konfiguration. Nutzung auf eigene Gefahr.",
+    "alphaDisclaimer": "Der Agent-Tab ändert Dienste und Konfiguration direkt auf dem Knoten. Entschärfen Sie eine laufende Drohne, bevor Sie etwas ändern.",
     "requirements": "Anforderungen",
     "viewOnGitHub": "Auf GitHub ansehen"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "KI-Vorschläge abrufen",
       "signInForAISuggestions": "Für KI-Vorschläge anmelden",
-      "freeAccountRequiredAIAnalysis": "Kostenloses Konto erforderlich. Die KI-Analyse ist während der Beta-Phase begrenzt."
+      "freeAccountRequiredAIAnalysis": "Kostenloses Konto erforderlich. Die KI-Analyse ist begrenzt."
     },
     "osdElementGrid": {
       "osdElements": "OSD-Elemente",

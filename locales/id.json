@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "Kendali darat untuk drone berbasis perangkat lunak.",
       "description": "Konfigurasi, rencanakan misi, dan terbangkan drone ArduPilot, PX4, atau Betaflight apa pun. Pasangkan dengan ADOS Drone Agent untuk menjalankan kecerdasan di edge. Open source. Berjalan di browser Anda.",
-      "openBeta": "Open Beta",
+      "openPlatform": "Platform Terbuka",
       "freeForever": "Gratis Selamanya",
       "openSource": "Open Source GPL-3.0",
       "getStarted": "Mulai",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "Pilih kendaraan untuk mencari parameternya"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "Tambah node",
     "installAndConnect": "Instal agent, masukkan kode ini, dan Anda terhubung.",
     "turnAnyDrone": "Ubah drone apa pun menjadi drone pintar",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "Dasbor TUI penuh melalui SSH. Lima layar untuk telemetri, inspeksi MAVLink, pengeditan konfigurasi, dan log. Tidak perlu browser.",
     "devTools": "Alat Pengembang",
     "devToolsDesc": "REST API di :8080, Python SDK, misi YAML, alat CLI, dan lima tier skrip dari perintah teks sederhana hingga otonomi penuh.",
-    "alphaDisclaimer": "Ini adalah perangkat lunak alpha. Harapkan bug, perubahan yang merusak, dan fitur yang belum lengkap. Tab Command menyediakan kontrol langsung atas layanan dan konfigurasi drone agent. Gunakan dengan risiko Anda sendiri.",
+    "alphaDisclaimer": "Tab Agent mengubah layanan dan konfigurasi langsung di node. Lucuti (disarm) drone yang sedang berjalan sebelum Anda mengubahnya.",
     "requirements": "Persyaratan",
     "viewOnGitHub": "Lihat di GitHub"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "Dapatkan Saran AI",
       "signInForAISuggestions": "Masuk untuk Saran AI",
-      "freeAccountRequiredAIAnalysis": "Akun gratis diperlukan. Analisis AI dibatasi selama masa beta."
+      "freeAccountRequiredAIAnalysis": "Akun gratis diperlukan. Analisis AI dibatasi."
     },
     "osdElementGrid": {
       "osdElements": "Elemen OSD",

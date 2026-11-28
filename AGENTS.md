@@ -28,9 +28,9 @@ being touched.
 - Protocol: custom MAVLink v2 binary parser and encoder behind the
   `DroneProtocol` abstraction, plus an MSPv1/MSPv2 codec with iNav decoders and
   a name-based settings client.
-- Surface size: 96 Zustand stores with ring-buffered telemetry, 87 FC
-  configuration panels under `src/components/fc/<domain>/`, 83 MAVLink message
-  decoders, 33 `MAV_CMD` handlers.
+- Surface: Zustand stores with ring-buffered telemetry, FC configuration panels
+  under `src/components/fc/<domain>/`, MAVLink message decoders under
+  `src/lib/protocol/messages/`, and `MAV_CMD` handlers.
 - Firmware support: ArduPilot, PX4, Betaflight, and iNav.
 - Common commands:
 
@@ -72,7 +72,7 @@ types, Convex usage, or production-only behavior.
   `src/lib/terrain/`, and related stores.
 - Electron wrapper: `electron/`
 - Convex functions: `convex/`
-  Schema is ~42 tables (7 auth plus ~35 custom) and is a community subset of
+  The schema is a community subset of
   the full platform schema. `cmd_*` files are GCS-exclusive (drones, pairing,
   missions, preferences, AI usage, ADS-B). Shared files such as `profiles.ts`,
   `comments.ts`, and `communityChangelog.ts` are duplicated for self-hosting
@@ -83,7 +83,7 @@ types, Convex usage, or production-only behavior.
   (Convex, Mission Control, MQTT, video relay). Keep it current when services,
   ports, env vars, or compose wiring change: `src/services.rs` for ports and
   service names, `src/wizard/state.rs` for config and derived URLs,
-  `src/env_files.rs` for generated env, `src/deploy/steps.rs` for the state
+  `src/env_files.rs` for generated env, `src/deploy/steps/` for the state
   machine. A new service means a new step, group, and reach-links row. Gates:
   `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
   Generated secrets go only to gitignored files or `npx convex env set`, never
@@ -102,16 +102,22 @@ code.
 - Flight-controller operations go through the `DroneProtocol` interface.
   Components should not call protocol-specific MAVLink or MSP helpers directly.
 - FC panels that read or write parameters use `usePanelParams`, shared panel UI,
-  armed-state locking, and unsaved-change guards.
+  armed-state locking, and unsaved-change guards. Save to RAM and commit to
+  flash through `useParamPanelActions` (`src/hooks/use-param-panel-actions.ts`).
+  An ESLint `no-restricted-syntax` rule under `src/components/fc/**` rejects a
+  raw `await saveAllToRam()` or `await commitToFlash()`; only
+  `CompassPreflightChecks.tsx`, `useCalibrationEngine.ts` and
+  `use-flight-mode-params.ts` are exempt.
 - Telemetry time series use bounded ring buffers. Do not store unbounded arrays
   for live telemetry.
 - Subscribe to Zustand stores with selectors. Avoid broad `useStore()` calls in
   React components.
 - Convex queries must pass `"skip"` when auth, demo mode, or runtime context is
   unavailable.
-- Keep generated API types generated. When Drone Agent OpenAPI changes are
-  intentionally consumed here, use the project script instead of hand-editing
-  generated types.
+- Keep generated API types generated. The Drone Agent serves no OpenAPI;
+  `src/lib/agent/agent-api.generated.ts` is emitted by the agent's
+  `ados-capabilities-codegen` from `ADOSDroneAgent/schemas/api/*.schema.json`.
+  Change the schema and rerun the codegen instead of hand-editing the file.
 - ArduPilot writes `PARAM_SET` straight to EEPROM. `commitParamsToFlash()`
   fires `MAV_CMD_PREFLIGHT_STORAGE` as a belt-and-braces step and is
   fire-and-forget; never block on its ACK.
@@ -120,6 +126,10 @@ code.
 - Persisted Zustand stores wrapped in `persist({ name, version, ... })` also
   export a `migrate(persisted, version)` handler. Bump `version` and add a
   branch the moment the persisted shape changes.
+- Extension installs verify the archive signature against the first-party
+  keys plus the signer keys enrolled on the paired node. Unsigned archives
+  install only with Developer mode on (Settings > Extensions, persisted
+  `pluginDeveloperMode`, default off).
 
 ## UI Rules
 
@@ -143,8 +153,8 @@ code.
 | Store sub-slices | `kebab-case-(slice\|store).ts` | `src/stores/<domain>/` |
 | Custom hook | `use-kebab-case` | `src/hooks/` |
 | Protocol types | per-concern files | `src/lib/protocol/types/` |
-| MAVLink decoder | message handlers | `src/lib/protocol/messages/`, registered in `mavlink-parser.ts` |
-| MAVLink encoder | per-concern files | `src/lib/protocol/encoders/`, re-exported via the `mavlink-encoder.ts` barrel |
+| MAVLink decoder | `decodeX(dv)` per message | `src/lib/protocol/messages/`, dispatched from `src/lib/protocol/handlers/` via `mavlink-adapter-frame-handlers.ts` |
+| MAVLink encoder | per-concern files | `src/lib/protocol/encoders/`, re-exported via the `src/lib/protocol/encoders/index.ts` barrel |
 | Firmware handler | `<name>.ts` | `src/lib/protocol/firmware/` |
 | Board profile | entry in `board-profiles.ts` | `src/lib/board-profiles.ts` |
 | Mock params / protocol | entries in the mock modules | `src/mock/mock-params.ts`, `src/mock/mock-protocol.ts` |
@@ -161,7 +171,7 @@ Mark an intentional exemption with `// Exempt from 300 LOC soft rule: <reason>`.
 | To understand | Read |
 |---|---|
 | Protocol abstraction | `src/lib/protocol/types/core.ts` |
-| MAVLink parsing and encoding | `src/lib/protocol/mavlink-parser.ts`, `mavlink-encoder.ts`, `mavlink-adapter.ts` |
+| MAVLink parsing and encoding | `src/lib/protocol/mavlink-parser.ts`, `encoders/index.ts`, `mavlink-adapter.ts` |
 | Firmware behavior | `src/lib/protocol/firmware/{ardupilot,px4,betaflight,inav}.ts` |
 | FC panel param loading | `src/hooks/use-panel-params.ts` |
 | Connection lifecycle | `src/stores/drone-manager.ts` (`ManagedDrone`, `bridgeTelemetry()`) |
@@ -172,7 +182,7 @@ Mark an intentional exemption with `// Exempt from 300 LOC soft rule: <reason>`.
 | Planning and patterns | `src/lib/drawing/`, `src/lib/patterns/`, `src/lib/terrain/terrain-provider.ts` |
 | Mission I/O and validation | `src/lib/formats/`, `src/lib/validation/mission-validator.ts`, `src/lib/transforms/` |
 | Fences and rally points | `src/stores/geofence-store.ts`, `src/stores/rally-store.ts` |
-| Cloud, MQTT, and video | `src/components/command/CloudStatusBridge.tsx`, `MqttBridge.tsx`, `src/lib/video/mse-player.ts` |
+| Cloud, MQTT, and video | `src/components/command/CloudStatusBridge.tsx`, `MqttBridge.tsx`, `src/lib/video/mse-player/` |
 | Agent connection state | `src/stores/agent-connection-store.ts` and siblings |
 
 ## Checklists
@@ -182,17 +192,20 @@ Mark an intentional exemption with `// Exempt from 300 LOC soft rule: <reason>`.
 level of `src/components/fc/`.
 Define module-level `paramNames` (and optional `optionalParams`) constants, call
 `usePanelParams({ paramNames, optionalParams, panelId, autoLoad: false })`,
-render through `PanelHeader`, edit with `setLocalValue()`, persist with
-`saveAllToRam()` then `commitToFlash()`. Add one `{ name, value, type: 9 }` mock
+render through `PanelHeader`, edit with `setLocalValue()`, save and flash
+through `useParamPanelActions(params)`. Add one `{ name, value, type: 9 }` mock
 param per parameter, wire the panel into the configuration tab navigation, add
 `useArmedLock()`, and smoke it in `npm run demo`.
 
-**New MAVLink decoder.** Add the message ID and `CRC_EXTRA` to the CRC map in
-`mavlink-parser.ts`, add a decoder case reading little-endian fields from the
-`DataView`, define the callback type under `src/lib/protocol/types/`, add
-`onMyNew()` to `DroneProtocol`, implement the callback array and emit in
-`mavlink-adapter.ts`, add a stub in `src/mock/mock-protocol.ts`, add an encoder
-when the message is outbound, and bridge telemetry through `bridgeTelemetry()`.
+**New MAVLink decoder.** Add the ID and `CRC_EXTRA` (and payload length) in
+`mavlink-crc-extra.ts`, and a `decodeX(dv)` in the matching
+`src/lib/protocol/messages/*.ts` file. Define the callback type under
+`src/lib/protocol/types/`, add `onMyNew()` to `DroneProtocol`, add the handler
+in `src/lib/protocol/handlers/`, wire it in
+`mavlink-adapter-frame-handlers.ts` with its callback array in
+`mavlink-adapter-callbacks.ts`, add a stub in `src/mock/mock-protocol.ts`, add
+an encoder when the message is outbound, and bridge telemetry through
+`bridgeTelemetry()`.
 
 **New Zustand store.** Create `src/stores/my-new-store.ts`, define state and
 action interfaces, use plain `create<State>()` unless middleware is genuinely
@@ -218,9 +231,10 @@ verify the timer-group diagram renders correctly.
 planner components.
 
 **New file format.** Add a parser (and exporter) in `src/lib/formats/`, register
-detection and export in `src/lib/mission-io.ts`, add the UI option in
-`src/components/planner/MissionActions.tsx`, and handle coordinate order:
-KML is `lon,lat,alt` while waypoints are `lat,lon`.
+detection and export in `src/lib/mission-io.ts`, surface it in the plan
+library (`src/components/library/FlightPlanLibrary.tsx` for import,
+`PlanContextMenu.tsx` for export), and handle coordinate order: KML is
+`lon,lat,alt` while waypoints are `lat,lon`.
 
 ## Gotchas
 
@@ -238,9 +252,10 @@ KML is `lon,lat,alt` while waypoints are `lat,lon`.
 - `isDemoMode()` checks both `NEXT_PUBLIC_DEMO_MODE=true` and `?demo=true`.
   Never import from `src/mock/` in a production code path.
 - Cloud mode auto-activates on HTTPS; plain HTTP connects directly to the agent.
-- The MSE player hardcodes `video/mp4; codecs="avc1.640029"`; changing the relay
-  output codec means changing that string. MQTT connects in-browser over the
-  broker WebSocket URL resolved from `clientConfig`.
+- The MSE player derives its codec string from the fMP4 init segment
+  (`src/lib/video/fmp4-codec.ts`); a new codec needs a box parser there. MQTT
+  connects in-browser over the broker WebSocket URL resolved from
+  `clientConfig`.
 - WebSerial is Chromium-only. Feature-detect `navigator.serial` before offering
   it.
 - Zustand `getState()` is synchronous: use it in callbacks and event handlers,

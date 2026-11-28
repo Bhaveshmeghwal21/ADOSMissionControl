@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "સોફ્ટવેર-ડિફાઇન્ડ ડ્રોન માટે ગ્રાઉન્ડ કંટ્રોલ.",
       "description": "કોઈપણ ArduPilot, PX4 અથવા Betaflight ડ્રોનને રૂપરેખાંકિત કરો, મિશન આયોજિત કરો અને ઉડાવો. ADOS Drone Agent સાથે જોડીને એજ પર ઇન્ટેલિજન્સ ચલાવો. ઓપન સોર્સ. તમારા બ્રાઉઝરમાં ચાલે છે.",
-      "openBeta": "ઓપન બીટા",
+      "openPlatform": "ઓપન પ્લેટફોર્મ",
       "freeForever": "હંમેશા મફત",
       "openSource": "GPL-3.0 ઓપન સોર્સ",
       "getStarted": "શરૂ કરો",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "તેના પેરામીટર શોધવા માટે વાહન પસંદ કરો"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "નોડ ઉમેરો",
     "installAndConnect": "એજન્ટ ઇન્સ્ટોલ કરો, આ કોડ દાખલ કરો, અને તમે જોડાયેલ છો.",
     "turnAnyDrone": "કોઈપણ ડ્રોનને સ્માર્ટ ડ્રોનમાં બદલો",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "SSH પર સંપૂર્ણ TUI ડેશબોર્ડ. ટેલિમેટ્રી, MAVLink નિરીક્ષણ, રૂપરેખાંકન સંપાદન, અને લોગ્સ માટે પાંચ સ્ક્રીન. બ્રાઉઝર જરૂરી નથી.",
     "devTools": "ડેવલપર ટૂલ્સ",
     "devToolsDesc": ":8080 પર REST API, Python SDK, YAML મિશન, CLI ટૂલ્સ, અને સરળ ટેક્સ્ટ કમાન્ડ્સથી સંપૂર્ણ સ્વાયત્તતા સુધીના પાંચ સ્ક્રિપ્ટિંગ સ્તરો.",
-    "alphaDisclaimer": "આ alpha સોફ્ટવેર છે. બગ્સ, બ્રેકિંગ ફેરફારો, અને અપૂર્ણ સુવિધાઓની અપેક્ષા રાખો. Command ટેબ ડ્રોન એજન્ટ સેવાઓ અને રૂપરેખાંકન પર સીધું નિયંત્રણ આપે છે. તમારા પોતાના જોખમે વાપરો.",
+    "alphaDisclaimer": "એજન્ટ ટેબ નોડ પરની સેવાઓ અને રૂપરેખાંકન સીધા બદલે છે. ચાલુ ડ્રોનમાં ફેરફાર કરતાં પહેલાં તેને ડિસઆર્મ કરો.",
     "requirements": "જરૂરિયાતો",
     "viewOnGitHub": "GitHub પર જુઓ"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "AI સૂચનો મેળવો",
       "signInForAISuggestions": "AI સૂચનો માટે સાઇન ઇન કરો",
-      "freeAccountRequiredAIAnalysis": "મફત એકાઉન્ટ જરૂરી છે. બીટા દરમિયાન AI વિશ્લેષણ દર-મર્યાદિત છે."
+      "freeAccountRequiredAIAnalysis": "મફત એકાઉન્ટ જરૂરી છે. AI વિશ્લેષણ દર-મર્યાદિત છે."
     },
     "osdElementGrid": {
       "osdElements": "OSD ઘટકો",

@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "소프트웨어 정의 드론을 위한 지상관제.",
       "description": "ArduPilot, PX4, Betaflight 드론을 설정하고, 미션을 계획하고, 비행하세요. ADOS Drone Agent와 연동하여 엣지에서 인텔리전스를 실행하세요. 오픈 소스. 브라우저에서 작동합니다.",
-      "openBeta": "오픈 베타",
+      "openPlatform": "오픈 플랫폼",
       "freeForever": "영구 무료",
       "openSource": "GPL-3.0 오픈소스",
       "getStarted": "시작하기",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "매개변수를 검색하려면 기체를 선택하세요"
   },
   "disconnectedPage": {
-    "alpha": "알파",
     "pairANode": "노드 추가",
     "installAndConnect": "에이전트를 설치하고, 이 코드를 입력하면 연결됩니다.",
     "turnAnyDrone": "모든 드론을 스마트 드론으로",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "SSH를 통한 TUI 대시보드. 텔레메트리, MAVLink 검사, 설정 편집, 로그를 위한 5개 화면. 브라우저가 필요 없습니다.",
     "devTools": "개발자 도구",
     "devToolsDesc": ":8080 REST API, Python SDK, YAML 미션, CLI 도구, 간단한 텍스트 명령부터 완전 자율까지 5단계 스크립팅.",
-    "alphaDisclaimer": "이것은 알파 소프트웨어입니다. 버그, 주요 변경, 불완전한 기능이 있을 수 있습니다. 커맨드 탭은 드론 에이전트 서비스 및 설정에 대한 직접 제어를 제공합니다. 사용에 따른 책임은 본인에게 있습니다.",
+    "alphaDisclaimer": "에이전트 탭은 노드의 서비스와 설정을 직접 변경합니다. 작동 중인 드론을 변경하기 전에 시동을 해제하세요.",
     "requirements": "요구사항",
     "viewOnGitHub": "GitHub에서 보기"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "AI 제안 받기",
       "signInForAISuggestions": "AI 제안을 받으려면 로그인하세요",
-      "freeAccountRequiredAIAnalysis": "무료 계정이 필요합니다. 베타 기간에는 AI 분석 사용량이 제한됩니다."
+      "freeAccountRequiredAIAnalysis": "무료 계정이 필요합니다. AI 분석 사용량은 제한됩니다."
     },
     "osdElementGrid": {
       "osdElements": "OSD 요소",

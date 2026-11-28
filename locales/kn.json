@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "ಸಾಫ್ಟ್‌ವೇರ್-ಡಿಫೈನ್ಡ್ ಡ್ರೋನ್‌ಗಳಿಗಾಗಿ ಗ್ರೌಂಡ್ ಕಂಟ್ರೋಲ್.",
       "description": "ಯಾವುದೇ ArduPilot, PX4 ಅಥವಾ Betaflight ಡ್ರೋನ್ ಅನ್ನು ಕಾನ್ಫಿಗರ್ ಮಾಡಿ, ಮಿಷನ್‌ಗಳನ್ನು ಯೋಜಿಸಿ ಮತ್ತು ಹಾರಿಸಿ. ADOS Drone Agent ಜೊತೆ ಜೋಡಿಸಿ ಎಡ್ಜ್‌ನಲ್ಲಿ ಇಂಟೆಲಿಜೆನ್ಸ್ ರನ್ ಮಾಡಿ. ಓಪನ್ ಸೋರ್ಸ್. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ.",
-      "openBeta": "ಓಪನ್ ಬೀಟಾ",
+      "openPlatform": "ಓಪನ್ ಪ್ಲಾಟ್‌ಫಾರ್ಮ್",
       "freeForever": "ಶಾಶ್ವತವಾಗಿ ಉಚಿತ",
       "openSource": "GPL-3.0 Open Source",
       "getStarted": "ಪ್ರಾರಂಭಿಸಿ",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "ಅದರ ಪ್ಯಾರಾಮೀಟರ್‌ಗಳನ್ನು ಹುಡುಕಲು ವಾಹನವನ್ನು ಆಯ್ಕೆಮಾಡಿ"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "ನೋಡ್ ಸೇರಿಸಿ",
     "installAndConnect": "Install the agent, enter this code, and you're connected.",
     "turnAnyDrone": "Turn any drone into a smart drone",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "Full TUI dashboard over SSH. Five screens for telemetry, MAVLink inspection, config editing, and logs. No browser needed.",
     "devTools": "Developer Tools",
     "devToolsDesc": "REST API at :8080, Python SDK, YAML missions, CLI tools, and five scripting tiers from simple text commands to full autonomy.",
-    "alphaDisclaimer": "This is alpha software. Expect bugs, breaking changes, and incomplete features. The Command tab provides direct control over drone agent services and configuration. Use at your own risk.",
+    "alphaDisclaimer": "Agent ಟ್ಯಾಬ್ ನೋಡ್‌ನಲ್ಲಿನ ಸೇವೆಗಳು ಮತ್ತು ಕಾನ್ಫಿಗರೇಶನ್ ಅನ್ನು ನೇರವಾಗಿ ಬದಲಾಯಿಸುತ್ತದೆ. ಚಾಲನೆಯಲ್ಲಿರುವ ಡ್ರೋನ್ ಅನ್ನು ಬದಲಾಯಿಸುವ ಮೊದಲು ಅದನ್ನು ಡಿಸ್‌ಆರ್ಮ್ ಮಾಡಿ.",
     "requirements": "Requirements",
     "viewOnGitHub": "View on GitHub"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "AI ಸಲಹೆಗಳನ್ನು ಪಡೆಯಿರಿ",
       "signInForAISuggestions": "AI ಸಲಹೆಗಳಿಗಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ",
-      "freeAccountRequiredAIAnalysis": "ಉಚಿತ ಖಾತೆ ಅಗತ್ಯವಿದೆ. ಬೀಟಾ ಅವಧಿಯಲ್ಲಿ AI ವಿಶ್ಲೇಷಣೆಗೆ ಮಿತಿ ಇದೆ."
+      "freeAccountRequiredAIAnalysis": "ಉಚಿತ ಖಾತೆ ಅಗತ್ಯವಿದೆ. AI ವಿಶ್ಲೇಷಣೆಗೆ ಮಿತಿ ಇದೆ."
     },
     "osdElementGrid": {
       "osdElements": "OSD ಘಟಕಗಳು",

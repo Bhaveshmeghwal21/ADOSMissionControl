@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "Control terrestre para drones definidos por software.",
       "description": "Configura, planifica misiones y vuela cualquier dron ArduPilot, PX4 o Betaflight. Combina con ADOS Drone Agent para ejecutar inteligencia en el borde. Código abierto. Funciona en tu navegador.",
-      "openBeta": "Beta abierta",
+      "openPlatform": "Plataforma abierta",
       "freeForever": "Gratis para siempre",
       "openSource": "GPL-3.0 Open Source",
       "getStarted": "Comenzar",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "Selecciona un vehículo para buscar sus parámetros"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "Añadir un nodo",
     "installAndConnect": "Instala el agente, ingresa este código y estás conectado.",
     "turnAnyDrone": "Convierte cualquier dron en un dron inteligente",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "Dashboard TUI completo vía SSH. Cinco pantallas para telemetría, inspección MAVLink, edición de configuración y logs. Sin necesidad de navegador.",
     "devTools": "Herramientas de desarrollo",
     "devToolsDesc": "API REST en :8080, SDK Python, misiones YAML, herramientas CLI y cinco niveles de scripting desde comandos de texto simples hasta autonomía completa.",
-    "alphaDisclaimer": "Este es software alpha. Espera bugs, cambios que rompen y funciones incompletas. La pestaña Command proporciona control directo sobre los servicios y configuración del agente del dron. Uso bajo tu propio riesgo.",
+    "alphaDisclaimer": "La pestaña Agente cambia los servicios y la configuración directamente en el nodo. Desarma un dron en marcha antes de cambiarlo.",
     "requirements": "Requisitos",
     "viewOnGitHub": "Ver en GitHub"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "Obtener sugerencias de IA",
       "signInForAISuggestions": "Inicia sesión para sugerencias de IA",
-      "freeAccountRequiredAIAnalysis": "Se requiere una cuenta gratuita. El análisis con IA tiene límite de uso durante la beta."
+      "freeAccountRequiredAIAnalysis": "Se requiere una cuenta gratuita. El análisis con IA tiene límite de uso."
     },
     "osdElementGrid": {
       "osdElements": "Elementos OSD",

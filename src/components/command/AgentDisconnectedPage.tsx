@@ -12,7 +12,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle } from "lucide-react";
 import { useConvexAvailable } from "@/hooks/use-convex-available";
 import { SignInModal } from "@/components/auth/SignInModal";
 import { AddNodeForm } from "./disconnected/AddNodeForm";
@@ -50,10 +49,6 @@ export function AgentDisconnectedPage({
       <div className="max-w-4xl mx-auto px-6 py-10 space-y-10">
         {/* Hero */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 text-sm font-medium bg-status-warning/10 text-status-warning border border-status-warning/20 rounded-full">
-            <AlertTriangle size={12} />
-            {t("alpha")}
-          </div>
           <h1 className="text-3xl font-display font-bold text-text-primary">
             {t("pairANode")}
           </h1>

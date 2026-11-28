@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "மென்பொருள்-வரையறுத்த ட்ரோன்களுக்கான கிரவுண்ட் கண்ட்ரோல்.",
       "description": "எந்த ArduPilot, PX4 அல்லது Betaflight ட்ரோனையும் கட்டமைக்கவும், பணிகளைத் திட்டமிடவும், பறக்கவும். ADOS Drone Agent உடன் இணைத்து எட்ஜில் நுண்ணறிவை இயக்கவும். திறந்த மூலம். உலாவியில் இயங்கும்.",
-      "openBeta": "ஓப்பன் பீட்டா",
+      "openPlatform": "ஓப்பன் பிளாட்ஃபார்ம்",
       "freeForever": "எப்போதும் இலவசம்",
       "openSource": "GPL-3.0 Open Source",
       "getStarted": "தொடங்கவும்",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "அதன் அளவுருக்களைத் தேட ஒரு வாகனத்தைத் தேர்ந்தெடுக்கவும்"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "நோடைச் சேர்",
     "installAndConnect": "Agent-ஐ install செய்து, இந்த code-ஐ உள்ளிட்டு, இணைக்கப்பட்டீர்கள்.",
     "turnAnyDrone": "எந்த ட்ரோனையும் smart ட்ரோனாக மாற்றுங்கள்",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "SSH வழியாக முழு TUI dashboard. Telemetry, MAVLink inspection, config editing மற்றும் logs-க்கு ஐந்து screen-கள். Browser தேவையில்லை.",
     "devTools": "Developer Tools",
     "devToolsDesc": ":8080-ல் REST API, Python SDK, YAML missions, CLI tools மற்றும் எளிய text command-களிலிருந்து முழு autonomy வரை ஐந்து scripting tier-கள்.",
-    "alphaDisclaimer": "இது alpha software. Bug-கள், breaking change-கள் மற்றும் முடிக்கப்படாத feature-கள் எதிர்பார்க்கவும். Command tab drone agent service-கள் மற்றும் configuration மீது நேரடி கட்டுப்பாடு வழங்கும். உங்கள் சொந்த risk-ல் பயன்படுத்தவும்.",
+    "alphaDisclaimer": "Agent tab நோடில் உள்ள சேவைகளையும் கட்டமைப்பையும் நேரடியாக மாற்றும். இயங்கும் ட்ரோனை மாற்றுவதற்கு முன் அதை disarm செய்யவும்.",
     "requirements": "தேவைகள்",
     "viewOnGitHub": "GitHub-ல் காண்க"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "AI பரிந்துரைகளைப் பெறு",
       "signInForAISuggestions": "AI பரிந்துரைகளுக்கு உள்நுழையவும்",
-      "freeAccountRequiredAIAnalysis": "இலவச கணக்கு தேவை. பீட்டாவின் போது AI பகுப்பாய்வு வரம்பிடப்பட்டுள்ளது."
+      "freeAccountRequiredAIAnalysis": "இலவச கணக்கு தேவை. AI பகுப்பாய்வு வரம்பிடப்பட்டுள்ளது."
     },
     "osdElementGrid": {
       "osdElements": "OSD கூறுகள்",

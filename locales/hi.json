@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "सॉफ़्टवेयर-डिफ़ाइंड ड्रोन के लिए ग्राउंड कंट्रोल।",
       "description": "किसी भी ArduPilot, PX4 या Betaflight ड्रोन को कॉन्फ़िगर करें, मिशन प्लान करें और उड़ाएं। ADOS Drone Agent के साथ जोड़कर एज पर इंटेलिजेंस चलाएं। ओपन सोर्स। ब्राउज़र में चलता है।",
-      "openBeta": "ओपन बीटा",
+      "openPlatform": "ओपन प्लेटफ़ॉर्म",
       "freeForever": "हमेशा मुफ़्त",
       "openSource": "GPL-3.0 Open Source",
       "getStarted": "शुरू करें",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "इसके पैरामीटर खोजने के लिए वाहन चुनें"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "नोड जोड़ें",
     "installAndConnect": "Agent इंस्टॉल करें, यह कोड डालें, और कनेक्ट हो जाएँ।",
     "turnAnyDrone": "किसी भी ड्रोन को स्मार्ट ड्रोन बनाएं",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "SSH के ज़रिए फ़ुल TUI डैशबोर्ड। टेलीमेट्री, MAVLink इंस्पेक्शन, कॉन्फ़िग एडिटिंग और लॉग्स के लिए पाँच स्क्रीन। ब्राउज़र की ज़रूरत नहीं।",
     "devTools": "डेवलपर टूल्स",
     "devToolsDesc": ":8080 पर REST API, Python SDK, YAML मिशंस, CLI टूल्स, और सिंपल टेक्स्ट कमांड्स से लेकर फ़ुल ऑटोनॉमी तक पाँच स्क्रिप्टिंग टियर्स।",
-    "alphaDisclaimer": "यह अल्फ़ा सॉफ़्टवेयर है। बग्स, ब्रेकिंग चेंजेस और अधूरे फ़ीचर्स की उम्मीद रखें। Command टैब ड्रोन agent सर्विसेज़ और कॉन्फ़िगरेशन पर डायरेक्ट कंट्रोल देता है। अपने जोखिम पर इस्तेमाल करें।",
+    "alphaDisclaimer": "Agent टैब नोड पर सर्विसेज़ और कॉन्फ़िगरेशन सीधे बदलता है। चल रहे ड्रोन में बदलाव करने से पहले उसे डिसआर्म करें।",
     "requirements": "आवश्यकताएँ",
     "viewOnGitHub": "GitHub पर देखें"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "AI सुझाव पाएँ",
       "signInForAISuggestions": "AI सुझावों के लिए साइन इन करें",
-      "freeAccountRequiredAIAnalysis": "मुफ़्त खाता आवश्यक है। बीटा के दौरान AI विश्लेषण की दर सीमित है।"
+      "freeAccountRequiredAIAnalysis": "मुफ़्त खाता आवश्यक है। AI विश्लेषण की दर सीमित है।"
     },
     "osdElementGrid": {
       "osdElements": "OSD तत्व",

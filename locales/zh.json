@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "软件定义无人机的地面控制。",
       "description": "配置、规划任务并飞行任何 ArduPilot、PX4 或 Betaflight 无人机。搭配 ADOS Drone Agent 在边缘端运行智能。开源，在浏览器中运行。",
-      "openBeta": "公测版",
+      "openPlatform": "开放平台",
       "freeForever": "永久免费",
       "openSource": "GPL-3.0 开源",
       "getStarted": "开始使用",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "选择一架飞行器以搜索其参数"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "添加节点",
     "installAndConnect": "安装 Agent，输入代码，即可连接。",
     "turnAnyDrone": "将任何无人机变成智能无人机",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "通过 SSH 的完整 TUI 仪表盘。五个屏幕用于遥测、MAVLink 检查、配置编辑和日志。无需浏览器。",
     "devTools": "开发者工具",
     "devToolsDesc": ":8080 REST API、Python SDK、YAML 任务、CLI 工具和五个脚本层级（从简单文本命令到完全自主）。",
-    "alphaDisclaimer": "这是 Alpha 软件。预计会有 bug、破坏性变更和不完整的功能。Command 标签页提供对无人机 Agent 服务和配置的直接控制。使用风险自负。",
+    "alphaDisclaimer": "Agent 标签页会直接更改节点上的服务和配置。更改运行中的无人机之前，请先将其上锁。",
     "requirements": "系统要求",
     "viewOnGitHub": "在 GitHub 上查看"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "获取 AI 建议",
       "signInForAISuggestions": "登录以获取 AI 建议",
-      "freeAccountRequiredAIAnalysis": "需要免费账户。测试期间 AI 分析有频率限制。"
+      "freeAccountRequiredAIAnalysis": "需要免费账户。AI 分析有频率限制。"
     },
     "osdElementGrid": {
       "osdElements": "OSD 元素",

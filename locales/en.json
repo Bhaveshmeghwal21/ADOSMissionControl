@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "Ground control for software-defined drones.",
       "description": "Configure, plan missions, and fly any ArduPilot, PX4, or Betaflight drone. Pair with ADOS Drone Agent to run intelligence at the edge. Open source. Runs in your browser.",
-      "openBeta": "Open Beta",
+      "openPlatform": "Open Platform",
       "freeForever": "Free Forever",
       "openSource": "GPL-3.0 Open Source",
       "getStarted": "Get Started",
@@ -6029,7 +6029,6 @@
     "selectVehicleForParams": "Select a vehicle to search its parameters"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "Add a node",
     "installAndConnect": "Install the agent, enter this code, and you're connected.",
     "turnAnyDrone": "Turn any drone into a smart drone",
@@ -6051,7 +6050,7 @@
     "sshTerminalDesc": "Full TUI dashboard over SSH. Five screens for telemetry, MAVLink inspection, config editing, and logs. No browser needed.",
     "devTools": "Developer Tools",
     "devToolsDesc": "REST API at :8080, Python SDK, YAML missions, CLI tools, and five scripting tiers from simple text commands to full autonomy.",
-    "alphaDisclaimer": "This is alpha software. Expect bugs, breaking changes, and incomplete features. The Command tab provides direct control over drone agent services and configuration. Use at your own risk.",
+    "alphaDisclaimer": "The Agent tab changes services and configuration on the node directly. Disarm before you change a drone that is running.",
     "requirements": "Requirements",
     "viewOnGitHub": "View on GitHub"
   },
@@ -12164,7 +12163,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "Get AI Suggestions",
       "signInForAISuggestions": "Sign in for AI Suggestions",
-      "freeAccountRequiredAIAnalysis": "Free account required. AI analysis is rate-limited during beta."
+      "freeAccountRequiredAIAnalysis": "Free account required. AI analysis is rate-limited."
     },
     "osdElementGrid": {
       "osdElements": "OSD Elements",

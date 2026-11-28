@@ -54,7 +54,7 @@ export function IntroStep({ next, back, dotStep, totalSteps }: Props) {
         {/* Badges */}
         <div className="flex flex-wrap gap-2 mb-8">
           <span className="px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-text-tertiary border border-border-default rounded-full">
-            {t("intro.openBeta")}
+            {t("intro.openPlatform")}
           </span>
           <span className="px-3 py-1 text-[10px] font-medium uppercase tracking-widest text-text-tertiary border border-border-default rounded-full">
             {t("intro.freeForever")}

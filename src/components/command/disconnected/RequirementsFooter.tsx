@@ -2,7 +2,7 @@
 
 /**
  * @module RequirementsFooter
- * @description Alpha disclaimer banner, system requirements summary, and
+ * @description Agent-tab safety note, system requirements summary, and
  * GitHub link shown at the bottom of the disconnected page.
  * @license GPL-3.0-only
  */
@@ -16,7 +16,7 @@ export function RequirementsFooter() {
 
   return (
     <>
-      {/* Alpha Disclaimer */}
+      {/* Agent-tab safety note */}
       <div className="flex items-start gap-3 p-4 bg-status-warning/5 border border-status-warning/20 rounded">
         <AlertTriangle
           size={16}
@@ -35,7 +35,7 @@ export function RequirementsFooter() {
         <div className="inline-flex items-center gap-4 text-sm text-text-tertiary">
           <span className="flex items-center gap-1.5">
             <Cpu size={12} />
-            Python 3.11+
+            ARM64 / x86_64
           </span>
           <span className="text-border-default">|</span>
           <span>{tq("linuxRaspberryPiOSRecommended")}</span>

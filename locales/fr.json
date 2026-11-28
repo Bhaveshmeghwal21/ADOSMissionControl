@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "Contrôle au sol pour drones définis par logiciel.",
       "description": "Configure, planifie des missions et pilote n'importe quel drone ArduPilot, PX4 ou Betaflight. Associe avec ADOS Drone Agent pour exécuter l'intelligence embarquée. Open source. Fonctionne dans ton navigateur.",
-      "openBeta": "Bêta ouverte",
+      "openPlatform": "Plateforme ouverte",
       "freeForever": "Gratuit pour toujours",
       "openSource": "GPL-3.0 Open Source",
       "getStarted": "Commencer",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "Sélectionnez un véhicule pour rechercher ses paramètres"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "Ajouter un nœud",
     "installAndConnect": "Installez l'agent, entrez ce code, et vous êtes connecté.",
     "turnAnyDrone": "Transformez n'importe quel drone en drone intelligent",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "Tableau de bord TUI complet via SSH. Cinq écrans pour la télémétrie, l'inspection MAVLink, l'édition de configuration et les logs. Pas besoin de navigateur.",
     "devTools": "Outils développeur",
     "devToolsDesc": "API REST sur :8080, SDK Python, missions YAML, outils CLI et cinq niveaux de script allant des commandes texte simples à l'autonomie complète.",
-    "alphaDisclaimer": "Ceci est un logiciel alpha. Attendez-vous à des bugs, des changements cassants et des fonctionnalités incomplètes. L'onglet Command fournit un contrôle direct sur les services et la configuration de l'agent drone. Utilisation à vos risques.",
+    "alphaDisclaimer": "L'onglet Agent modifie directement les services et la configuration du nœud. Désarmez un drone en marche avant de le modifier.",
     "requirements": "Configuration requise",
     "viewOnGitHub": "Voir sur GitHub"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "Obtenir des suggestions IA",
       "signInForAISuggestions": "Connectez-vous pour les suggestions IA",
-      "freeAccountRequiredAIAnalysis": "Compte gratuit requis. L'analyse IA est limitée pendant la bêta."
+      "freeAccountRequiredAIAnalysis": "Compte gratuit requis. L'analyse IA est limitée en débit."
     },
     "osdElementGrid": {
       "osdElements": "Éléments OSD",

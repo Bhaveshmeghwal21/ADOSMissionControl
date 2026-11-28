@@ -431,7 +431,7 @@
     "intro": {
       "tagline": "ソフトウェア定義ドローンのための地上管制。",
       "description": "ArduPilot、PX4、Betaflightドローンを設定し、ミッションを計画し、飛行させましょう。ADOS Drone Agentと組み合わせてエッジでインテリジェンスを実行。オープンソース。ブラウザで動作します。",
-      "openBeta": "オープンベータ",
+      "openPlatform": "オープンプラットフォーム",
       "freeForever": "永久無料",
       "openSource": "GPL-3.0 オープンソース",
       "getStarted": "はじめる",
@@ -5980,7 +5980,6 @@
     "selectVehicleForParams": "パラメーターを検索するには機体を選択してください"
   },
   "disconnectedPage": {
-    "alpha": "ALPHA",
     "pairANode": "ノードを追加",
     "installAndConnect": "エージェントをインストールし、このコードを入力するだけで接続できます。",
     "turnAnyDrone": "あらゆるドローンをスマートドローンに",
@@ -6002,7 +6001,7 @@
     "sshTerminalDesc": "SSH経由のフルTUIダッシュボード。テレメトリー、MAVLinkインスペクション、設定編集、ログの5画面。ブラウザ不要。",
     "devTools": "開発者ツール",
     "devToolsDesc": ":8080のREST API、Python SDK、YAMLミッション、CLIツール、シンプルなテキストコマンドから完全自律まで5段階のスクリプティング。",
-    "alphaDisclaimer": "これはアルファ版ソフトウェアです。バグ、破壊的変更、未完成の機能が予想されます。コマンドタブはドローンエージェントのサービスと設定を直接制御します。自己責任でご使用ください。",
+    "alphaDisclaimer": "エージェントタブはノード上のサービスと設定を直接変更します。稼働中のドローンを変更する前にディスアームしてください。",
     "requirements": "要件",
     "viewOnGitHub": "GitHubで見る"
   },
@@ -12106,7 +12105,7 @@
     "aiSuggestionsGate": {
       "getAISuggestions": "AI提案を取得",
       "signInForAISuggestions": "サインインしてAI提案を取得",
-      "freeAccountRequiredAIAnalysis": "無料アカウントが必要です。ベータ期間中はAI分析の回数が制限されます。"
+      "freeAccountRequiredAIAnalysis": "無料アカウントが必要です。AI分析の回数は制限されています。"
     },
     "osdElementGrid": {
       "osdElements": "OSD要素",
