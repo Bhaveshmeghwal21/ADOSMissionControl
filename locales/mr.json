@@ -7085,7 +7085,8 @@
       "encoder": "एन्कोडर",
       "radioFEC": "रेडिओ FEC",
       "channel": "चॅनेल",
-      "tierLadder": "टियर क्रम"
+      "tierLadder": "टियर क्रम",
+      "configError": "कॉन्फिग फाइलमध्ये त्रुटी"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFi नेटवर्क सोडायचे?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "एक्स्टेन्शन प्रत्येक नोडवर, त्या नोडच्या Agent → Extensions टॅबमधून स्थापित होतात. हे पान ताफ्यात काय स्थापित आहे याचा फक्त-वाचन आढावा आणि रजिस्ट्री ब्राउझर आहे.",
+    "developerModeLabel": "डेव्हलपर मोड",
+    "developerModeDescription": "तुम्ही विकसित करत असलेले स्वाक्षरी नसलेले एक्स्टेन्शन स्थापित करू देते. ताफ्यातील मशीनवर हे बंद ठेवा.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

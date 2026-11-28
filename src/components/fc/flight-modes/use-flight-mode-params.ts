@@ -49,6 +49,8 @@ function modeParamNames(handler: FirmwareHandler | null): {
 
 interface UseFlightModeParamsArgs {
   protocol: DroneProtocol | null;
+  /** The drone `protocol` belongs to; the armed-write check reads its state. */
+  droneId: string | null;
   firmwareHandler: FirmwareHandler | null;
   isCopter: boolean;
   toast: ToastFn;
@@ -56,6 +58,7 @@ interface UseFlightModeParamsArgs {
 
 export function useFlightModeParams({
   protocol,
+  droneId,
   firmwareHandler,
   isCopter,
   toast,
@@ -158,7 +161,7 @@ export function useFlightModeParams({
   const isDirty = totalDirtyCount > 0;
 
   const saveParams = useCallback(async () => {
-    if (!protocol || !loaded) return;
+    if (!protocol || !droneId || !loaded) return;
     if (!isDirty) return;
     setSaving(true);
     try {
@@ -221,7 +224,7 @@ export function useFlightModeParams({
 
       // Each write reports the vehicle's own answer; the edit counts as saved
       // only when every one of them landed, otherwise it stays dirty to retry.
-      if (writes.length > 0 && !(await confirmArmedParamWrite("flight-modes", writes.map((w) => w.name)))) {
+      if (writes.length > 0 && !(await confirmArmedParamWrite(droneId, "flight-modes", writes.map((w) => w.name)))) {
         return;
       }
       const failures: string[] = [];
@@ -245,7 +248,7 @@ export function useFlightModeParams({
     } finally {
       setSaving(false);
     }
-  }, [protocol, loaded, firmwareHandler, isPx4, isCopter, channelParam, slotPrefix, slots, globalConfig, isDirty, globalDirty, dirtySlots, toast, t, tCommit]);
+  }, [protocol, droneId, loaded, firmwareHandler, isPx4, isCopter, channelParam, slotPrefix, slots, globalConfig, isDirty, globalDirty, dirtySlots, toast, t, tCommit]);
 
   const commitToFlash = useCallback(async () => {
     if (!protocol) return;

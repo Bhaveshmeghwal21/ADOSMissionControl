@@ -81,13 +81,15 @@ export function useParameterEdits(): ParameterEditsState {
   }, [paramsByName]);
 
   const writeStaged = useCallback(async () => {
+    const { selectedDroneId } = useDroneManager.getState();
     const protocol = useDroneManager.getState().getSelectedProtocol();
-    if (!protocol || modified.size === 0) return;
+    if (!protocol || !selectedDroneId || modified.size === 0) return;
 
     const entries = Array.from(modified.entries());
     // Armed-write guard, the same one every FC panel pops: an armed vehicle
     // gets an explicit confirmation naming the parameters about to change.
     const confirmed = await confirmArmedParamWrite(
+      selectedDroneId,
       PANEL_ID,
       entries.map(([name]) => name),
     );

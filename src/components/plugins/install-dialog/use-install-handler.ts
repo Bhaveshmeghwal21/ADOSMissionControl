@@ -43,6 +43,8 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
 import { fetchRegistryArchive, pinArchive } from "@/lib/plugins/archive-pin";
 import { usePairingStore } from "@/stores/pairing-store";
+import { useSettingsStore } from "@/stores/settings-store";
+import type { SignerKeyResolver } from "@/lib/plugins/archive-signature";
 import type {
   InstallKickoffResult,
   InstallTransport,
@@ -109,6 +111,9 @@ export interface UseInstallHandlerArgs {
    * the request is in flight. Cleared in both success and failure
    * branches. */
   installInflightRef: MutableRefObject<boolean>;
+  /** Which signers verify the archive at finalize; the dialog passes its
+   * session resolver (first-party plus the target node's enrolled keys). */
+  resolveKey?: SignerKeyResolver;
 }
 
 /**
@@ -152,6 +157,7 @@ export function useInstallHandler(args: UseInstallHandlerArgs) {
     setStage,
     setError,
     installInflightRef,
+    resolveKey,
   } = args;
 
   // The GCS-side finalize records the install + uploads the iframe bundle
@@ -335,6 +341,8 @@ export function useInstallHandler(args: UseInstallHandlerArgs) {
         const pin = await pinArchive(await fetchRegistryArchive(source.url), {
           expectedSha256: source.expectedSha256,
           manifestSignerId: manifest.signerId,
+          resolveKey,
+          allowUnsigned: useSettingsStore.getState().pluginDeveloperMode,
         });
         useLocalPluginInstallsStore.getState().record({
           pluginId: manifest.pluginId,
@@ -376,6 +384,8 @@ export function useInstallHandler(args: UseInstallHandlerArgs) {
             source: source.kind === "registry" ? "registry" : "local_file",
             sourceUri: source.kind === "registry" ? source.url : undefined,
             agentEnabled: result.enabledOnAgent,
+            resolveKey,
+            allowUnsigned: useSettingsStore.getState().pluginDeveloperMode,
             callables: {
               storeBundle,
               recordInstall,
@@ -424,5 +434,6 @@ export function useInstallHandler(args: UseInstallHandlerArgs) {
     setStage,
     setError,
     installInflightRef,
+    resolveKey,
   ]);
 }

@@ -39,14 +39,16 @@ import {
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import { keepRenderingUntilGraphicsReady } from "./render-until-graphics-ready";
-import { TILE_PROVIDERS } from "@/lib/tile-math";
+import type { TileProvider } from "@/lib/tile-math";
+import { useBasemap, rasterBasemap } from "@/hooks/use-basemap";
 
 interface CesiumSceneProps {
   onReady?: (viewer: CesiumViewer) => void;
   onError?: (error: Error) => void;
   /** Cesium Ion access token. When set, enables Cesium World Terrain. Otherwise falls back to ArcGIS elevation. */
   cesiumToken?: string;
-  /** Imagery mode: "dark" for the shared dark basemap, "satellite" for Esri World Imagery. */
+  /** Imagery mode: "dark" draws the operator's map basemap (the raster dark
+   * basemap when that basemap is vector), "satellite" draws Esri World Imagery. */
   imageryMode?: "dark" | "satellite";
   /** Rendering quality preset. "balanced" (default) or "high" (adds MSAA 8x,
    * sharper terrain LOD, and terrain relief lighting). */
@@ -99,16 +101,19 @@ function attachLayerErrorListener(layer: ImageryLayer, label: string) {
   });
 }
 
-function createDarkBaseLayer(): ImageryLayer {
+function createBasemapLayer(tiles: TileProvider): ImageryLayer {
   const provider = new UrlTemplateImageryProvider({
-    url: TILE_PROVIDERS.dark.url,
-    credit: new Credit("Esri, HERE, Garmin, OpenStreetMap contributors"),
+    url: tiles.url,
+    ...(tiles.subdomains.length > 0 ? { subdomains: tiles.subdomains } : {}),
+    // Retina slot of a custom template; Cesium requests the base tile.
+    customTags: { r: () => "" },
+    credit: new Credit(tiles.attribution || tiles.name),
     minimumLevel: 0,
-    maximumLevel: TILE_PROVIDERS.dark.maxZoom,
+    maximumLevel: tiles.maxZoom,
   });
-  attachImageryErrorListener(provider, "esri-dark-gray");
+  attachImageryErrorListener(provider, tiles.name);
   const layer = new ImageryLayer(provider);
-  attachLayerErrorListener(layer, "esri-dark-gray");
+  attachLayerErrorListener(layer, tiles.name);
   return layer;
 }
 
@@ -138,6 +143,15 @@ export default function CesiumScene({
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<CesiumViewer | null>(null);
   const tilesetRef = useRef<Cesium3DTileset | null>(null);
+  // Cesium draws raster imagery only: a vector basemap (streets, field pack)
+  // falls back to the raster dark basemap. Satellite mode ignores the setting.
+  const basemapTiles = rasterBasemap(useBasemap()).provider;
+  const darkTiles = imageryMode === "satellite" ? null : basemapTiles;
+  // A custom or field-pack provider is a fresh object after every pack poll;
+  // the imagery is rebuilt only when what it draws changes.
+  const darkTilesKey = darkTiles
+    ? [darkTiles.url, darkTiles.maxZoom, darkTiles.attribution, darkTiles.subdomains.join("")].join("|")
+    : null;
 
   // Stable refs for callbacks so mount effect doesn't re-run
   const onReadyRef = useRef(onReady);
@@ -318,11 +332,11 @@ export default function CesiumScene({
       rafId = requestAnimationFrame(animate);
     }
 
-    if (imageryMode === "satellite") {
+    if (darkTiles === null) {
       // Esri World Imagery. Free, no token needed, same provider as Leaflet maps.
       crossFade(createEsriSatelliteLayer());
     } else {
-      crossFade(createDarkBaseLayer());
+      crossFade(createBasemapLayer(darkTiles));
     }
 
     return () => {
@@ -332,7 +346,9 @@ export default function CesiumScene({
         try { viewer.imageryLayers.remove(layerRef); } catch { /* already removed */ }
       }
     };
-  }, [imageryMode]);
+    // `darkTiles` is keyed by `darkTilesKey`, which covers every field it reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [darkTilesKey]);
 
   // Effect 4: Buildings toggle (imagery-mode-aware styling)
   useEffect(() => {

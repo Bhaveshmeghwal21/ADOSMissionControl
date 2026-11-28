@@ -17,6 +17,7 @@ import { commandTabDefaults, createCommandTabActions } from "./settings/command-
 import { createVideoActions, videoDefaults } from "./settings/video-slice";
 import { createProtocolActions, protocolDefaults } from "./settings/protocol-slice";
 import { createPlanningActions, planningDefaults } from "./settings/planning-slice";
+import { createPluginsActions, pluginsDefaults } from "./settings/plugins-slice";
 import {
   createKeybindingsActions,
   keybindingsDefaults,
@@ -43,6 +44,7 @@ export const useSettingsStore = create<SettingsStoreState>()(
       ...(keybindingsDefaults as SettingsStoreState),
       ...(protocolDefaults as SettingsStoreState),
       ...(planningDefaults as SettingsStoreState),
+      ...(pluginsDefaults as SettingsStoreState),
       ...createDisplayActions(set, get),
       ...createNetworkActions(set, get),
       ...createAuthActions(set, get),
@@ -51,11 +53,12 @@ export const useSettingsStore = create<SettingsStoreState>()(
       ...createKeybindingsActions(set, get),
       ...createProtocolActions(set, get),
       ...createPlanningActions(set, get),
+      ...createPluginsActions(set, get),
     }),
     {
       name: "altcmd:settings",
       storage: createJSONStorage(indexedDBStorage.storage),
-      version: 57,
+      version: 58,
       migrate: migrateSettings,
       // Runs after a successful rehydrate AND after a failed one (state is
       // undefined then): either way the persisted read is over and every gate

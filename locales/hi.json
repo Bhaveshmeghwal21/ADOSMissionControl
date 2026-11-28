@@ -7085,7 +7085,8 @@
       "encoder": "एनकोडर",
       "radioFEC": "रेडियो FEC",
       "channel": "चैनल",
-      "tierLadder": "टियर सीढ़ी"
+      "tierLadder": "टियर सीढ़ी",
+      "configError": "कॉन्फ़िग फ़ाइल में त्रुटि"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFi नेटवर्क छोड़ें?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "एक्सटेंशन हर नोड पर, उसी नोड के Agent → Extensions टैब से इंस्टॉल होते हैं। यह पेज बेड़े में इंस्टॉल चीज़ों का केवल-पढ़ने वाला सारांश और रजिस्ट्री ब्राउज़र है।",
+    "developerModeLabel": "डेवलपर मोड",
+    "developerModeDescription": "आप जो बिना हस्ताक्षर वाले एक्सटेंशन विकसित कर रहे हैं, उन्हें इंस्टॉल करने देता है। बेड़े की मशीनों पर इसे बंद रखें।",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

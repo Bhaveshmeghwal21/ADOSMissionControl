@@ -48,7 +48,7 @@ export function FlightModesPanel() {
     updateSlot,
     resetSlot,
     updateGlobal,
-  } = useFlightModeParams({ protocol, firmwareHandler, isCopter, toast });
+  } = useFlightModeParams({ protocol, droneId: selectedDroneId, firmwareHandler, isCopter, toast });
 
   // The firmware's own mode table, the one the set-mode gate accepts; nothing
   // is offered until the flight controller has identified its firmware.

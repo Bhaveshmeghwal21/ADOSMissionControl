@@ -39,6 +39,8 @@ import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
 import { useConvexAvailable } from "@/hooks/use-convex-available";
 import { communityApi } from "@/lib/community-api";
+import { UNSIGNED_REFUSAL } from "@/lib/plugins/archive-signature";
+import { useSettingsStore } from "@/stores/settings-store";
 
 import { inspectArchive, parseManifestYaml } from "./transports/manifest-parse";
 import { toInstallSummary } from "./transports/manifest-summary";
@@ -57,6 +59,7 @@ import { ReviewStage } from "./install-dialog/sections/ReviewStage";
 import { checkCompatibility } from "./install-dialog/check-compatibility";
 import { useInstallTargetHost } from "./install-dialog/use-install-target-host";
 import { useInstallHandler, type ActiveInstallJob } from "./install-dialog/use-install-handler";
+import { useInstallSignerResolver } from "./install-dialog/use-install-signers";
 import { PluginInstallProgress } from "./PluginInstallProgress";
 import type { RecordInstallArgs } from "./transports/finalize-gcs-install";
 import type {
@@ -184,29 +187,24 @@ export function PluginInstallDialog({
     setDoneResult(null);
   }, []);
 
-  // True from the moment the install kickoff fires until the agent
-  // either resolves or rejects it. Tracked on a ref so the close guard
-  // sees the live value regardless of React batching, and so the hook
-  // can clear it inside the success branch before delegating back to
-  // `handleClose` (closing the modal once the kickoff is handed off).
+  // Live "install kickoff in flight" flag for the close guard; the hook
+  // clears it before handing back to `handleClose` on success.
   const installInflightRef = useRef(false);
+  // Trusted signers for this session: first-party, then the target node's.
+  const resolveKey = useInstallSignerResolver(open, targetDevice?.deviceId ?? null);
 
   const handleClose = useCallback(() => {
     if (installInflightRef.current) {
-      // The install kickoff is already on its way to the agent. Closing
-      // the dialog mid-flight would drop the operator's only handle on
-      // the in-flight job and reset state below it. Refuse silently;
-      // the spinner copy tells the operator why the X is inert.
+      // Closing mid-flight would drop the only handle on the job; the
+      // spinner copy tells the operator why the X is inert.
       return;
     }
     reset();
     onClose();
   }, [reset, onClose]);
 
-  // Open on the caller's seeded plugin (a registry card) in review; with no
-  // seed, the file picker. "Try again" after a failure returns here too, so
-  // a failed registry install retries the same plugin instead of dropping
-  // to the file picker.
+  // Open on the caller's seeded plugin (registry card) in review, else the
+  // file picker. "Try again" returns here too, retrying the same plugin.
   const restart = useCallback(() => {
     reset();
     if (initialManifest && initialSource) {
@@ -235,15 +233,16 @@ export function PluginInstallDialog({
       // One archive open yields both the manifest text and the Ed25519
       // verification result, so the badge row the operator consents against is
       // a verification outcome rather than a string from inside the archive.
-      const { manifestYaml, signature } = await inspectArchive(file);
+      const { manifestYaml, signature } = await inspectArchive(file, resolveKey);
       if (signature.state === "invalid") {
-        // A declared-but-unbacked signer, an unenrolled signer, or contents
-        // that do not match the signature. Refuse before the review stage: the
-        // operator must never be asked to consent to an archive whose publisher
-        // claim is provably false.
+        // Refuse before review: the operator must never consent to an archive
+        // whose publisher claim is provably false.
         throw new Error(
           `Refusing to install: the archive's signature did not verify. ${signature.reason ?? ""}`.trim(),
         );
+      }
+      if (signature.state === "unsigned" && !useSettingsStore.getState().pluginDeveloperMode) {
+        throw new Error(UNSIGNED_REFUSAL);
       }
       const parsed = parseManifestYaml(manifestYaml);
       const hashBytes = await crypto.subtle.digest(
@@ -270,7 +269,7 @@ export function PluginInstallDialog({
       setError(err instanceof Error ? err.message : String(err));
       setStage("error");
     }
-  }, []);
+  }, [resolveKey]);
 
   const onDrop = useCallback(
     (e: React.DragEvent<HTMLDivElement>) => {
@@ -349,6 +348,7 @@ export function PluginInstallDialog({
     setStage,
     setError,
     installInflightRef,
+    resolveKey,
   });
 
   const title =

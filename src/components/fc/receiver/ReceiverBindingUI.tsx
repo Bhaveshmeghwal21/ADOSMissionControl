@@ -43,6 +43,7 @@ export function ReceiverBindingUI({
   const { toast } = useToast();
   const t = useTranslations("fcToasts.receiver");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const { isHardBlocked } = useArmedLock();
   const [showTrimPreview, setShowTrimPreview] = useState(false);
   const [settingTrims, setSettingTrims] = useState(false);
@@ -55,7 +56,8 @@ export function ReceiverBindingUI({
 
   async function handleSetTrims() {
     const protocol = selectedProtocol;
-    if (!protocol) return;
+    const droneId = selectedDroneId;
+    if (!protocol || !droneId) return;
     const entries = trimTargets
       .filter(({ ch }) => (channels[ch - 1] ?? 0) > 0)
       .map(({ ch }) => {
@@ -68,7 +70,7 @@ export function ReceiverBindingUI({
     }
     setSettingTrims(true);
     try {
-      if (!(await confirmArmedParamWrite("receiver", entries.map((e) => e.name)))) {
+      if (!(await confirmArmedParamWrite(droneId, "receiver", entries.map((e) => e.name)))) {
         toast(t("trimsArmed"), "error");
         return;
       }

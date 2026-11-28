@@ -36,7 +36,7 @@ const protocol = {
   },
 };
 
-const droneState = { getSelectedProtocol: () => protocol };
+const droneState = { selectedDroneId: "d1", getSelectedProtocol: () => protocol };
 vi.mock("@/stores/drone-manager", () => ({
   useDroneManager: Object.assign(
     (selector?: (s: unknown) => unknown) => (selector ? selector(droneState) : droneState),

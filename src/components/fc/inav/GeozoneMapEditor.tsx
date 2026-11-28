@@ -16,7 +16,7 @@ import { GEOZONE_VERTEX_MAX } from "@/stores/geozone-store";
 import { Button } from "@/components/ui/button";
 import { MapPin, Trash2, Check, X, RotateCcw } from "lucide-react";
 import L from "leaflet";
-import { TILE_PROVIDERS, rasterZoomOptions } from "@/lib/tile-math";
+import { useBasemap, rasterBasemap, rasterLayerOptions } from "@/hooks/use-basemap";
 
 // ── Types ─────────────────────────────────────────────────────
 
@@ -102,6 +102,13 @@ function PolygonGeozoneMapEditor({
   const [isDrawing, setIsDrawing] = useState(false);
   const [vertexCount, setVertexCount] = useState(0);
   const [pendingVerts, setPendingVerts] = useState<[number, number][]>([]);
+  // This map is built imperatively, outside a react-leaflet context, so the
+  // MapLibre vector layer cannot attach here: a vector basemap (streets, field
+  // pack) falls back to the raster dark basemap.
+  const { provider: tiles, crossOrigin: tilesCrossOrigin } = rasterBasemap(useBasemap());
+  // A custom or field-pack provider is a fresh object after every pack poll;
+  // the tile layer is rebuilt only when what it draws changes.
+  const tilesKey = [tiles.url, tiles.maxZoom, tiles.attribution, tiles.subdomains.join(""), tilesCrossOrigin].join("|");
 
   // Derive initial map center
   const initCenter: [number, number] =
@@ -122,11 +129,6 @@ function PolygonGeozoneMapEditor({
       zoom: initZoom,
       zoomControl: true,
     });
-
-    L.tileLayer(TILE_PROVIDERS.dark.url, {
-      attribution: TILE_PROVIDERS.dark.attribution,
-      ...rasterZoomOptions(TILE_PROVIDERS.dark.maxZoom),
-    }).addTo(map);
 
     const manager = new DrawingManager(map, {
       onPolygonComplete: (verts) => {
@@ -154,6 +156,24 @@ function PolygonGeozoneMapEditor({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The basemap layer, rebuilt when the operator's basemap setting changes.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    // Tile layers sit in Leaflet's tile pane, below the drawn overlays.
+    const layer = L.tileLayer(tiles.url, rasterLayerOptions(tiles, tilesCrossOrigin));
+    layer.addTo(map);
+    return () => {
+      try {
+        map.removeLayer(layer);
+      } catch {
+        /* the mount effect's cleanup may have removed the map first */
+      }
+    };
+    // `tiles` is keyed by `tilesKey`, which covers every field it reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tilesKey]);
 
   // Draw the stored polygon whenever currentVertices or pendingVerts change
   useEffect(() => {

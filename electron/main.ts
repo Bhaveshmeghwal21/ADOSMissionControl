@@ -82,13 +82,13 @@ app.whenReady().then(async () => {
     const win = createMainWindow(port);
 
     // Native UDP/TCP MAVLink sockets (the browser can't open raw sockets).
-    setupNetSockets(win);
+    setupNetSockets(win, port);
 
     // Paired-node API keys sealed with the OS key store.
-    setupLocalNodeKeys(win);
+    setupLocalNodeKeys(win, port);
 
     // Setup auto-updater (silent check on startup)
-    setupAutoUpdater(win);
+    setupAutoUpdater(win, port);
 
     // macOS: re-create window when dock icon clicked
     app.on("activate", () => {

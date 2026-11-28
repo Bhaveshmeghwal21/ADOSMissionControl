@@ -371,5 +371,10 @@ export function migrateSettings(
       }
     }
   }
+  if (version < 58) {
+    // v58: unsigned extension archives install only in Developer mode, which
+    // starts off.
+    state.pluginDeveloperMode = false;
+  }
   return state as Partial<SettingsStoreState>;
 }

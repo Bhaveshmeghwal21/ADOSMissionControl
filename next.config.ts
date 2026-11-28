@@ -50,6 +50,12 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    // React's development build evaluates code for its debugging aids; the
+    // production renderer needs no `'unsafe-eval'` (the plugin parameter
+    // validator interprets JSON Schema without generating code). Cesium's
+    // WebAssembly decoders (basis, draco, zip, splats) compile modules at
+    // runtime, which `'wasm-unsafe-eval'` allows without allowing JS eval.
+    const scriptEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
     const securityHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -62,7 +68,7 @@ const nextConfig: NextConfig = {
         key: "Content-Security-Policy",
         value: [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+          `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${scriptEval} blob:`,
           "style-src 'self' 'unsafe-inline'",
           // Basemap tiles load as <img>, so a self-hosted tile server on this
           // laptop or on the LAN is governed by img-src, not connect-src.

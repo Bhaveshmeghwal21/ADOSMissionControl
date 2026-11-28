@@ -13,6 +13,7 @@ import dgram from "node:dgram";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
 import { UdpPeerTracker, isLocalEndpoint } from "./udp-peer";
+import { fromMainFrame } from "./ipc-guard";
 
 /**
  * Upper bound on concurrently open sockets.
@@ -241,14 +242,12 @@ export function closeAllSockets(reason: string): void {
  * are a few hundred bytes; anything near this is malformed. */
 const MAX_SEND_BYTES = 1_048_576;
 
-export function setupNetSockets(window: BrowserWindow): void {
+export function setupNetSockets(window: BrowserWindow, port: number): void {
   mainWindow = window;
 
-  /** Only the main window's own frame may drive these sockets. */
-  const fromMainWindow = (event: { sender: Electron.WebContents }): boolean =>
-    mainWindow !== null &&
-    !mainWindow.isDestroyed() &&
-    event.sender === mainWindow.webContents;
+  /** Only the main window's own top-level frame may drive these sockets. */
+  const fromMainWindow = (event: Parameters<typeof fromMainFrame>[0]): boolean =>
+    fromMainFrame(event, mainWindow, port);
 
   ipcMain.handle("net:open", (e, spec: unknown) => {
     if (!fromMainWindow(e)) throw new Error("net:open: unauthorized sender");

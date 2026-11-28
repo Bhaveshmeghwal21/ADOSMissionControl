@@ -5,12 +5,12 @@
  * three call sites — the GCS manifest parse, the GCS form (clamp/validate on
  * commit), and (mirrored in Rust) the agent config writer.
  *
- * Value validation is `ajv`-backed (see `./ajv-validator`): the parameter
+ * Value validation is JSON Schema backed (see `./json-schema-validator`): the parameter
  * schema is a real Draft-07 schema, so a richer schema validates correctly
  * without a hand-rolled codepath per keyword. This module keeps the structural
  * + domain checks the parse gate needs (the supported scalar `type` set,
  * `minimum <= maximum`, `step > 0`, non-empty `enum`, valid `pattern`) that
- * plain JSON Schema cannot express, plus `clampValue` (ajv does not quantize)
+ * plain JSON Schema cannot express, plus `clampValue` (validation does not quantize)
  * and the `ui`/binding/default helpers. The supported subset is number /
  * integer / boolean / string / enum, with `minimum`/`maximum`/`step` (a UI-only
  * quantization hint), `pattern`, and `default`.
@@ -18,7 +18,7 @@
  * @license GPL-3.0-only
  */
 
-import { schemaCompiles, validateValueAjv } from "./ajv-validator";
+import { schemaCompiles, validateJsonSchemaValue } from "./json-schema-validator";
 
 /** The JSON-Schema scalar types the parameter subset supports. */
 export type ParameterSchemaType =
@@ -199,8 +199,8 @@ export function validateParameterSchema(schema: unknown): ValidationResult {
       return { ok: false, error: "schema.pattern is not a valid regex" };
     }
   }
-  // The schema must also compile as a Draft-07 schema (the ajv parse gate,
-  // complementing the domain rules above that JSON Schema cannot express).
+  // The schema must also be a valid Draft-07 schema (the meta-schema parse
+  // gate, complementing the domain rules above that JSON Schema cannot express).
   if (!schemaCompiles(s as unknown as ParameterSchema)) {
     return { ok: false, error: "schema is not a valid JSON Schema" };
   }
@@ -213,7 +213,7 @@ export function validateParameterSchema(schema: unknown): ValidationResult {
 
 /**
  * Validate a committed value against a (already-well-formed) schema. Backed by
- * the shared `ajv` Draft-07 validator ([`validateValueAjv`]); the caller is
+ * the shared Draft-07 validator ([`validateJsonSchemaValue`]); the caller is
  * responsible for having validated the schema. The subset's enum-short-circuit
  * and UI-only-`step` semantics are preserved in `toJsonSchema`, so accept/reject
  * is identical to the prior hand-rolled subset while richer schemas now validate
@@ -223,7 +223,7 @@ export function validateValue(
   schema: ParameterSchema,
   value: unknown,
 ): ValidationResult {
-  return validateValueAjv(schema, value);
+  return validateJsonSchemaValue(schema, value);
 }
 
 /**

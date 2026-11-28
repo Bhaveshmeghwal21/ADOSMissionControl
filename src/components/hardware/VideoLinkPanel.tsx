@@ -86,8 +86,11 @@ type VideoConfigLink = {
 };
 
 type VideoConfig = {
-  radio: VideoConfigRadio;
-  encoder: VideoConfigEncoder;
+  // Absent when the agent could not load its config file; `configError`
+  // then names the fault instead of reporting defaults.
+  radio?: VideoConfigRadio;
+  encoder?: VideoConfigEncoder;
+  configError?: string;
   adaptive: VideoConfigAdaptive;
   link?: VideoConfigLink;
   hopping?: HoppingState;
@@ -307,37 +310,50 @@ export function VideoLinkPanel() {
               : undefined
           }
         />
-        <ReadoutRow
-          label={tq("encoder")}
-          value={
-            encoder.bitrate_kbps != null
-              ? `${encoder.bitrate_kbps} kbps`
-              : "—"
-          }
-          hint={
-            encoder.codec
-              ? `${encoder.codec.toUpperCase()} ${encoder.width ?? "?"}x${
-                  encoder.height ?? "?"
-                }@${encoder.fps ?? "?"}`
-              : undefined
-          }
-        />
-        <ReadoutRow
-          label={tq("radioFEC")}
-          value={
-            radio.fec_k != null && radio.fec_n != null
-              ? `${radio.fec_k}/${radio.fec_n}`
-              : "—"
-          }
-          hint={
-            radio.mcs_index != null ? `MCS ${radio.mcs_index}` : undefined
-          }
-        />
-        <ReadoutRow
-          label={tq("channel")}
-          value={radio.channel != null ? String(radio.channel) : "—"}
-          hint={radio.tx_power_dbm != null ? `${radio.tx_power_dbm} dBm` : undefined}
-        />
+        {radio && encoder ? (
+          <>
+            <ReadoutRow
+              label={tq("encoder")}
+              value={
+                encoder.bitrate_kbps != null
+                  ? `${encoder.bitrate_kbps} kbps`
+                  : "—"
+              }
+              hint={
+                encoder.codec
+                  ? `${encoder.codec.toUpperCase()} ${encoder.width ?? "?"}x${
+                      encoder.height ?? "?"
+                    }@${encoder.fps ?? "?"}`
+                  : undefined
+              }
+            />
+            <ReadoutRow
+              label={tq("radioFEC")}
+              value={
+                radio.fec_k != null && radio.fec_n != null
+                  ? `${radio.fec_k}/${radio.fec_n}`
+                  : "—"
+              }
+              hint={
+                radio.mcs_index != null ? `MCS ${radio.mcs_index}` : undefined
+              }
+            />
+            <ReadoutRow
+              label={tq("channel")}
+              value={radio.channel != null ? String(radio.channel) : "—"}
+              hint={radio.tx_power_dbm != null ? `${radio.tx_power_dbm} dBm` : undefined}
+            />
+          </>
+        ) : (
+          <div className="col-span-2" data-testid="video-config-error">
+            <div className="text-[9px] uppercase tracking-widest text-status-error">
+              {tq("configError")}
+            </div>
+            <div className="break-words text-text-secondary">
+              {config.configError ?? "—"}
+            </div>
+          </div>
+        )}
         {keyStatus ? (
           <ReadoutRow
             label={tRadio("hopKeyLabel")}
@@ -428,7 +444,7 @@ export function VideoLinkPanel() {
     {armedOverrideDialog}
     <ChannelHistoryChart
       hopping={config.hopping}
-      currentChannel={radio.channel}
+      currentChannel={radio?.channel ?? null}
     />
     </>
   );

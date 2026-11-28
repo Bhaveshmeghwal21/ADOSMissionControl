@@ -137,13 +137,14 @@ export function ParamCompare({ fcParams, metadata, onApplied }: ParamCompareProp
   }, []);
 
   const handleApply = useCallback(async () => {
+    const { selectedDroneId } = useDroneManager.getState();
     const protocol = useDroneManager.getState().getSelectedProtocol();
     const entries = applicable;
-    if (!protocol || entries.length === 0 || isHardBlocked) return;
+    if (!protocol || !selectedDroneId || entries.length === 0 || isHardBlocked) return;
 
     // Same armed-write guard as every other parameter write: one confirmation
     // naming the whole batch before anything reaches the vehicle.
-    const confirmed = await confirmArmedParamWrite(PANEL_ID, entries.map((d) => d.name));
+    const confirmed = await confirmArmedParamWrite(selectedDroneId, PANEL_ID, entries.map((d) => d.name));
     if (!confirmed) return;
 
     setApplying(true);

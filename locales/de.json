@@ -7085,7 +7085,8 @@
       "encoder": "Encoder",
       "radioFEC": "Funk-FEC",
       "channel": "Kanal",
-      "tierLadder": "Stufenleiter"
+      "tierLadder": "Stufenleiter",
+      "configError": "Fehler in der Konfigurationsdatei"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WLAN-Netzwerk verlassen?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "Erweiterungen werden pro Knoten installiert, über den Tab Agent → Erweiterungen dieses Knotens. Diese Seite ist eine schreibgeschützte Übersicht der Installationen in der Flotte, plus der Registry-Browser.",
+    "developerModeLabel": "Entwicklermodus",
+    "developerModeDescription": "Erlaubt die Installation unsignierter Erweiterungen, die Sie gerade entwickeln. Auf Flottenrechnern ausgeschaltet lassen.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

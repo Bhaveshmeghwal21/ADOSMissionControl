@@ -88,6 +88,37 @@ const eslintConfig = [
     },
   },
   {
+    // FC parameter panels save to RAM and commit to flash through
+    // `useParamPanelActions` (src/hooks/use-param-panel-actions.ts), which owns
+    // the in-flight flags in try/finally, joins a second flash press to the one
+    // in flight, and reports the result. A hand-rolled `await saveAllToRam()`
+    // or `await commitToFlash()` in a panel loses all three. The listed files
+    // drive calibration or flight-mode writes with their own sequencing.
+    files: ["src/components/fc/**/*.{ts,tsx}"],
+    ignores: [
+      "src/components/fc/**/__tests__/**",
+      "src/components/fc/calibration/CompassPreflightChecks.tsx",
+      "src/components/fc/calibration/useCalibrationEngine.ts",
+      "src/components/fc/flight-modes/use-flight-mode-params.ts",
+    ],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "AwaitExpression > CallExpression[callee.property.name=/^(saveAllToRam|commitToFlash)$/]",
+          message:
+            "Save and flash FC parameters through useParamPanelActions (src/hooks/use-param-panel-actions.ts); it owns the in-flight flags, flash dedupe and result toasts.",
+        },
+        {
+          selector: "AwaitExpression > CallExpression[callee.name=/^(saveAllToRam|commitToFlash)$/]",
+          message:
+            "Save and flash FC parameters through useParamPanelActions (src/hooks/use-param-panel-actions.ts); it owns the in-flight flags, flash dedupe and result toasts.",
+        },
+      ],
+    },
+  },
+  {
     // Test files mount throwaway stub components (icon and child mocks) that
     // never reach a real render tree, so a missing display name is harmless.
     files: ["tests/**/*.{ts,tsx}", "src/**/__tests__/**/*.{ts,tsx}"],

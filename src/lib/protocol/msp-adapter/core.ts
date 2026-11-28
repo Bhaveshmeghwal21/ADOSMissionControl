@@ -13,7 +13,7 @@ import { MspRcOverride } from '../msp/msp-rc-override'
 import type { ModeRange } from '../msp/msp-mode-map'
 import { betaflightHandler } from '../firmware/betaflight'
 import { inavHandler } from '../firmware/inav'
-import { createCallbackStore, bindCallbackMethods } from '../mavlink-adapter-callbacks'
+import { createCallbackStore, bindCallbackMethods, bindMspCallbackMethods } from '../mavlink-adapter-callbacks'
 import { createMspTelemetryState, dispatchMspTelemetry } from '../msp-adapter-telemetry'
 import * as cmds from '../msp-adapter-commands'
 import * as prm from '../msp-adapter-params'
@@ -52,6 +52,7 @@ export class MspAdapterCore {
   private cliSettingsCapability: CliSettingsCapability | null = null
   private cbs = createCallbackStore()
   private cbm = bindCallbackMethods(this.cbs)
+  private mspCbm = bindMspCallbackMethods(this.cbs)
   /**
    * Last armed flag decoded from MSP_STATUS_EX. MSP has no separate arm query,
    * so this is the only arm state the link has, and a safety gate that needs
@@ -306,6 +307,8 @@ export class MspAdapterCore {
   onMissionItem = this.cbm.onMissionItem; onAltitude = this.cbm.onAltitude
   onWindCov = this.cbm.onWindCov; onAisVessel = this.cbm.onAisVessel
   onGimbalManagerInfo = this.cbm.onGimbalManagerInfo; onGimbalManagerStatus = this.cbm.onGimbalManagerStatus
+  onAdsbVehicle = this.cbm.onAdsbVehicle
+  onArmingFlags = this.mspCbm.onArmingFlags; onNavStatus = this.mspCbm.onNavStatus
 
   // ── Info ────────────────────────────────────────────────────
   getVehicleInfo(): VehicleInfo | null { return this.vehicleInfo }

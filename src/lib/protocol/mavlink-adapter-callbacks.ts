@@ -30,6 +30,7 @@ import type {
   OpticalFlowCallback, OpticalFlowRadCallback, OdometryCallback,
   VisionPositionEstimateCallback, VisionPositionDeltaCallback,
 } from './types'
+import type { ArmingFlagsCallback, NavStatusCallback } from './types/protocol/msp-extensions'
 
 /** All callback arrays stored by the adapter. */
 export interface CallbackStore {
@@ -94,6 +95,9 @@ export interface CallbackStore {
   odometryCallbacks: OdometryCallback[]
   visionPositionEstimateCallbacks: VisionPositionEstimateCallback[]
   visionPositionDeltaCallbacks: VisionPositionDeltaCallback[]
+  /** MSP only: arming-disable flags and iNav navigation status. */
+  armingFlagsCallbacks: ArmingFlagsCallback[]
+  navStatusCallbacks: NavStatusCallback[]
 }
 
 /** Create a fresh empty callback store. */
@@ -160,6 +164,8 @@ export function createCallbackStore(): CallbackStore {
     odometryCallbacks: [],
     visionPositionEstimateCallbacks: [],
     visionPositionDeltaCallbacks: [],
+    armingFlagsCallbacks: [],
+    navStatusCallbacks: [],
   }
 }
 
@@ -236,5 +242,13 @@ export function bindCallbackMethods(cbs: CallbackStore) {
     onOdometry: (cb: OdometryCallback) => sub(cbs.odometryCallbacks, cb),
     onVisionPositionEstimate: (cb: VisionPositionEstimateCallback) => sub(cbs.visionPositionEstimateCallbacks, cb),
     onVisionPositionDelta: (cb: VisionPositionDeltaCallback) => sub(cbs.visionPositionDeltaCallbacks, cb),
+  }
+}
+
+/** Wire the MSP-only status subscriptions onto the given callback store. */
+export function bindMspCallbackMethods(cbs: CallbackStore) {
+  return {
+    onArmingFlags: (cb: ArmingFlagsCallback) => sub(cbs.armingFlagsCallbacks, cb),
+    onNavStatus: (cb: NavStatusCallback) => sub(cbs.navStatusCallbacks, cb),
   }
 }

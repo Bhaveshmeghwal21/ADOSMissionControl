@@ -15,8 +15,23 @@ import type { MspModeBox, MspModeRange, MspAdjustmentRange } from '../../msp/msp
 import type { HsvColor, BfLedModeColor, MspVtxTablePowerLevel } from '../betaflight';
 import type { SettingsCapability, CliSettingsCapability } from '../settings';
 
+/**
+ * The FC's arming-disable word. `count` is Betaflight's
+ * ARMING_DISABLE_FLAGS_COUNT, which fixes its bit layout; iNav sends null.
+ */
+export type ArmingFlagsCallback = (flags: number, count: number | null) => void;
+
+/** iNav MSP_NAV_STATUS: navigation mode, state and the active waypoint action. */
+export type NavStatusCallback = (mode: number, state: number, action: number) => void;
+
 /** Optional MSP firmware members of {@link DroneProtocol}. */
 export interface DroneProtocolMspExtensions {
+  // ── MSP status streams ────────────────────────────────────
+  /** Subscribe to the FC's arming-disable flags (iNav MSP2_INAV_STATUS, Betaflight MSP_STATUS_EX). */
+  onArmingFlags?(cb: ArmingFlagsCallback): () => void;
+  /** Subscribe to iNav's navigation status (MSP_NAV_STATUS). */
+  onNavStatus?(cb: NavStatusCallback): () => void;
+
   // ── iNav Navigation Features ──────────────────────────────
   uploadSafehomes?(safehomes: INavSafehome[]): Promise<CommandResult>;
   downloadSafehomes?(): Promise<INavSafehome[]>;

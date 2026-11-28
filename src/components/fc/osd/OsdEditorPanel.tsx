@@ -16,7 +16,7 @@ import { useFreshTelemetry } from "@/hooks/use-telemetry-latest";
 import { knownRemainingPct } from "@/lib/battery";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useFlashCommitToast } from "@/hooks/use-flash-commit-toast";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { OsdElementGrid } from "./OsdElementGrid";
 import { OsdScreenPreview, FORMAT_ROWS } from "./OsdScreenPreview";
@@ -70,17 +70,20 @@ interface ScreenEditorProps {
 function ScreenEditor({ screen, onScreenChange, videoFormat, onFormatChange, clipboard, onCopy }: ScreenEditorProps) {
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const { toast } = useToast();
-  const { showFlashResult } = useFlashCommitToast();
   const t = useTranslations("fcToasts.osd");
-  const [saving, setSaving] = useState(false);
-  const [flashing, setFlashing] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [livePreview, setLivePreview] = useState(false);
   const liveTelemetry = useLiveTelemetryPreview();
 
   const optionalParams = useMemo(() => osdScreenParamNames(screen), [screen]);
-  const { params, dirtyParams, hasRamWrites, hasLoaded, setLocalValue, saveAllToRam, commitToFlash } = usePanelParams({
+  const panelParams = usePanelParams({
     paramNames: NO_REQUIRED_PARAMS, optionalParams, panelId: `ap-osd-${screen}`, autoLoad: true,
+  });
+  const { params, dirtyParams, hasRamWrites, hasLoaded, setLocalValue } = panelParams;
+  const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams, {
+    successMessage: t("screenSaved", { screen }),
+    warningMessage: t("saveFailed"),
+    flashSuccessMessage: t("flashWritten"),
   });
   useUnsavedGuard(dirtyParams.size > 0);
 
@@ -123,21 +126,6 @@ function ScreenEditor({ screen, onScreenChange, videoFormat, onFormatChange, cli
 
   const handleReset = () => {
     for (const def of AP_OSD_ELEMENTS) place(def.id, { row: def.row, col: def.col });
-  };
-
-  const handleSave = async () => {
-    setSaving(true);
-    const ok = await saveAllToRam();
-    setSaving(false);
-    if (ok) toast(t("screenSaved", { screen }), "success");
-    else toast(t("saveFailed"), "error");
-  };
-
-  const handleFlash = async () => {
-    setFlashing(true);
-    const ok = await commitToFlash();
-    setFlashing(false);
-    showFlashResult(ok, { successMessage: t("flashWritten") });
   };
 
   const handleElementMove = useCallback((id: string, row: number, col: number) => {

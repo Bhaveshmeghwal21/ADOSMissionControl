@@ -1,8 +1,8 @@
 /**
  * @module TileLayerSwitcher
  * @description Replaces the static TileLayer with a switchable tile source.
- * Renders the active basemap (raster tiles through Leaflet, vector tiles
- * through MapLibre) and a small control button to pick between the built-in
+ * Renders the active basemap through `BasemapLayer` (resolved by
+ * `useBasemap`) and a small control button to pick between the built-in
  * basemaps and an operator-supplied ("custom") tile server. The catalog
  * itself lives in `@/lib/tile-math` so the picker, the minimap selector and
  * the offline downloader cannot drift. Persists selection to settings-store.
@@ -13,23 +13,17 @@
 
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
-import { useMap } from "react-leaflet";
+import { useState, useCallback } from "react";
 import { useSettingsStore, type MapTileSource } from "@/stores/settings-store";
 import {
   BASEMAP_ORDER,
   basemapLabel,
-  fieldPackProvider,
-  rasterZoomOptions,
-  resolveBasemap,
   validateTileUrlTemplate,
 } from "@/lib/tile-math";
-import { useFieldTilePacks } from "@/hooks/use-field-tile-packs";
-import { activeFieldPack, useFieldPackStore } from "@/stores/field-pack-store";
-import { useTileHealthStore } from "@/stores/tile-health-store";
+import { useBasemap } from "@/hooks/use-basemap";
+import { useFieldPackStore } from "@/stores/field-pack-store";
 import { CustomTileSourceEditor } from "./CustomTileSourceEditor";
-import L from "leaflet";
-import { VectorBasemapLayer } from "./VectorBasemapLayer";
+import { BasemapLayer } from "./BasemapLayer";
 import { NoFlyZoneOverlay } from "./NoFlyZoneOverlay";
 import type { NoFlyDataState } from "./NoFlyZoneOverlay";
 import { NO_FLY_ZONES_BY_REGION, noFlyZonesForRegion } from "@/lib/no-fly-zones";
@@ -39,67 +33,15 @@ import { BasemapSwitcher } from "./BasemapSwitcher";
 import { MapControl } from "./MapControl";
 import { useTranslations } from "next-intl";
 
-interface ManagedTileLayerProps {
-  url: string;
-  attribution: string;
-  maxZoom: number;
-  subdomains: string[];
-  /**
-   * Request tiles with `crossOrigin="anonymous"` so the service worker gets a
-   * readable response it may cache. False for an operator-supplied server,
-   * which usually sends no CORS header: an `anonymous` <img> then fails to
-   * load at all.
-   */
-  crossOrigin: boolean;
-}
-
-/** Tile layer rebuilt whenever the source changes, so each source brings its
- *  own maxZoom and attribution rather than inheriting the first one's. */
-function ManagedTileLayer({ url, attribution, maxZoom, subdomains, crossOrigin }: ManagedTileLayerProps) {
-  const map = useMap();
-  const subdomainKey = subdomains.join("");
-
-  useEffect(() => {
-    useTileHealthStore.getState().observe(url);
-    const layer = L.tileLayer(url, {
-      attribution,
-      // `maxZoom` is the server's depth: deeper zooms stretch its last tiles.
-      ...rasterZoomOptions(maxZoom),
-      crossOrigin,
-      // Leaflet's default `abc` would leave a four-shard CDN's `d` unused.
-      ...(subdomainKey ? { subdomains: subdomainKey } : {}),
-    });
-    try {
-      layer.addTo(map);
-      layer.on("tileload", () => useTileHealthStore.getState().recordLoad());
-      layer.on("tileerror", (e) => {
-        const tile = (e as L.TileEvent).tile as HTMLImageElement | undefined;
-        useTileHealthStore.getState().recordError(tile?.src ?? null);
-      });
-    } catch (err) {
-      console.warn("[TileLayerSwitcher] skipped stale map layer attach", err);
-      return;
-    }
-    return () => {
-      try {
-        map.removeLayer(layer);
-      } catch {
-        /* map may already be destroyed during dev reconnect */
-      }
-    };
-  }, [map, url, attribution, maxZoom, subdomainKey, crossOrigin]);
-
-  return null;
-}
-
 interface TileLayerSwitcherProps {
   showControls?: boolean;
 }
 
 export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProps) {
   const t = useTranslations("basemap");
-  const source = useSettingsStore((s) => s.mapTileSource);
   const setSource = useSettingsStore((s) => s.setMapTileSource);
+  const basemap = useBasemap();
+  const { source, fieldPack, usablePacks } = basemap;
   const showNfz = useSettingsStore((s) => s.showNoFlyZones);
   const setShowNfz = useSettingsStore((s) => s.setShowNoFlyZones);
   const noFlyRegion = useSettingsStore((s) => s.noFlyRegion);
@@ -108,27 +50,8 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
   const [showPicker, setShowPicker] = useState(false);
 
   const customTileUrl = useSettingsStore((s) => s.customTileUrl);
-  const customTileMaxZoom = useSettingsStore((s) => s.customTileMaxZoom);
-  const customTileAttribution = useSettingsStore((s) => s.customTileAttribution);
-  const custom = useMemo(
-    () => ({ url: customTileUrl, maxZoom: customTileMaxZoom, attribution: customTileAttribution }),
-    [customTileUrl, customTileMaxZoom, customTileAttribution],
-  );
-  // A paired ground station's tile pack is offered only while one is usable.
-  const fieldSource = useFieldTilePacks();
-  const selectedPack = useFieldPackStore((s) => s.selectedPack);
   const setSelectedPack = useFieldPackStore((s) => s.setSelectedPack);
-  const fieldPack = activeFieldPack(fieldSource, selectedPack);
-  const usablePacks = fieldSource?.packs.filter((p) => p.usable) ?? [];
-  const fieldProvider = useMemo(
-    () => (fieldSource && fieldPack ? fieldPackProvider(fieldSource.baseUrl, fieldPack) : null),
-    [fieldSource, fieldPack],
-  );
-  const order = fieldProvider ? [...BASEMAP_ORDER, "field-pack" as const] : BASEMAP_ORDER;
-  const config = resolveBasemap(source, custom, fieldProvider);
-  const fieldAuth = source === "field-pack" && fieldProvider && fieldSource
-    ? { authBaseUrl: fieldSource.baseUrl, apiKey: fieldSource.apiKey }
-    : {};
+  const order = basemap.fieldPackOffered ? [...BASEMAP_ORDER, "field-pack" as const] : BASEMAP_ORDER;
 
   const handleSelect = useCallback((s: MapTileSource) => {
     setSource(s);
@@ -139,23 +62,7 @@ export function TileLayerSwitcher({ showControls = true }: TileLayerSwitcherProp
 
   return (
     <>
-      {config.kind === "vector" ? (
-        <VectorBasemapLayer
-          url={config.url}
-          attribution={config.attribution}
-          maxZoom={config.maxZoom}
-          flavor={config.flavor ?? "dark"}
-          {...fieldAuth}
-        />
-      ) : (
-        <ManagedTileLayer
-          url={config.url}
-          attribution={config.attribution}
-          maxZoom={config.maxZoom}
-          subdomains={config.subdomains}
-          crossOrigin={source !== "custom"}
-        />
-      )}
+      <BasemapLayer basemap={basemap} />
 
       {/* No-fly zone overlay. It draws only for a region this build carries
           data for, and reports what it resolved to so the control below can

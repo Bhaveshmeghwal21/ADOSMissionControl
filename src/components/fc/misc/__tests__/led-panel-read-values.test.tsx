@@ -22,6 +22,7 @@ vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }
 import type { DroneProtocol, ParameterValue } from "@/lib/protocol/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
 import { LedPanel } from "../LedPanel";
 
@@ -38,6 +39,9 @@ function connect(getParameter: (name: string) => Promise<ParameterValue>) {
     selectedDroneId: "d1",
   });
   useDroneStore.setState({ connectionState: "connected", armState: "disarmed" });
+  // The armed-write confirm reads the target drone's own registry arm state.
+  useNodeRegistryStore.getState().attachFc("d1", "d1");
+  useNodeRegistryStore.getState().updateFcTelemetry("d1", { armState: "disarmed" });
   return setParameter;
 }
 
@@ -52,6 +56,7 @@ const saveButton = () => screen.getByRole("button", { name: /save to flight cont
 afterEach(() => {
   useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
   useDroneStore.setState({ connectionState: "disconnected", armState: "unknown" });
+  useNodeRegistryStore.getState().clear();
   usePanelCacheStore.getState().clear();
 });
 

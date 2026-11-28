@@ -8,9 +8,11 @@
 import { describe, it, expect } from "vitest";
 import JSZip from "jszip";
 
-import { openPinnedArchive, pinArchive } from "../archive-pin";
-import type { SignerKeyResolver } from "../archive-signature";
+import { openPinnedArchive, pinArchive, sha256Hex } from "../archive-pin";
+import { UNSIGNED_REFUSAL, type SignerKeyResolver } from "../archive-signature";
+import { createSignerResolver } from "../node-signers";
 import fixture from "./fixtures/signed-archive.json";
+import { makeSigner } from "./fixtures/test-signer";
 
 function bytesFromBase64(b64: string): Uint8Array {
   const binary = atob(b64);
@@ -24,7 +26,7 @@ const fixtureKey: SignerKeyResolver = async (signerId) => {
   const der = bytesFromBase64(fixture.signerSpkiBase64);
   const buf = new ArrayBuffer(der.byteLength);
   new Uint8Array(buf).set(der);
-  return crypto.subtle.importKey("spki", buf, { name: "Ed25519" }, false, ["verify"]);
+  return crypto.subtle.importKey("spki", buf, { name: "Ed25519" }, true, ["verify"]);
 };
 
 async function signedArchive(): Promise<Uint8Array> {
@@ -50,7 +52,9 @@ describe("archive pin", () => {
   });
 
   it("refuses an archive replaced after install", async () => {
-    const pin = await pinArchive(await unsignedArchive("export default 1;"));
+    const pin = await pinArchive(await unsignedArchive("export default 1;"), {
+      allowUnsigned: true,
+    });
     const replaced = await unsignedArchive("export default 2;");
     await expect(openPinnedArchive(replaced, pin)).rejects.toThrow(/changed since it was installed/);
   });
@@ -64,5 +68,44 @@ describe("archive pin", () => {
   it("refuses at install when the bytes do not match the published hash", async () => {
     const bytes = await unsignedArchive("export default 1;");
     await expect(pinArchive(bytes, { expectedSha256: "00".repeat(32) })).rejects.toThrow(/hash/);
+  });
+
+  it("refuses an unsigned archive unless Developer mode allows it", async () => {
+    const bytes = await unsignedArchive("export default 1;");
+    await expect(pinArchive(bytes)).rejects.toThrow(UNSIGNED_REFUSAL);
+    await expect(pinArchive(bytes, { allowUnsigned: true })).resolves.toMatchObject({
+      signerId: null,
+    });
+  });
+
+  async function signedBy(signerId: string) {
+    const signer = await makeSigner(signerId);
+    const blob = await signer.signArchive(
+      new Blob([(await unsignedArchive("export default 1;")) as Uint8Array<ArrayBuffer>]),
+    );
+    return { signer, bytes: new Uint8Array(await blob.arrayBuffer()) };
+  }
+
+  it("pins a node-enrolled key and reopens without the node", async () => {
+    const { signer, bytes } = await signedBy("fleet-2026-A");
+    const pin = await pinArchive(bytes, {
+      resolveKey: createSignerResolver([signer.nodeSigner]),
+    });
+    expect(pin.signerSpkiBase64).toBe(signer.nodeSigner.spkiBase64);
+    // Mount uses the default resolver: first-party keys or the pinned key.
+    await expect(openPinnedArchive(bytes, pin)).resolves.toBeInstanceOf(JSZip);
+    await expect(
+      openPinnedArchive(bytes, { ...pin, signerSpkiBase64: undefined }),
+    ).rejects.toThrow(/signature/);
+  });
+
+  it("never satisfies a first-party signer id with a recorded key", async () => {
+    const { signer, bytes } = await signedBy("altnautica-2026-A");
+    const forged = {
+      sha256: await sha256Hex(bytes),
+      signerId: "altnautica-2026-A",
+      signerSpkiBase64: signer.nodeSigner.spkiBase64,
+    };
+    await expect(openPinnedArchive(bytes, forged)).rejects.toThrow(/signature/);
   });
 });

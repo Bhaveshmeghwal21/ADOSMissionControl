@@ -43,6 +43,7 @@ import { createCallbackArrays } from "./mock-protocol-callbacks";
 import type { MockCallbackArrays } from "./mock-protocol-callbacks";
 import type { ManualControlSample } from "./mock-control-samples";
 import { useTelemetryStore } from "@/stores/telemetry-store";
+import type { NavStatusCallback } from "@/lib/protocol/types/protocol/msp-extensions";
 
 // ── Helpers ───────────────────────────────────────────────────
 
@@ -463,6 +464,7 @@ export class INavMockProtocol implements DroneProtocol {
   private _connected = false;
   private _vehicleInfo: VehicleInfo;
   private cbs: MockCallbackArrays = createCallbackArrays();
+  private navStatusCbs: NavStatusCallback[] = [];
   private tickTimers: ReturnType<typeof setInterval>[] = [];
 
   // In-memory state ──────────────────────────────────────────
@@ -1284,9 +1286,10 @@ export class INavMockProtocol implements DroneProtocol {
         cb({ armed: this.armed, mode: this.mode, systemStatus: this.armed ? 4 : 3, vehicleInfo: this._vehicleInfo });
       }
 
-      // iNav-specific telemetry fields land in the shared telemetry store so
-      // NavStatePill, TrafficPill, and the PreArmPanel arming breakdown render
-      // against demo drones just like they would against a real FC.
+      // iNav-specific telemetry so NavStatePill, TrafficPill, and the
+      // PreArmPanel arming breakdown render against demo drones just like they
+      // would against a real FC. Nav status goes out through `onNavStatus`
+      // like the adapter's; arming flags and traffic still write the store.
       const store = useTelemetryStore.getState();
       // In flight, cycle every 15 s through idle, a waypoint leg and RTH en
       // route, using the MSP_NAV_STATUS mode/state/action values the firmware
@@ -1295,7 +1298,7 @@ export class INavMockProtocol implements DroneProtocol {
       const stateCycle = [0, 5, 2]; // MW_NAV_STATE NONE, WP_ENROUTE, RTH_ENROUTE
       const actionCycle = [0, 1, 0]; // NAV_WP_ACTION none, WAYPOINT, none
       const cycleIdx = flying ? Math.floor(ts / 15000) % stateCycle.length : 0;
-      store.setNavStatus(modeCycle[cycleIdx], stateCycle[cycleIdx], actionCycle[cycleIdx]);
+      for (const cb of this.navStatusCbs) cb(modeCycle[cycleIdx], stateCycle[cycleIdx], actionCycle[cycleIdx]);
       // Arming flags: iNav's word carries ONLY the reasons arming is disabled,
       // and its enum starts at ARMED = 1<<2 — bits 0 and 1 are undefined and
       // the firmware never sets them. So "ready to arm" is the empty word, not
@@ -1394,4 +1397,5 @@ export class INavMockProtocol implements DroneProtocol {
   onOdometry = (cb: OdometryCallback) => sub(this.cbs.odometryCbs, cb);
   onVisionPositionEstimate = (cb: VisionPositionEstimateCallback) => sub(this.cbs.visionPositionEstimateCbs, cb);
   onVisionPositionDelta = (cb: VisionPositionDeltaCallback) => sub(this.cbs.visionPositionDeltaCbs, cb);
+  onNavStatus = (cb: NavStatusCallback) => sub(this.navStatusCbs, cb);
 }

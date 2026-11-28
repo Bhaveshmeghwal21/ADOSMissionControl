@@ -7085,7 +7085,8 @@
       "encoder": "என்கோடர்",
       "radioFEC": "ரேடியோ FEC",
       "channel": "சேனல்",
-      "tierLadder": "அடுக்கு வரிசை"
+      "tierLadder": "அடுக்கு வரிசை",
+      "configError": "கட்டமைப்பு கோப்பு பிழை"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFi நெட்வொர்க்கிலிருந்து வெளியேறவா?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "நீட்டிப்புகள் ஒவ்வொரு கணுவிலும், அந்தக் கணுவின் Agent → Extensions தாவலில் இருந்து நிறுவப்படும். இந்தப் பக்கம் கடற்படையில் நிறுவப்பட்டவற்றின் படிக்க-மட்டும் மேலோட்டம் மற்றும் பதிவேட்டு உலாவி.",
+    "developerModeLabel": "டெவலப்பர் பயன்முறை",
+    "developerModeDescription": "நீங்கள் உருவாக்கும் கையொப்பமிடப்படாத நீட்டிப்புகளை நிறுவ அனுமதிக்கிறது. கடற்படை கணினிகளில் இதை அணைத்தே வைத்திருங்கள்.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 const captured = vi.hoisted(() => ({
   leafletOptions: [] as Record<string, unknown>[],
-  layerProps: [] as Record<string, unknown>[],
+  leafletUrls: [] as string[],
 }));
 
 vi.mock("leaflet", async (orig) => {
@@ -21,7 +21,8 @@ vi.mock("leaflet", async (orig) => {
   return {
     default: {
       ...actual,
-      tileLayer: (_url: string, options: Record<string, unknown>) => {
+      tileLayer: (url: string, options: Record<string, unknown>) => {
+        captured.leafletUrls.push(url);
         captured.leafletOptions.push(options);
         return layer;
       },
@@ -36,10 +37,7 @@ vi.mock("react-leaflet", () => {
   );
   return {
     MapContainer: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-    TileLayer: (props: Record<string, unknown>) => {
-      captured.layerProps.push(props);
-      return null;
-    },
+    TileLayer: () => null,
     Marker: () => null,
     Polyline: () => null,
     Polygon: () => null,
@@ -52,12 +50,12 @@ import { renderWithIntl as render } from "../../../../tests/helpers/intl-wrapper
 import { TileLayerSwitcher } from "../TileLayerSwitcher";
 import { ReplayMap } from "@/components/history/ReplayMap";
 import { useSettingsStore } from "@/stores/settings-store";
-import { MAP_MAX_ZOOM, TILE_PROVIDERS } from "@/lib/tile-math";
+import { TILE_PROVIDERS } from "@/lib/tile-math";
 
 afterEach(() => {
   cleanup();
   captured.leafletOptions.length = 0;
-  captured.layerProps.length = 0;
+  captured.leafletUrls.length = 0;
 });
 
 describe("dark basemap zoom range", () => {
@@ -82,9 +80,18 @@ describe("dark basemap zoom range", () => {
   });
 
   it("lets the replay map zoom past the basemap's last level", () => {
+    useSettingsStore.setState({ mapTileSource: "dark" });
     render(<ReplayMap />);
-    const props = captured.layerProps.find((p) => p.url === TILE_PROVIDERS.dark.url);
-    expect(props?.maxNativeZoom).toBe(TILE_PROVIDERS.dark.maxZoom);
-    expect(props?.maxZoom).toBe(MAP_MAX_ZOOM);
+    expect(captured.leafletUrls.at(-1)).toBe(TILE_PROVIDERS.dark.url);
+    const options = captured.leafletOptions.at(-1);
+    expect(options?.maxNativeZoom).toBe(TILE_PROVIDERS.dark.maxZoom);
+    expect(options?.maxZoom).toBe(20);
+  });
+
+  it("draws the replay map on the basemap the operator picked", () => {
+    useSettingsStore.setState({ mapTileSource: "osm" });
+    render(<ReplayMap />);
+    expect(captured.leafletUrls.at(-1)).toBe(TILE_PROVIDERS.osm.url);
+    expect(captured.leafletOptions.at(-1)?.subdomains).toBe("abc");
   });
 });

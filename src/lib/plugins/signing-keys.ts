@@ -1,7 +1,7 @@
 /**
  * @module plugins/signing-keys
- * @description The enrolled `.adosplug` Ed25519 signing keys the GCS will
- * verify an archive against, and the explicit first-party allowlist.
+ * @description The first-party `.adosplug` Ed25519 signing keys the GCS
+ * compiles in, and the explicit first-party allowlist.
  *
  * These are the same public keys the agent installs at
  * `/etc/ados/plugin-keys/<signer-id>.pem`, vendored here in SubjectPublicKeyInfo
@@ -9,15 +9,19 @@
  * change in both places, never a runtime knob: an operator who could add a key
  * at runtime could mint first-party trust.
  *
+ * Third-party signers are not listed here. Mission Control trusts a key
+ * enrolled on the paired node by reading that node's signer list at install
+ * time (`plugins/node-signers`); those keys verify archives but never reach
+ * first-party status.
+ *
  * Two rules this module exists to enforce:
  *
  *   1. **Enrolment, not shape.** A signer id is trusted because its public key
- *      is in {@link ENROLLED_PLUGIN_SIGNER_KEYS}, not because the string looks
- *      like `altnautica-YYYY-X`. A regex over the id proves nothing about who
- *      produced the archive.
+ *      is in {@link FIRST_PARTY_PLUGIN_SIGNER_KEYS} (or enrolled on the node),
+ *      not because the string looks like `altnautica-YYYY-X`. A regex over the
+ *      id proves nothing about who produced the archive.
  *   2. **First-party is a subset, listed by hand.** {@link FIRST_PARTY_PLUGIN_SIGNERS}
- *      mirrors `FIRST_PARTY_SIGNERS` in the agent's `ados.plugins.signing`. A
- *      key can be enrolled (so its archives verify) without being first-party.
+ *      mirrors `FIRST_PARTY_SIGNERS` in the agent's `ados.plugins.signing`.
  *
  * @license GPL-3.0-only
  */
@@ -38,14 +42,14 @@ export interface EnrolledSignerKey {
 }
 
 /**
- * Public keys the GCS accepts a plugin archive signature under, keyed by the
- * signer id written into the archive's `SIGNATURE` entry.
+ * First-party public keys the GCS accepts a plugin archive signature under,
+ * keyed by the signer id written into the archive's `SIGNATURE` entry.
  *
  * Mirrors the PEM files under `ADOSDroneAgent/scripts/plugin-keys/`. Adding an
  * entry here without the matching PEM on the agent means an archive verifies in
  * the browser and is refused on the node; the two MUST stay in sync.
  */
-export const ENROLLED_PLUGIN_SIGNER_KEYS: Readonly<
+export const FIRST_PARTY_PLUGIN_SIGNER_KEYS: Readonly<
   Record<string, EnrolledSignerKey>
 > = {
   "altnautica-2026-A": {
@@ -81,8 +85,29 @@ function base64ToBytes(b64: string): Uint8Array {
 }
 
 /**
- * Import the enrolled verify key for `signerId`, or resolve `null` when the
- * signer is not enrolled. Cached per signer id for the process lifetime; the
+ * Import an Ed25519 verify key from SPKI base64.
+ *
+ * Throws when the runtime has no Ed25519 in Web Crypto or the key is
+ * malformed; callers map that to a refusal (never to a pass).
+ */
+export async function importSpkiVerifyKey(spkiBase64: string): Promise<CryptoKey> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle || typeof subtle.importKey !== "function") {
+    throw new Error(
+      "Web Crypto is unavailable; cannot verify a plugin archive signature",
+    );
+  }
+  const der = base64ToBytes(spkiBase64);
+  const buf = new ArrayBuffer(der.byteLength);
+  new Uint8Array(buf).set(der);
+  // Extractable: a public key carries no secret, and an install pins a
+  // node-enrolled key by exporting its SPKI.
+  return subtle.importKey("spki", buf, { name: "Ed25519" }, true, ["verify"]);
+}
+
+/**
+ * Import the first-party verify key for `signerId`, or resolve `null` when the
+ * signer is not first-party. Cached per signer id for the process lifetime; the
  * key material is compile-time constant.
  *
  * Throws only when the runtime has no Ed25519 in Web Crypto, which the caller
@@ -91,25 +116,14 @@ function base64ToBytes(b64: string): Uint8Array {
 export async function importEnrolledSignerKey(
   signerId: string,
 ): Promise<CryptoKey | null> {
-  const entry = ENROLLED_PLUGIN_SIGNER_KEYS[signerId];
+  const entry = FIRST_PARTY_PLUGIN_SIGNER_KEYS[signerId];
   if (!entry) return null;
   const cached = keyCache.get(signerId);
   if (cached) return cached;
-  const subtle = globalThis.crypto?.subtle;
-  if (!subtle || typeof subtle.importKey !== "function") {
-    throw new Error(
-      "Web Crypto is unavailable; cannot verify a plugin archive signature",
-    );
-  }
-  const der = base64ToBytes(entry.spkiBase64);
-  const buf = new ArrayBuffer(der.byteLength);
-  new Uint8Array(buf).set(der);
-  const imported = subtle
-    .importKey("spki", buf, { name: "Ed25519" }, false, ["verify"])
-    .catch((err: unknown) => {
-      keyCache.delete(signerId);
-      throw err;
-    });
+  const imported = importSpkiVerifyKey(entry.spkiBase64).catch((err: unknown) => {
+    keyCache.delete(signerId);
+    throw err;
+  });
   keyCache.set(signerId, imported);
   return imported;
 }
@@ -128,6 +142,6 @@ export function isEnrolledFirstPartySigner(
   const id = signerId.trim();
   return (
     FIRST_PARTY_PLUGIN_SIGNERS[id] === true &&
-    ENROLLED_PLUGIN_SIGNER_KEYS[id] !== undefined
+    FIRST_PARTY_PLUGIN_SIGNER_KEYS[id] !== undefined
   );
 }

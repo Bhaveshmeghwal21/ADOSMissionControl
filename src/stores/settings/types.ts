@@ -290,6 +290,11 @@ export interface SettingsStoreState {
     partial: CockpitWidgetPlacement,
   ) => void;
 
+  // extensions
+  /** Developer mode: an unsigned extension archive may install. Off by default. */
+  pluginDeveloperMode: boolean;
+  setPluginDeveloperMode: (on: boolean) => void;
+
   // mission planning
   /** Camera profiles the operator added, listed after the built-ins. Names are unique. */
   customCameras: CameraProfile[];

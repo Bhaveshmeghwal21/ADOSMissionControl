@@ -4,7 +4,6 @@ import { createCallbackStore } from '@/lib/protocol/mavlink-adapter-callbacks';
 import { MSP } from '@/lib/protocol/msp/msp-constants';
 import { INAV_MSP } from '@/lib/protocol/msp/msp-decoders-inav';
 import { deriveHudInstruments } from '@/lib/hud-readings';
-import { useTelemetryStore } from '@/stores/telemetry-store';
 import type { VehicleInfo } from '@/lib/protocol/types';
 import type { AttitudeData, PositionData, VfrData } from '@/lib/types/telemetry';
 
@@ -311,29 +310,27 @@ describe('MSP_STATUS_EX system status', () => {
     expect(cb.mock.calls[0][0].currentCa).toBeUndefined();
   });
 
-  it('stores the Betaflight arming word with the flag count sent before it', () => {
-    useTelemetryStore.getState().clear();
+  it('emits the Betaflight arming word with the flag count sent before it', () => {
     // No extra mode-flag bytes: count at 16, word at 17, config state at 21.
     const payload = new Uint8Array(22);
     payload[15] = 0;
     payload[16] = 30;
     new DataView(payload.buffer).setUint32(17, (1 << 25) | (1 << 29), true);
-    dispatchMspTelemetry(MSP.MSP_STATUS_EX, payload, createCallbackStore(), vehicle('betaflight'), [], createMspTelemetryState());
-    const s = useTelemetryStore.getState();
-    expect(s.armingFlags).toBe(((1 << 25) | (1 << 29)) >>> 0);
-    expect(s.armingFlagCount).toBe(30);
+    const cbs = createCallbackStore();
+    const cb = vi.fn();
+    cbs.armingFlagsCallbacks.push(cb);
+    dispatchMspTelemetry(MSP.MSP_STATUS_EX, payload, cbs, vehicle('betaflight'), [], createMspTelemetryState());
+    expect(cb).toHaveBeenCalledExactlyOnceWith(((1 << 25) | (1 << 29)) >>> 0, 30);
   });
 });
 
 describe('MSP_NAV_STATUS', () => {
-  beforeEach(() => useTelemetryStore.getState().clear());
-
-  it('stores mode, state and active waypoint action from bytes 0, 1 and 2', () => {
+  it('emits mode, state and active waypoint action from bytes 0, 1 and 2', () => {
     const payload = new Uint8Array([2, 2, 4, 3, 0, 0, 0]);
-    dispatchMspTelemetry(INAV_MSP.MSP_NAV_STATUS, payload, createCallbackStore(), vehicle('inav'), [], createMspTelemetryState());
-    const s = useTelemetryStore.getState();
-    expect(s.navMode).toBe(2);
-    expect(s.navState).toBe(2);
-    expect(s.navAction).toBe(4);
+    const cbs = createCallbackStore();
+    const cb = vi.fn();
+    cbs.navStatusCallbacks.push(cb);
+    dispatchMspTelemetry(INAV_MSP.MSP_NAV_STATUS, payload, cbs, vehicle('inav'), [], createMspTelemetryState());
+    expect(cb).toHaveBeenCalledExactlyOnceWith(2, 2, 4);
   });
 });

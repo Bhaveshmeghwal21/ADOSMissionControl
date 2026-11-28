@@ -5,8 +5,7 @@ import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { useToast } from "@/components/ui/toast";
-import { useFlashCommitToast } from "@/hooks/use-flash-commit-toast";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { PanelHeader } from "../shared/PanelHeader";
@@ -23,21 +22,24 @@ const AIRFRAME_PARAMS = ["SYS_AUTOSTART", "SYS_AUTOCONFIG"];
 
 export function AirframePanel() {
   const tr = useTranslations("fcPanels.airframePanel");
-  const { toast } = useToast();
-  const { showFlashResult } = useFlashCommitToast();
   const t = useTranslations("fcToasts.frame");
-  const [saving, setSaving] = useState(false);
   // SYS_AUTOSTART resets every parameter on reboot: never editable while the
   // vehicle may be armed.
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
+  const panelParams = usePanelParams({ paramNames: AIRFRAME_PARAMS, panelId: "airframe", autoLoad: true });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
-    refresh, setLocalValue, saveAllToRam, commitToFlash,
-  } = usePanelParams({ paramNames: AIRFRAME_PARAMS, panelId: "airframe", autoLoad: true });
+    refresh, setLocalValue,
+  } = panelParams;
+  const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams, {
+    successMessage: t("airframeSaved"),
+    warningMessage: t("airframeSaveFailed"),
+    flashSuccessMessage: t("flashWritten"),
+  });
   useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = useDroneManager(selectSelectedProtocol) !== null;
@@ -66,22 +68,6 @@ export function AirframePanel() {
     if (isHardBlocked) return;
     setLocalValue("SYS_AUTOSTART", id);
     setLocalValue("SYS_AUTOCONFIG", 1);
-  }
-
-  async function handleSave() {
-    setSaving(true);
-    const ok = await saveAllToRam();
-    setSaving(false);
-    if (ok) toast(t("airframeSaved"), "success");
-    else toast(t("airframeSaveFailed"), "error");
-  }
-
-  const [flashing, setFlashing] = useState(false);
-  async function handleFlash() {
-    setFlashing(true);
-    const ok = await commitToFlash();
-    setFlashing(false);
-    showFlashResult(ok, { successMessage: t("flashWritten") });
   }
 
   return (

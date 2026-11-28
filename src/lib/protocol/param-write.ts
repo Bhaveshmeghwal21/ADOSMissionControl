@@ -19,7 +19,8 @@
  * @license GPL-3.0-only
  */
 
-import { useDroneStore } from "@/stores/drone-store";
+import { droneSelection } from "@/stores/drone-selection";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
 import { useDiagnosticsStore } from "@/stores/diagnostics-store";
@@ -44,7 +45,12 @@ export interface ParamWriteRequest {
 }
 
 /**
- * Ask the operator to confirm a write while the vehicle may be armed.
+ * Ask the operator to confirm a write while the target vehicle may be armed.
+ *
+ * The arm state and link are read for `droneId`, the drone the write goes to,
+ * from its own registry entry and managed connection, never from the selected
+ * drone's single-slot store: a write queued for one drone must not pass or
+ * block on another drone's arm state.
  *
  * Returns true when the write may proceed: either the vehicle is positively
  * known to be disarmed, the link is down (nothing is flying on it), or the
@@ -53,12 +59,14 @@ export interface ParamWriteRequest {
  * never interrupted.
  */
 export async function confirmArmedParamWrite(
+  droneId: string,
   panelId: string,
   paramNames: string[],
 ): Promise<boolean> {
   if (paramNames.length === 0) return true;
-  const { armState, connectionState } = useDroneStore.getState();
-  const mayBeArmed = connectionState !== "disconnected" && armState !== "disarmed";
+  const connected = droneSelection().drones.get(droneId)?.protocol.isConnected === true;
+  const armState = useNodeRegistryStore.getState().getEntry(droneId)?.fc.armState ?? "unknown";
+  const mayBeArmed = connected && armState !== "disarmed";
   if (!mayBeArmed) return true;
   return useArmedConfirmStore
     .getState()

@@ -7085,7 +7085,8 @@
       "encoder": "ఎన్‌కోడర్",
       "radioFEC": "రేడియో FEC",
       "channel": "ఛానెల్",
-      "tierLadder": "టైర్ నిచ్చెన"
+      "tierLadder": "టైర్ నిచ్చెన",
+      "configError": "కాన్ఫిగ్ ఫైల్ లోపం"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFi నెట్‌వర్క్ నుండి నిష్క్రమించాలా?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "ఎక్స్‌టెన్షన్లు ప్రతి నోడ్‌లో, ఆ నోడ్ Agent → Extensions ట్యాబ్ నుండి ఇన్‌స్టాల్ అవుతాయి. ఈ పేజీ ఫ్లీట్‌లో ఇన్‌స్టాల్ అయినవాటి చదవడానికి-మాత్రమే అవలోకనం మరియు రిజిస్ట్రీ బ్రౌజర్.",
+    "developerModeLabel": "డెవలపర్ మోడ్",
+    "developerModeDescription": "మీరు అభివృద్ధి చేస్తున్న సంతకం లేని ఎక్స్‌టెన్షన్లను ఇన్‌స్టాల్ చేయడానికి అనుమతిస్తుంది. ఫ్లీట్ యంత్రాలపై దీన్ని ఆఫ్‌లోనే ఉంచండి.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

@@ -7085,7 +7085,8 @@
       "encoder": "Encoder",
       "radioFEC": "FEC radio",
       "channel": "Kanal",
-      "tierLadder": "Urutan tingkat"
+      "tierLadder": "Urutan tingkat",
+      "configError": "Kesalahan berkas konfigurasi"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "Keluar dari jaringan WiFi?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "Ekstensi dipasang per node, dari tab Agent → Extensions milik node itu. Halaman ini adalah ringkasan hanya-baca dari yang terpasang di armada, plus penjelajah registri.",
+    "developerModeLabel": "Mode pengembang",
+    "developerModeDescription": "Izinkan pemasangan ekstensi tanpa tanda tangan yang sedang Anda kembangkan. Biarkan mati di mesin armada.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

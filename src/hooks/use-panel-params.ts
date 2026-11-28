@@ -309,8 +309,14 @@ export function usePanelParams(
     }
 
     // Armed-write guard, shared with the raw Parameters grid so both surfaces
-    // ask the same question in the same words.
+    // ask the same question in the same words, about the drone this panel
+    // writes to.
+    if (!selectedDroneId) {
+      onEvent?.({ type: "error", message: "Cannot save: not connected" });
+      return false;
+    }
     const confirmed = await confirmArmedParamWrite(
+      selectedDroneId,
       panelId,
       Array.from(dirtyParams),
     );
@@ -329,7 +335,7 @@ export function usePanelParams(
       if (value !== undefined) { const ok = await saveToRam(name, value); if (!ok) allOk = false; }
     }
     return allOk;
-  }, [dirtyParams, params, saveToRam, panelId, onEvent]);
+  }, [dirtyParams, params, saveToRam, panelId, selectedDroneId, onEvent]);
 
   const commitToFlash = useCallback(async (): Promise<FlashCommitOutcome> => {
     const protocol = getProtocol();

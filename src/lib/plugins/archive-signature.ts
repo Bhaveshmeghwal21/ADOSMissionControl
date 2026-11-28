@@ -43,10 +43,12 @@ export const SIGNATURE_ENTRY = "SIGNATURE";
 /**
  * The verification outcome for one archive.
  *
- *   * `verified`   — a `SIGNATURE` entry verified under an enrolled public key.
- *                    The only state that may produce a trust badge.
- *   * `unsigned`   — no `SIGNATURE` entry and no manifest signer claim. Allowed
- *                    (developer builds), badge-less.
+ *   * `verified`   — a `SIGNATURE` entry verified under a first-party key or a
+ *                    key enrolled on the paired node. The only state that may
+ *                    produce a trust badge.
+ *   * `unsigned`   — no `SIGNATURE` entry and no manifest signer claim.
+ *                    Badge-less, and refused at install unless Developer mode
+ *                    is on ({@link UNSIGNED_REFUSAL}).
  *   * `invalid`    — a signature or signer claim is present and does not hold:
  *                    unknown signer, malformed entry, bad signature, or a
  *                    manifest claim the archive does not back. Refused.
@@ -59,6 +61,29 @@ export type PluginSignatureState =
   | "invalid"
   | "unverified";
 
+/** Why an unsigned archive is refused while Developer mode is off. */
+export const UNSIGNED_REFUSAL =
+  "Unsigned extensions install only with Developer mode on (Settings).";
+
+/**
+ * The install gate shared by the dialog's file parse and the GCS finalize:
+ * throws with an operator-facing reason when the archive may not install.
+ * `invalid` always refuses; `unsigned` refuses unless `allowUnsigned`.
+ */
+export function assertInstallableSignature(
+  signature: ArchiveSignatureResult,
+  allowUnsigned: boolean,
+): void {
+  if (signature.state === "invalid") {
+    throw new Error(
+      `archive signature did not verify: ${signature.reason ?? "unknown reason"}`,
+    );
+  }
+  if (signature.state === "unsigned" && !allowUnsigned) {
+    throw new Error(UNSIGNED_REFUSAL);
+  }
+}
+
 export interface ArchiveSignatureResult {
   state: PluginSignatureState;
   /**
@@ -67,6 +92,9 @@ export interface ArchiveSignatureResult {
    * consumer that writes this onto a row cannot persist a fabricated signer.
    */
   verifiedSignerId?: string;
+  /** The public key the signature verified under; set only with
+   * `verifiedSignerId`, so an install can pin a node-enrolled key. */
+  verifiedKey?: CryptoKey;
   /** Operator-facing reason. Always set for `invalid`. */
   reason?: string;
 }
@@ -173,15 +201,18 @@ function parseSignatureEntry(
 }
 
 /**
- * Resolves the verify key for a signer id, or `null` when that signer is not
- * trusted. The default is {@link importEnrolledSignerKey}, i.e. the vendored
- * enrolled-key table; the parameter exists so the conformance test can verify
- * against the agent's interop keypair without enrolling a test key in the
- * production table.
+ * Resolves the verify key (or every candidate key) for a signer id, or `null`
+ * when that signer is not trusted. The default is
+ * {@link importEnrolledSignerKey}, i.e. the vendored first-party table; an
+ * install passes a resolver that also consults the enrolled signers of the
+ * paired nodes (`plugins/node-signers`), where two nodes may hold different
+ * keys under one id, hence several candidates. A resolver may throw to explain
+ * why it cannot answer (no node reachable); the message becomes the `invalid`
+ * reason.
  */
 export type SignerKeyResolver = (
   signerId: string,
-) => Promise<CryptoKey | null>;
+) => Promise<CryptoKey | ReadonlyArray<CryptoKey> | null>;
 
 /**
  * Verify a `SIGNATURE` entry's text against a list of file digests (an
@@ -202,8 +233,22 @@ export async function verifySignatureOverDigests(
       };
     }
     const { signerId, signatureB64 } = parsed;
-    const key = await resolveKey(signerId);
-    if (!key) {
+    let resolved: CryptoKey | ReadonlyArray<CryptoKey> | null;
+    try {
+      resolved = await resolveKey(signerId);
+    } catch (err) {
+      return {
+        state: "invalid",
+        reason: err instanceof Error ? err.message : String(err),
+      };
+    }
+    const keys: ReadonlyArray<CryptoKey> =
+      resolved === null
+        ? []
+        : Array.isArray(resolved)
+          ? (resolved as ReadonlyArray<CryptoKey>)
+          : [resolved as CryptoKey];
+    if (keys.length === 0) {
       return {
         state: "invalid",
         reason: `signer "${signerId}" is not an enrolled plugin signing key`,
@@ -231,14 +276,15 @@ export async function verifySignatureOverDigests(
     new Uint8Array(sigBuf).set(signature);
     const payloadBuf = new ArrayBuffer(payload.byteLength);
     new Uint8Array(payloadBuf).set(payload);
-    const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, sigBuf, payloadBuf);
-    if (!ok) {
-      return {
-        state: "invalid",
-        reason: `archive contents do not match the signature from "${signerId}"`,
-      };
+    for (const key of keys) {
+      if (await crypto.subtle.verify({ name: "Ed25519" }, key, sigBuf, payloadBuf)) {
+        return { state: "verified", verifiedSignerId: signerId, verifiedKey: key };
+      }
     }
-    return { state: "verified", verifiedSignerId: signerId };
+    return {
+      state: "invalid",
+      reason: `archive contents do not match the signature from "${signerId}"`,
+    };
   } catch (err) {
     return {
       state: "invalid",

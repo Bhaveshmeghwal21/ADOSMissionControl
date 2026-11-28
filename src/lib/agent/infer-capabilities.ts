@@ -387,21 +387,13 @@ export function inferCapabilities(
   //
   // The agent advertises the vision surface by emitting `visionBackend`
   // / `visionActiveModel` on its heartbeat. Their presence (even as
-  // null — engine present but idle) is the authoritative signal that
-  // this drone can run the vision engine. When the agent does NOT
-  // advertise the surface (older agent), we fall back to the board
-  // signal: a real NPU (TOPS > 0) is the hardware prerequisite for
-  // on-device inference, so a drone with a real NPU is treated as
-  // vision-capable. A board with no NPU and no advertised surface
-  // leaves the flag undefined so the tab stays hidden.
+  // null: engine present but idle) is the only signal that this drone
+  // can run the vision engine. An NPU on the board is not proof of a
+  // running engine, so a drone that does not advertise the surface
+  // leaves the flag undefined and the tab stays hidden.
   const advertisesVision =
-    extras.visionBackend !== undefined ||
-    extras.visionActiveModel !== undefined;
-  const visionAvailable: boolean | undefined = advertisesVision
-    ? true
-    : compute.npu_tops > 0
-      ? true
-      : undefined;
+    extras.visionBackend !== undefined || extras.visionActiveModel !== undefined;
+  const visionAvailable: boolean | undefined = advertisesVision ? true : undefined;
 
   const activeModel: string | null | undefined =
     typeof extras.visionActiveModel === "string"

@@ -7085,7 +7085,8 @@
       "encoder": "ਐਨਕੋਡਰ",
       "radioFEC": "ਰੇਡੀਓ FEC",
       "channel": "ਚੈਨਲ",
-      "tierLadder": "ਟੀਅਰ ਪੌੜੀ"
+      "tierLadder": "ਟੀਅਰ ਪੌੜੀ",
+      "configError": "ਕੌਂਫਿਗ ਫਾਈਲ ਗਲਤੀ"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "ਕੀ WiFi ਨੈੱਟਵਰਕ ਛੱਡਣਾ ਹੈ?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "ਐਕਸਟੈਂਸ਼ਨ ਹਰ ਨੋਡ 'ਤੇ, ਉਸੇ ਨੋਡ ਦੀ Agent → Extensions ਟੈਬ ਤੋਂ ਇੰਸਟਾਲ ਹੁੰਦੇ ਹਨ। ਇਹ ਪੰਨਾ ਬੇੜੇ ਵਿੱਚ ਇੰਸਟਾਲ ਚੀਜ਼ਾਂ ਦਾ ਸਿਰਫ਼-ਪੜ੍ਹਨ ਸਾਰ ਅਤੇ ਰਜਿਸਟਰੀ ਬ੍ਰਾਊਜ਼ਰ ਹੈ।",
+    "developerModeLabel": "ਡਿਵੈਲਪਰ ਮੋਡ",
+    "developerModeDescription": "ਤੁਸੀਂ ਜੋ ਬਿਨਾਂ ਦਸਤਖ਼ਤ ਵਾਲੇ ਐਕਸਟੈਂਸ਼ਨ ਵਿਕਸਿਤ ਕਰ ਰਹੇ ਹੋ, ਉਨ੍ਹਾਂ ਨੂੰ ਇੰਸਟਾਲ ਕਰਨ ਦਿੰਦਾ ਹੈ। ਬੇੜੇ ਦੀਆਂ ਮਸ਼ੀਨਾਂ 'ਤੇ ਇਸਨੂੰ ਬੰਦ ਰੱਖੋ।",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

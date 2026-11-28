@@ -11,7 +11,7 @@ import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
 
 import { useToast } from "@/components/ui/toast";
-import { useFlashCommitToast } from "@/hooks/use-flash-commit-toast";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useGeofenceStore } from "@/stores/geofence-store";
@@ -62,7 +62,6 @@ export function GeofencePanel() {
 function ArduPilotGeofencePanel() {
   const t = useTranslations("geofence.panel");
   const { toast } = useToast();
-  const { showFlashResult } = useFlashCommitToast();
   const { label: pl } = useParamLabel();
   const paramMeta = useParamMetadataMap();
   // FENCE_ACTION is vehicle-specific (Copter 4 = Brake or Land, Plane has
@@ -71,15 +70,18 @@ function ArduPilotGeofencePanel() {
   const { enumValues } = useParamEnums(paramMeta);
   const lbl = (raw: string) => <ParamFieldLabel raw={pl(raw)} metadata={paramMeta} />;
 
+  const panelParams = usePanelParams({ paramNames: FENCE_PARAMS, panelId: "geofence", autoLoad: true });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
-    loadProgress, hasLoaded, refresh, setLocalValue, saveAllToRam, commitToFlash,
-  } = usePanelParams({ paramNames: FENCE_PARAMS, panelId: "geofence", autoLoad: true });
+    loadProgress, hasLoaded, refresh, setLocalValue,
+  } = panelParams;
   useUnsavedGuard(dirtyParams.size > 0);
   const connected = useDroneManager((s) => !!s.getSelectedProtocol());
 
-  const [saving, setSaving] = useState(false);
-  const [committing, setCommitting] = useState(false);
+  const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams, {
+    successMessage: t("savedToRam"),
+    warningMessage: t("saveFailed"),
+  });
 
   const zones = useGeofenceStore((s) => s.zones);
   const addZone = useGeofenceStore((s) => s.addZone);
@@ -113,20 +115,6 @@ function ArduPilotGeofencePanel() {
   const hasCircleFence = (fenceType & FENCE_TYPE_BITS.CIRCLE) !== 0;
   const hasPolygonFence = (fenceType & FENCE_TYPE_BITS.POLYGON) !== 0;
   const hasDirty = dirtyParams.size > 0;
-
-  const handleSave = useCallback(async () => {
-    setSaving(true);
-    const ok = await saveAllToRam();
-    setSaving(false);
-    toast(ok ? t("savedToRam") : t("saveFailed"), ok ? "success" : "error");
-  }, [saveAllToRam, toast, t]);
-
-  const handleFlash = useCallback(async () => {
-    setCommitting(true);
-    const outcome = await commitToFlash();
-    setCommitting(false);
-    showFlashResult(outcome);
-  }, [commitToFlash, showFlashResult]);
 
   const handleUpload = useCallback(async () => {
     const result = await uploadFence();
@@ -258,7 +246,7 @@ function ArduPilotGeofencePanel() {
             saveDisabled={!hasDirty}
             showFlash={hasRamWrites}
             onFlash={handleFlash}
-            flashing={committing}
+            flashing={flashing}
             showUnsavedHint={hasDirty}
           />
         </div>

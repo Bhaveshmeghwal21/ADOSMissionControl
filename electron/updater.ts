@@ -1,5 +1,6 @@
 import { BrowserWindow, app, ipcMain } from "electron";
 import { autoUpdater } from "electron-updater";
+import { fromMainFrame } from "./ipc-guard";
 
 /** Where an operator goes when this build cannot update itself. */
 export const RELEASES_URL =
@@ -130,6 +131,7 @@ export type UpdateStatus =
  */
 export function setupAutoUpdater(
   win: BrowserWindow,
+  port: number,
   env: UpdateEnvironment = {
     platform: process.platform,
     isPackaged: app.isPackaged,
@@ -212,9 +214,9 @@ export function setupAutoUpdater(
     publish({ state: "downloaded", version: info.version });
   });
 
-  /** Only the main window's own frame may query or drive the updater. */
-  const fromMainWindow = (event: { sender: Electron.WebContents }): boolean =>
-    !win.isDestroyed() && event.sender === win.webContents;
+  /** Only the main window's own top-level frame may query or drive the updater. */
+  const fromMainWindow = (event: Parameters<typeof fromMainFrame>[0]): boolean =>
+    fromMainFrame(event, win, port);
 
   ipcMain.handle("update:status", (e): UpdateStatus => {
     if (!fromMainWindow(e)) throw new Error("update:status: unauthorized sender");

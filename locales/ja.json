@@ -7085,7 +7085,8 @@
       "encoder": "エンコーダー",
       "radioFEC": "無線FEC",
       "channel": "チャンネル",
-      "tierLadder": "優先順位"
+      "tierLadder": "優先順位",
+      "configError": "設定ファイルのエラー"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFiネットワークから切断しますか？",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "拡張機能はノードごとに、そのノードの Agent → Extensions タブからインストールします。このページはフリート全体のインストール状況の読み取り専用の概要とレジストリブラウザーです。",
+    "developerModeLabel": "開発者モード",
+    "developerModeDescription": "開発中の未署名の拡張機能をインストールできるようにします。フリートのマシンではオフのままにしてください。",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

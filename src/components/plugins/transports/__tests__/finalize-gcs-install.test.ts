@@ -10,6 +10,9 @@ import {
   type FinalizeGcsInstallInputs,
 } from "../finalize-gcs-install";
 import { computeSha256 } from "../manifest-parse";
+import { UNSIGNED_REFUSAL } from "@/lib/plugins/archive-signature";
+import { createSignerResolver } from "@/lib/plugins/node-signers";
+import { makeSigner } from "@/lib/plugins/__tests__/fixtures/test-signer";
 
 const BUNDLE_JS = 'console.log("follow-me boot");export const x=1;';
 
@@ -102,6 +105,7 @@ describe("finalizeGcsInstall", () => {
       deviceId: "drone-9",
       source: "local_file",
       agentEnabled: true,
+      allowUnsigned: true,
       callables,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
@@ -140,6 +144,7 @@ describe("finalizeGcsInstall", () => {
       source: "registry",
       sourceUri: "https://github.com/.../x.signed.adosplug",
       agentEnabled: true,
+      allowUnsigned: true,
       callables,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
@@ -165,6 +170,7 @@ describe("finalizeGcsInstall", () => {
       deviceId: "drone-9",
       source: "registry" as const,
       agentEnabled: true,
+      allowUnsigned: true,
       callables,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     };
@@ -193,6 +199,7 @@ describe("finalizeGcsInstall", () => {
       deviceId: "drone-9",
       source: "local_file",
       agentEnabled: false,
+      allowUnsigned: true,
       callables,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
@@ -216,6 +223,7 @@ describe("finalizeGcsInstall", () => {
         deviceId: null,
         source: "local_file",
         agentEnabled: true,
+        allowUnsigned: true,
         callables,
         fetchImpl: fetchImpl as unknown as typeof fetch,
       }),
@@ -237,6 +245,7 @@ describe("finalizeGcsInstall", () => {
         deviceId: "drone-9",
         source: "local_file",
         agentEnabled: true,
+        allowUnsigned: true,
         callables,
         fetchImpl: fetchImpl as unknown as typeof fetch,
       }),
@@ -246,8 +255,8 @@ describe("finalizeGcsInstall", () => {
     expect(callables.setStatus).not.toHaveBeenCalled();
   });
 
-  it("records no signer id for an unsigned archive", async () => {
-    // An unsigned archive still installs (developer builds) and the row carries
+  it("records no signer id for an unsigned archive in Developer mode", async () => {
+    // With Developer mode on, an unsigned archive installs and the row carries
     // no signer, because `signerId` on the row now means "this signature
     // verified here" rather than "the manifest said so".
     const { callables, fetchImpl } = makeHarness();
@@ -259,6 +268,7 @@ describe("finalizeGcsInstall", () => {
       deviceId: "drone-9",
       source: "local_file",
       agentEnabled: true,
+      allowUnsigned: true,
       callables,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
@@ -267,6 +277,46 @@ describe("finalizeGcsInstall", () => {
       unknown
     >;
     expect(recArgs.signerId).toBeUndefined();
+  });
+
+  it("refuses an unsigned archive while Developer mode is off", async () => {
+    const { callables, fetchImpl } = makeHarness();
+    await expect(
+      finalizeGcsInstall({
+        archive: await makeArchive(true),
+        manifest: gcsManifest(),
+        manifestHash: "hash-abc",
+        grantedPermissions: [],
+        deviceId: "drone-9",
+        source: "local_file",
+        agentEnabled: true,
+        allowUnsigned: false,
+        callables,
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      }),
+    ).rejects.toMatchObject({ stage: "verify-signature", message: UNSIGNED_REFUSAL });
+    expect(callables.storeBundle).not.toHaveBeenCalled();
+    expect(callables.recordInstall).not.toHaveBeenCalled();
+  });
+
+  it("installs an archive signed by a key enrolled on the node and records that signer", async () => {
+    const signer = await makeSigner("fleet-2026-A");
+    const { callables, fetchImpl } = makeHarness();
+    await finalizeGcsInstall({
+      archive: await signer.signArchive(await makeArchive(true)),
+      manifest: gcsManifest(),
+      manifestHash: "hash-abc",
+      grantedPermissions: [],
+      deviceId: "drone-9",
+      source: "local_file",
+      agentEnabled: true,
+      allowUnsigned: false,
+      resolveKey: createSignerResolver([signer.nodeSigner]),
+      callables,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const recArgs = callables.recordInstall.mock.calls[0][0] as Record<string, unknown>;
+    expect(recArgs.signerId).toBe("fleet-2026-A");
   });
 });
 

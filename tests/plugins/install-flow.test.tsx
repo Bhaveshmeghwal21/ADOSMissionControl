@@ -55,6 +55,12 @@ import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import { useAuthStore } from "@/stores/auth-store";
 import type { InstallManifestSummary } from "@/components/plugins/install-dialog/types";
+import { useSettingsStore } from "@/stores/settings-store";
+import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
+import { UNSIGNED_REFUSAL } from "@/lib/plugins/archive-signature";
+import { createSignerResolver } from "@/lib/plugins/node-signers";
+import { makeSigner, type TestSigner } from "@/lib/plugins/__tests__/fixtures/test-signer";
+import JSZip from "jszip";
 
 const DRONE = { _id: "row-1", deviceId: "drone-1", name: "Drone 1" };
 
@@ -161,6 +167,56 @@ describe("install routing", () => {
     });
     expect(setError).toHaveBeenCalledWith(expect.stringMatching(/need a cloud sign-in/));
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  async function registryArchive(sign?: TestSigner) {
+    const zip = new JSZip();
+    zip.file("manifest.yaml", "id: com.example.hello\nversion: 0.1.0\n");
+    zip.file("gcs/plugin.bundle.js", "export const x = 1;");
+    let blob = new Blob([await zip.generateAsync({ type: "arraybuffer" })]);
+    if (sign) blob = await sign.signArchive(blob);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(bytes, { status: 200 })));
+  }
+
+  const registrySource = { kind: "registry", url: "https://example.com/hello.adosplug" } as never;
+
+  it("refuses a signed-out registry install of an unsigned Mission Control plugin without Developer mode", async () => {
+    useAuthStore.setState({ isAuthenticated: false });
+    useSettingsStore.setState({ pluginDeveloperMode: false });
+    useLocalPluginInstallsStore.setState({ installs: [] });
+    await registryArchive();
+    const { install, setError } = run({
+      manifest: { ...manifest(), halves: ["gcs"], signerId: undefined },
+      source: registrySource,
+      targetDevice: null,
+    });
+    await act(async () => {
+      await install();
+    });
+    expect(setError).toHaveBeenCalledWith(UNSIGNED_REFUSAL);
+    expect(useLocalPluginInstallsStore.getState().installs).toEqual([]);
+  });
+
+  it("pins a node-enrolled signer's key on a signed-out registry install", async () => {
+    useAuthStore.setState({ isAuthenticated: false });
+    useLocalPluginInstallsStore.setState({ installs: [] });
+    const signer = await makeSigner("fleet-2026-A");
+    await registryArchive(signer);
+    const { install, setError } = run({
+      manifest: { ...manifest(), halves: ["gcs"], signerId: undefined },
+      source: registrySource,
+      targetDevice: null,
+      resolveKey: createSignerResolver([signer.nodeSigner]),
+    });
+    await act(async () => {
+      await install();
+    });
+    expect(setError.mock.calls.filter(([msg]) => msg !== null)).toEqual([]);
+    const [record] = useLocalPluginInstallsStore.getState().installs;
+    expect(record.bundle).toMatchObject({
+      pin: { signerId: "fleet-2026-A", signerSpkiBase64: signer.nodeSigner.spkiBase64 },
+    });
   });
 
   it("installs on a drone reached only over its ground station's relay through the relay", async () => {

@@ -16,6 +16,7 @@ import type { DroneProtocol } from "@/lib/protocol/types";
 import type { FirmwareHandler } from "@/lib/protocol/types/firmware";
 import { useDroneStore } from "@/stores/drone-store";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
+import { clearTargetArmState, setTargetArmState } from "../../../../../tests/helpers/target-arm-state";
 
 function fakeProtocol() {
   const getParameter = vi.fn(async (name: string) => ({
@@ -36,7 +37,7 @@ function fakeProtocol() {
 async function load(handler: FirmwareHandler, isCopter: boolean) {
   const { protocol, getParameter, setParameter } = fakeProtocol();
   const { result } = renderHook(() =>
-    useFlightModeParams({ protocol, firmwareHandler: handler, isCopter, toast: vi.fn() }),
+    useFlightModeParams({ protocol, droneId: "drone-1", firmwareHandler: handler, isCopter, toast: vi.fn() }),
     { wrapper: IntlWrapper },
   );
   await act(async () => {
@@ -76,6 +77,7 @@ describe("useFlightModeParams · armed guard", () => {
   it("asks before writing to an armed vehicle and writes nothing on cancel", async () => {
     const { result, setParameter } = await load(new ArduCopterHandler(), true);
     useDroneStore.setState({ armState: "armed", connectionState: "connected" });
+    setTargetArmState("drone-1", "armed");
     act(() => result.current.updateGlobal({ modeChannel: "7" }));
     let pending!: Promise<void>;
     act(() => {
@@ -88,5 +90,6 @@ describe("useFlightModeParams · armed guard", () => {
     });
     expect(setParameter).not.toHaveBeenCalled();
     useDroneStore.setState({ armState: "disarmed", connectionState: "disconnected" });
+    clearTargetArmState();
   });
 });

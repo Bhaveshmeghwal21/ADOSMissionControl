@@ -17,6 +17,7 @@ vi.mock("@/lib/param-cache-idb", () => ({
 import type { DroneProtocol, ParameterValue } from "@/lib/protocol/types";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
+import { useNodeRegistryStore } from "@/stores/node-registry";
 import { usePanelCacheStore } from "@/stores/panel-cache-store";
 import { useFcPanelActionsStore } from "@/stores/fc-panel-actions-store";
 import { usePanelParams } from "../use-panel-params";
@@ -36,6 +37,9 @@ function setup() {
     selectedDroneId: "d1",
   });
   useDroneStore.setState({ connectionState: "connected", armState: "disarmed" });
+  // The armed-write confirm reads the target drone's own registry arm state.
+  useNodeRegistryStore.getState().attachFc("d1", "d1");
+  useNodeRegistryStore.getState().updateFcTelemetry("d1", { armState: "disarmed" });
   return setParameter;
 }
 
@@ -54,6 +58,7 @@ async function stage(yaw: number) {
 afterEach(() => {
   useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
   useDroneStore.setState({ connectionState: "disconnected", armState: "unknown" });
+  useNodeRegistryStore.getState().clear();
   usePanelCacheStore.getState().clear();
 });
 

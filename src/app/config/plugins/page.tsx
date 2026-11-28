@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 
 import { RegistryPluginGrid } from "@/components/dashboard/drone-plugins/RegistryPluginGrid";
+import { PluginDeveloperModeToggle } from "@/components/plugins/PluginDeveloperModeToggle";
 import { communityApi } from "@/lib/community-api";
 import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { useAuthStore } from "@/stores/auth-store";
@@ -184,6 +185,8 @@ export default function PluginsIndexPage() {
           to a node's own Extensions tab to install (plan step 10) — this
           page never installs anything itself. */}
       <RegistryPluginGrid target={null} surface="settings" />
+
+      <PluginDeveloperModeToggle />
     </div>
   );
 }

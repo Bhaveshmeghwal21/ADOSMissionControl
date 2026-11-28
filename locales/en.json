@@ -7134,7 +7134,8 @@
       "encoder": "Encoder",
       "radioFEC": "Radio FEC",
       "channel": "Channel",
-      "tierLadder": "Tier ladder"
+      "tierLadder": "Tier ladder",
+      "configError": "Config file error"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "Leave WiFi network?",
@@ -7218,6 +7219,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "Extensions install per node, from that node's own Agent → Extensions tab. This page is a read-only overview of what's installed across the fleet, plus the registry browser.",
+    "developerModeLabel": "Developer mode",
+    "developerModeDescription": "Allow installing unsigned extensions you are developing. Leave off on fleet machines.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

@@ -7085,7 +7085,8 @@
       "encoder": "编码器",
       "radioFEC": "无线 FEC",
       "channel": "信道",
-      "tierLadder": "层级阶梯"
+      "tierLadder": "层级阶梯",
+      "configError": "配置文件错误"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "断开 WiFi 网络？",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "扩展按节点安装，在该节点的 Agent → 扩展 标签页中进行。此页面是整个机队已安装内容的只读概览，以及注册表浏览器。",
+    "developerModeLabel": "开发者模式",
+    "developerModeDescription": "允许安装您正在开发的未签名扩展。在机队设备上请保持关闭。",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

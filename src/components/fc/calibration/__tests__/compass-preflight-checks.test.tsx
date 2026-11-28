@@ -11,6 +11,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { IntlWrapper } from "../../../../../tests/helpers/intl-wrapper";
 import { useDroneStore } from "@/stores/drone-store";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
+import { clearTargetArmState, setTargetArmState } from "../../../../../tests/helpers/target-arm-state";
 import { CompassPreflightChecks } from "../CompassPreflightChecks";
 import type { CompassParams } from "../calibration-types";
 
@@ -18,7 +19,7 @@ const setParameter = vi.fn(async () => ({ success: true, resultCode: 0, message:
 const toast = vi.fn();
 
 vi.mock("@/stores/drone-manager", () => ({
-  useDroneManager: (sel: (s: unknown) => unknown) => sel({}),
+  useDroneManager: (sel: (s: unknown) => unknown) => sel({ selectedDroneId: "d1" }),
   selectSelectedProtocol: () => ({ setParameter }),
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
@@ -34,12 +35,14 @@ const params = {
 
 afterEach(() => {
   useDroneStore.setState({ armState: "disarmed", connectionState: "disconnected" });
+  clearTargetArmState();
   setParameter.mockClear();
 });
 
 describe("CompassPreflightChecks", () => {
   it("asks before writing on an armed vehicle and writes nothing on cancel", async () => {
     useDroneStore.setState({ armState: "armed", connectionState: "connected" });
+    setTargetArmState("d1", "armed");
     render(<CompassPreflightChecks compassParams={params} setCompassParams={vi.fn()} />, { wrapper: IntlWrapper });
     fireEvent.click(screen.getByText("Fix"));
     await vi.waitFor(() => expect(useArmedConfirmStore.getState().open).toBe(true));
@@ -51,6 +54,7 @@ describe("CompassPreflightChecks", () => {
 
   it("writes on a disarmed vehicle and renders labels from the locale", async () => {
     useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
+    setTargetArmState("d1", "disarmed");
     render(<CompassPreflightChecks compassParams={params} setCompassParams={vi.fn()} />, { wrapper: IntlWrapper });
     expect(screen.getByText("Forced external")).toBeTruthy();
     expect(screen.getByText("3 (In flight)")).toBeTruthy();

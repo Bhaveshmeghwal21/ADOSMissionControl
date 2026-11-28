@@ -12,8 +12,7 @@ import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager"
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
 
-import { useToast } from "@/components/ui/toast";
-import { useFlashCommitToast } from "@/hooks/use-flash-commit-toast";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import {
   getMotorLayout, getUniqueTypesForClass, formatMotorCount,
   FRAME_CLASS_NAMES, FRAME_CLASS_DESCRIPTIONS, FRAME_CLASS_NOTES, FRAME_TYPE_DESCRIPTIONS,
@@ -50,8 +49,6 @@ const FRAME_CLASS_OPTIONS = Object.entries(FRAME_CLASS_NAMES).map(([value, label
 export function FramePanel() {
   const ol = useOptionLabels();
   const tk = useTranslations("fcPanels.framePanel");
-  const { toast } = useToast();
-  const { showFlashResult } = useFlashCommitToast();
   const t = useTranslations("fcToasts.frame");
   // Frame class/type are hard-blocked in flight (structural change).
   // Save button is soft — goes through usePanelParams confirm dialog.
@@ -79,15 +76,18 @@ export function FramePanel() {
     setLogEntries((prev) => [...prev, { id: ++logIdRef.current, timestamp: Date.now(), type: event.type as ConfigLogEntry["type"], message: event.message }]);
   }, []);
 
+  const panelParams = usePanelParams({ paramNames, optionalParams, panelId: "frame", onEvent: addLogEntry });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded, missingOptional,
-    refresh, setLocalValue, saveAllToRam, commitToFlash,
-  } = usePanelParams({ paramNames, optionalParams, panelId: "frame", onEvent: addLogEntry });
+    refresh, setLocalValue,
+  } = panelParams;
   useUnsavedGuard(dirtyParams.size > 0);
 
-  const [saving, setSaving] = useState(false);
-  const [committing, setCommitting] = useState(false);
+  const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams, {
+    successMessage: t("frameSaved"),
+    warningMessage: t("frameSaveFailed"),
+  });
 
   const isFixedWingOnly = isPlane && hasLoaded && paramNames.every((p) => missingOptional.has(p));
   // Rover and sub frames are not multirotor motor layouts: they get their own
@@ -160,21 +160,6 @@ export function FramePanel() {
       addLogEntry({ type: "info", message: `Set ${name} = ${value} (local)` });
     }
   }, [setLocalValue, addLogEntry, classParam]);
-
-  const handleSave = useCallback(async () => {
-    setSaving(true);
-    const ok = await saveAllToRam();
-    setSaving(false);
-    if (ok) toast(t("frameSaved"), "success");
-    else toast(t("frameSaveFailed"), "error");
-  }, [saveAllToRam, toast, t]);
-
-  const handleFlash = useCallback(async () => {
-    setCommitting(true);
-    const ok = await commitToFlash();
-    setCommitting(false);
-    showFlashResult(ok);
-  }, [commitToFlash, showFlashResult]);
 
   return (
     <ArmedWarningBanner>
@@ -273,7 +258,7 @@ export function FramePanel() {
                 saveTitle={geometryBlocked ? hardBlockMessage : undefined}
                 showFlash={hasRamWrites}
                 onFlash={handleFlash}
-                flashing={committing}
+                flashing={flashing}
                 showUnsavedHint={hasDirty}
               />
             )}

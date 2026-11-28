@@ -7085,7 +7085,8 @@
       "encoder": "ಎನ್‌ಕೋಡರ್",
       "radioFEC": "ರೇಡಿಯೋ FEC",
       "channel": "ಚಾನಲ್",
-      "tierLadder": "ಶ್ರೇಣಿ ಏಣಿ"
+      "tierLadder": "ಶ್ರೇಣಿ ಏಣಿ",
+      "configError": "ಕಾನ್ಫಿಗ್ ಫೈಲ್ ದೋಷ"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFi ನೆಟ್‌ವರ್ಕ್ ತೊರೆಯಬೇಕೆ?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "ವಿಸ್ತರಣೆಗಳು ಪ್ರತಿ ನೋಡ್‌ಗೆ, ಆ ನೋಡ್‌ನ Agent → Extensions ಟ್ಯಾಬ್‌ನಿಂದ ಸ್ಥಾಪನೆಯಾಗುತ್ತವೆ. ಈ ಪುಟವು ಫ್ಲೀಟ್‌ನಲ್ಲಿ ಸ್ಥಾಪಿತವಾದವುಗಳ ಓದಲು-ಮಾತ್ರ ಸಾರಾಂಶ ಮತ್ತು ರಿಜಿಸ್ಟ್ರಿ ಬ್ರೌಸರ್.",
+    "developerModeLabel": "ಡೆವಲಪರ್ ಮೋಡ್",
+    "developerModeDescription": "ನೀವು ಅಭಿವೃದ್ಧಿಪಡಿಸುತ್ತಿರುವ ಸಹಿ ಇಲ್ಲದ ವಿಸ್ತರಣೆಗಳನ್ನು ಸ್ಥಾಪಿಸಲು ಅನುಮತಿಸುತ್ತದೆ. ಫ್ಲೀಟ್ ಯಂತ್ರಗಳಲ್ಲಿ ಇದನ್ನು ಆಫ್ ಆಗಿಯೇ ಇಡಿ.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

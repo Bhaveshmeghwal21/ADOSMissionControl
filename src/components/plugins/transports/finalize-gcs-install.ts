@@ -27,10 +27,12 @@
  *
  * Because this step holds the exact bytes whose bundle will run in an iframe
  * under the operator's session, it is also the GCS's signature gate: the
- * archive's detached Ed25519 signature is verified against an enrolled public
- * key (`plugins/archive-signature`) before anything is extracted, uploaded or
- * recorded, and the install row carries the signer id that VERIFIED rather than
- * the one the manifest or registry row declared.
+ * archive's detached Ed25519 signature is verified against a first-party key
+ * or a key enrolled on the paired node (`plugins/archive-signature`,
+ * `plugins/node-signers`) before anything is extracted, uploaded or recorded,
+ * an unsigned archive is refused unless Developer mode is on, and the install
+ * row carries the signer id that VERIFIED rather than the one the manifest or
+ * registry row declared.
  *
  * @license GPL-3.0-only
  */
@@ -43,8 +45,10 @@ import { computeSha256 } from "./manifest-parse";
 import type { PluginParameter } from "@/lib/plugins/parameters/schema";
 import type { GcsIsolation } from "@/lib/plugins/types";
 import {
+  assertInstallableSignature,
   verifyArchiveSignature,
   type ArchiveSignatureResult,
+  type SignerKeyResolver,
 } from "@/lib/plugins/archive-signature";
 import { isEnrolledFirstPartySigner } from "@/lib/plugins/signing-keys";
 import {
@@ -135,6 +139,12 @@ export interface FinalizeGcsInstallInputs {
    * stays "installed" and the operator enables it from the drone. */
   agentEnabled: boolean;
   callables: GcsInstallCallables;
+  /** Which signers verify; defaults to the first-party table. The install
+   * dialog passes its session resolver, which also trusts the target node's
+   * enrolled keys. */
+  resolveKey?: SignerKeyResolver;
+  /** Developer mode: an unsigned archive installs only when true. */
+  allowUnsigned: boolean;
   /** Injected for tests; defaults to the browser `fetch`. */
   fetchImpl?: typeof fetch;
 }
@@ -274,17 +284,23 @@ export async function finalizeGcsInstall(
       // while an install runs.
       const { default: Zip } = await import("jszip");
       zip = await Zip.loadAsync(archive);
-      signature = await verifyArchiveSignature(zip, manifest.signerId);
+      signature = await verifyArchiveSignature(
+        zip,
+        manifest.signerId,
+        inputs.resolveKey,
+      );
     } catch (err) {
       throw new FinalizeGcsInstallError(
         "verify-signature",
         err instanceof Error ? err.message : String(err),
       );
     }
-    if (signature.state === "invalid") {
+    try {
+      assertInstallableSignature(signature, inputs.allowUnsigned);
+    } catch (err) {
       throw new FinalizeGcsInstallError(
         "verify-signature",
-        `archive signature did not verify: ${signature.reason ?? "unknown reason"}`,
+        err instanceof Error ? err.message : String(err),
       );
     }
     verifiedSignerId = signature.verifiedSignerId;

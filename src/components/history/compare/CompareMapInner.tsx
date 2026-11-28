@@ -9,12 +9,13 @@
  * @license GPL-3.0-only
  */
 
-import { useEffect, useMemo } from "react";
-import { MapContainer, TileLayer, Polyline, Marker, useMap } from "react-leaflet";
+import { useMemo } from "react";
+import { MapContainer, Polyline, Marker } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { FlightRecord } from "@/lib/types";
-import { TILE_PROVIDERS, rasterZoomOptions } from "@/lib/tile-math";
+import { BasemapLayer } from "@/components/map/BasemapLayer";
+import { FitToBounds } from "@/components/map/FitToBounds";
 
 const ICONS = {
   takeoffA: L.divIcon({
@@ -48,14 +49,6 @@ interface CompareMapInnerProps {
   recordB: FlightRecord;
 }
 
-function FitToBounds({ bounds }: { bounds: L.LatLngBoundsExpression | null }) {
-  const map = useMap();
-  useEffect(() => {
-    if (bounds) map.fitBounds(bounds, { padding: [20, 20], maxZoom: 17 });
-  }, [bounds, map]);
-  return null;
-}
-
 export default function CompareMapInner({ recordA, recordB }: CompareMapInnerProps) {
   const pathA = useMemo<[number, number][]>(() => recordA.path ?? [], [recordA.path]);
   const pathB = useMemo<[number, number][]>(() => recordB.path ?? [], [recordB.path]);
@@ -77,11 +70,7 @@ export default function CompareMapInner({ recordA, recordB }: CompareMapInnerPro
         scrollWheelZoom
         className="h-full w-full bg-bg-tertiary"
       >
-        <TileLayer
-          url={TILE_PROVIDERS.dark.url}
-          attribution={TILE_PROVIDERS.dark.attribution}
-          {...rasterZoomOptions(TILE_PROVIDERS.dark.maxZoom)}
-        />
+        <BasemapLayer />
         {pathA.length >= 2 && (
           <Polyline positions={pathA} pathOptions={{ color: "#3a82ff", weight: 3, opacity: 0.9 }} />
         )}

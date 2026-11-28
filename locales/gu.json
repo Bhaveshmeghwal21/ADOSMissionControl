@@ -7085,7 +7085,8 @@
       "encoder": "એન્કોડર",
       "radioFEC": "રેડિયો FEC",
       "channel": "ચેનલ",
-      "tierLadder": "ટિયર ક્રમ"
+      "tierLadder": "ટિયર ક્રમ",
+      "configError": "કન્ફિગ ફાઇલમાં ભૂલ"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFi નેટવર્ક છોડવું છે?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "એક્સ્ટેન્શન દરેક નોડ પર, તે નોડના Agent → Extensions ટૅબમાંથી સ્થાપિત થાય છે. આ પાનું કાફલામાં શું સ્થાપિત છે તેનો ફક્ત-વાંચન સારાંશ અને રજિસ્ટ્રી બ્રાઉઝર છે.",
+    "developerModeLabel": "ડેવલપર મોડ",
+    "developerModeDescription": "તમે વિકસાવી રહ્યા છો તે સહી વગરના એક્સ્ટેન્શન સ્થાપિત કરવાની મંજૂરી આપે છે. કાફલાના મશીનો પર બંધ રાખો.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

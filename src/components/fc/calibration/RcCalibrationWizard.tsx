@@ -38,6 +38,7 @@ interface RcCalibrationWizardProps {
 export function RcCalibrationWizard({ connected, currentParams, onWritten }: RcCalibrationWizardProps) {
   const tr = useTranslations("fcPanels.rcCalibrationWizard");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
   const { firmwareType } = useFirmwareCapabilities();
   const liveRc = useFreshTelemetry("rc");
@@ -109,8 +110,9 @@ export function RcCalibrationWizard({ connected, currentParams, onWritten }: RcC
    */
   const writeBatch = useCallback(async (entries: ParamBatchEntry[]): Promise<{ failed: string | null; message: string; level: "success" | "info" | "error" }> => {
     const protocol = selectedProtocol;
-    if (!protocol) return { failed: t("notConnected"), message: t("notConnected"), level: "error" };
-    const confirmed = await confirmArmedParamWrite("rc-calibration", entries.map((e) => e.name));
+    const droneId = selectedDroneId;
+    if (!protocol || !droneId) return { failed: t("notConnected"), message: t("notConnected"), level: "error" };
+    const confirmed = await confirmArmedParamWrite(droneId, "rc-calibration", entries.map((e) => e.name));
     if (!confirmed) return { failed: t("cancelledArmed"), message: t("cancelledArmed"), level: "error" };
     const outcome = await writeParamBatch(protocol, entries, "rc-calibration");
     if (outcome.written.size > 0) onWritten?.();
@@ -118,7 +120,7 @@ export function RcCalibrationWizard({ connected, currentParams, onWritten }: RcC
     if (outcome.failures.length > 0) return { failed: t("rcBatchFailed", { message, params: outcome.failures.join(", ") }), message, level: "error" };
     if (outcome.flash === "failed") return { failed: message, message, level: "error" };
     return { failed: null, message, level };
-  }, [selectedProtocol, onWritten, t]);
+  }, [selectedProtocol, selectedDroneId, onWritten, t]);
 
   const handleSave = useCallback(async () => {
     const entries = rcCalibrationEntries(capturesRef.current, currentParams ?? NO_PARAMS);

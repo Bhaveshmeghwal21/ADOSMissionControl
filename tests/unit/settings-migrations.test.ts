@@ -286,6 +286,11 @@ describe("migrateSettings", () => {
     expect(migrated.find((s) => s.skillId === "arm")?.gamepadButton).toBeNull();
     // A button past the standard mapping is the operator's and stays bound.
     expect(migrated.find((s) => s.skillId === "rth")?.gamepadButton).toBe(18);
-    expect(useSettingsStore.persist.getOptions().version).toBe(57);
+    expect(useSettingsStore.persist.getOptions().version).toBe(58);
+  });
+
+  it("v58 adds Developer mode switched off", () => {
+    const result = migrateSettings({}, 57) as Record<string, unknown>;
+    expect(result.pluginDeveloperMode).toBe(false);
   });
 });

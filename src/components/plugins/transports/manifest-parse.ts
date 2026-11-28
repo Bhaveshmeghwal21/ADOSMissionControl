@@ -15,6 +15,7 @@ import YAML from "yaml";
 import {
   verifyArchiveSignature,
   type ArchiveSignatureResult,
+  type SignerKeyResolver,
 } from "@/lib/plugins/archive-signature";
 import { parseParameterContributions } from "@/lib/plugins/parameters/parse";
 import {
@@ -64,11 +65,18 @@ export async function computeSha256(file: Blob): Promise<string> {
  * The manifest's own `signer_id` is fed to the verifier so a declared signer
  * the archive cannot back resolves `"invalid"` rather than `"unsigned"`.
  *
+ * `resolveKey` decides which signers are trusted; the default is the
+ * first-party table, and the install dialog passes one that also trusts the
+ * keys enrolled on the target node.
+ *
  * Throws when the file is not a valid zip or the manifest is absent. A signature
  * problem is never a throw — it comes back as `signature.state === "invalid"`
  * with a reason, so the caller decides how to refuse.
  */
-export async function inspectArchive(file: File): Promise<{
+export async function inspectArchive(
+  file: File,
+  resolveKey?: SignerKeyResolver,
+): Promise<{
   manifestYaml: string;
   signature: ArchiveSignatureResult;
 }> {
@@ -86,7 +94,7 @@ export async function inspectArchive(file: File): Promise<{
   const declaredSigner = parseManifestYaml(manifestYaml).signerId;
   return {
     manifestYaml,
-    signature: await verifyArchiveSignature(zip, declaredSigner),
+    signature: await verifyArchiveSignature(zip, declaredSigner, resolveKey),
   };
 }
 

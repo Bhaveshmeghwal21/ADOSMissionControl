@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { usePanelParams } from "@/hooks/use-panel-params";
 import { useParamMetadataMap } from "@/hooks/use-param-metadata";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
 import { useDroneManager, selectSelectedProtocol } from "@/stores/drone-manager";
-import { useToast } from "@/components/ui/toast";
-import { useFlashCommitToast } from "@/hooks/use-flash-commit-toast";
+import { useParamPanelActions } from "@/hooks/use-param-panel-actions";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { PanelHeader } from "../shared/PanelHeader";
 import { Select } from "@/components/ui/select";
@@ -36,16 +35,19 @@ const ACTUATOR_PARAMS: string[] = [
 
 export function ActuatorPanel() {
   const tr = useTranslations("fcPanels.actuatorPanel");
-  const { toast } = useToast();
-  const { showFlashResult } = useFlashCommitToast();
   const t = useTranslations("fcToasts.frame");
-  const [saving, setSaving] = useState(false);
 
+  const panelParams = usePanelParams({ paramNames: ACTUATOR_PARAMS, panelId: "actuator", autoLoad: true });
   const {
     params, loading, error, dirtyParams, hasRamWrites,
     loadProgress, hasLoaded,
-    refresh, setLocalValue, saveAllToRam, commitToFlash,
-  } = usePanelParams({ paramNames: ACTUATOR_PARAMS, panelId: "actuator", autoLoad: true });
+    refresh, setLocalValue,
+  } = panelParams;
+  const { saving, flashing, save: handleSave, flash: handleFlash } = useParamPanelActions(panelParams, {
+    successMessage: t("actuatorSaved"),
+    warningMessage: t("actuatorSaveFailed"),
+    flashSuccessMessage: t("flashWritten"),
+  });
   useUnsavedGuard(dirtyParams.size > 0);
 
   const connected = useDroneManager(selectSelectedProtocol) !== null;
@@ -85,22 +87,6 @@ export function ActuatorPanel() {
     }
     return positions;
   }, [rotorCount, params]);
-
-  async function handleSave() {
-    setSaving(true);
-    const ok = await saveAllToRam();
-    setSaving(false);
-    if (ok) toast(t("actuatorSaved"), "success");
-    else toast(t("actuatorSaveFailed"), "error");
-  }
-
-  const [flashing, setFlashing] = useState(false);
-  async function handleFlash() {
-    setFlashing(true);
-    const ok = await commitToFlash();
-    setFlashing(false);
-    showFlashResult(ok, { successMessage: t("flashWritten") });
-  }
 
   return (
     <ArmedWarningBanner>

@@ -47,11 +47,15 @@ vi.mock("electron", () => ({
 
 import { setupNetSockets, closeAllSockets } from "../../../electron/net-sockets";
 
+/** The embedded server's port; the app's own origin is http://127.0.0.1:APP_PORT. */
+const APP_PORT = 3123;
+
 /** The main-process window stand-in; the module only ever calls `send`. */
 const fakeWindow = {
   isDestroyed: () => false,
   on: () => {},
   webContents: {
+    mainFrame: { url: `http://127.0.0.1:${APP_PORT}/` },
     on: (event: string, listener: (...args: unknown[]) => void) => {
       if (event === "did-start-navigation") navListeners.push(listener);
     },
@@ -119,13 +123,16 @@ function handler(channel: string): (...args: unknown[]) => unknown {
 }
 
 /**
- * An invoke event from the main window's own frame.
+ * An invoke event from the main window's own top-level frame.
  *
- * The handlers check `event.sender === mainWindow.webContents`, so a test
- * driving them has to present that identity — and a test that skipped the
- * check would no longer be exercising the shipped path.
+ * The handlers check the sender's webContents, frame and origin against the
+ * main window, so a test driving them has to present that identity, and a
+ * test that skipped the check would no longer be exercising the shipped path.
  */
-const mainWindowEvent = { sender: fakeWindow.webContents };
+const mainWindowEvent = {
+  sender: fakeWindow.webContents,
+  senderFrame: fakeWindow.webContents.mainFrame,
+};
 
 async function openSocket(spec: Record<string, unknown>): Promise<string> {
   const result = await handler("net:open")(mainWindowEvent, spec);
@@ -171,9 +178,7 @@ describe("UDP listen-mode peer learning", () => {
     closes.length = 0;
     peers.length = 0;
     navListeners.length = 0;
-    setupNetSockets(
-      fakeWindow as unknown as Parameters<typeof setupNetSockets>[0],
-    );
+    setupNetSockets(fakeWindow as unknown as Parameters<typeof setupNetSockets>[0], APP_PORT);
   });
 
   afterEach(async () => {
@@ -292,9 +297,7 @@ describe("socket lifetime across navigation", () => {
     ipcHandlers.clear();
     closes.length = 0;
     navListeners.length = 0;
-    setupNetSockets(
-      fakeWindow as unknown as Parameters<typeof setupNetSockets>[0],
-    );
+    setupNetSockets(fakeWindow as unknown as Parameters<typeof setupNetSockets>[0], APP_PORT);
   });
 
   afterEach(async () => {
@@ -343,9 +346,7 @@ describe("net:open endpoint validation", () => {
     ipcHandlers.clear();
     closes.length = 0;
     navListeners.length = 0;
-    setupNetSockets(
-      fakeWindow as unknown as Parameters<typeof setupNetSockets>[0],
-    );
+    setupNetSockets(fakeWindow as unknown as Parameters<typeof setupNetSockets>[0], APP_PORT);
   });
 
   afterEach(() => {
@@ -377,6 +378,16 @@ describe("net:open endpoint validation", () => {
     const popupEvent = { sender: { id: "popup" } };
     await expect(
       invokeOpen(popupEvent, { proto: "udp", host: "127.0.0.1", port: 14550, mode: "target" }),
+    ).rejects.toThrow(/unauthorized sender/);
+  });
+
+  it("refuses an invoke from a subframe of the main window", async () => {
+    const subframeEvent = {
+      sender: fakeWindow.webContents,
+      senderFrame: { url: `http://127.0.0.1:${APP_PORT}/` },
+    };
+    await expect(
+      invokeOpen(subframeEvent, { proto: "udp", host: "127.0.0.1", port: 14550, mode: "target" }),
     ).rejects.toThrow(/unauthorized sender/);
   });
 });

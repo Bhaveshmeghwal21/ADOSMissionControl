@@ -28,6 +28,7 @@ const PANEL_ID = "drone-scripts";
 export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
   const tq = useTranslations("dashboard.appletCatalog");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const { toast } = useToast();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -37,7 +38,8 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
 
   async function addApplet(entry: AppletCatalogEntry) {
     const protocol = selectedProtocol;
-    if (!protocol?.uploadFileViaFtp) return;
+    const droneId = selectedDroneId;
+    if (!protocol?.uploadFileViaFtp || !droneId) return;
     setBusyId(entry.id);
     try {
       // SCR_USER* only exist once the Lua VM is enabled and the FC rebooted;
@@ -58,7 +60,7 @@ export function AppletCatalog({ onAdded }: { onAdded?: () => void }) {
       // confirmation naming the applet's tunables before anything is sent.
       if (
         entry.params?.length &&
-        !(await confirmArmedParamWrite(PANEL_ID, entry.params.map((p) => p.name)))
+        !(await confirmArmedParamWrite(droneId, PANEL_ID, entry.params.map((p) => p.name)))
       ) {
         return;
       }

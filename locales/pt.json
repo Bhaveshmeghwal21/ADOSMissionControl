@@ -7085,7 +7085,8 @@
       "encoder": "Codificador",
       "radioFEC": "FEC do rádio",
       "channel": "Canal",
-      "tierLadder": "Escala de níveis"
+      "tierLadder": "Escala de níveis",
+      "configError": "Erro no arquivo de configuração"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "Sair da rede WiFi?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "As extensões são instaladas por nó, na aba Agent → Extensões desse nó. Esta página é uma visão somente leitura do que está instalado na frota, mais o navegador do registro.",
+    "developerModeLabel": "Modo de desenvolvedor",
+    "developerModeDescription": "Permite instalar extensões não assinadas que você está desenvolvendo. Deixe desligado nas máquinas da frota.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

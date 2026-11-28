@@ -10,14 +10,15 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Polyline, Marker, useMap } from "react-leaflet";
+import { MapContainer, Polyline, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapControl } from "@/components/map/MapControl";
 import type { FlightRecord } from "@/lib/types";
 import { DEFAULT_CENTER } from "@/lib/map-constants";
 import { pointInPolygon } from "@/lib/geo/distance";
-import { TILE_PROVIDERS, rasterZoomOptions } from "@/lib/tile-math";
+import { BasemapLayer } from "@/components/map/BasemapLayer";
+import { FitToBounds } from "@/components/map/FitToBounds";
 
 // leaflet.heat adds heatLayer to the L namespace at import time and ships no
 // type declarations of its own.
@@ -238,16 +239,6 @@ function SearchPolygonOverlay({
   );
 }
 
-// ── Fit bounds helper ────────────────────────────────────────
-
-function FitToBounds({ bounds }: { bounds: L.LatLngBoundsExpression | null }) {
-  const map = useMap();
-  useEffect(() => {
-    if (bounds) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 17 });
-  }, [bounds, map]);
-  return null;
-}
-
 // ── Color palette for N flights ──────────────────────────────
 
 const FLIGHT_COLORS = [
@@ -403,11 +394,7 @@ export default function FleetCoverageMapInner({
         scrollWheelZoom
         className="h-full w-full bg-bg-tertiary"
       >
-        <TileLayer
-          url={TILE_PROVIDERS.dark.url}
-          attribution={TILE_PROVIDERS.dark.attribution}
-          {...rasterZoomOptions(TILE_PROVIDERS.dark.maxZoom)}
-        />
+        <BasemapLayer />
         <HeatLayer points={heatPoints} show={showHeat} />
         {showPaths &&
           records.map((r, idx) =>
@@ -437,7 +424,7 @@ export default function FleetCoverageMapInner({
         {searchPoly.length >= 3 && (
           <SearchPolygonOverlay vertices={searchPoly} onClear={handleClearPolygon} />
         )}
-        <FitToBounds bounds={bounds} />
+        <FitToBounds bounds={bounds} padding={30} />
       </MapContainer>
     </div>
   );

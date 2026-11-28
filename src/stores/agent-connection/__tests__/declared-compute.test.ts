@@ -109,7 +109,8 @@ describe("LAN status: declared compute", () => {
     expect(caps?.hasAccelerator).toBe(true);
     expect(caps?.perceptionTier).toBe("local");
     expect(caps?.perceptionOffloadTarget).toBeNull();
-    expect(caps?.visionAvailable).toBe(true);
+    // A declared NPU without an advertised vision engine is not vision.
+    expect(caps?.visionAvailable).toBeUndefined();
   });
 
   it("reports no NPU when the agent declares none, whatever the SoC name", () => {

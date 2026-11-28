@@ -71,15 +71,15 @@ describe("inferCapabilities vision flag", () => {
     });
   });
 
-  it("treats a declared NPU as vision-capable when the surface is not advertised", () => {
-    // The agent declares 6 TOPS; no advertised surface, but the hardware
-    // prerequisite is present → vision-capable.
+  it("does not infer vision from a declared NPU when the surface is not advertised", () => {
+    // The agent declares 6 TOPS but advertises no vision engine: an NPU is
+    // not a running engine, so the flag stays undefined.
     const caps = inferCapabilities(statusWithSoc("RK3588"), [], {
       npuTops: 6,
       hasAccelerator: true,
     });
     expect(caps!.compute.npu_available).toBe(true);
-    expect(caps!.visionAvailable).toBe(true);
+    expect(caps!.visionAvailable).toBeUndefined();
     // No advertised surface → no fabricated summary
     expect(caps!.visionSummary).toBeUndefined();
   });

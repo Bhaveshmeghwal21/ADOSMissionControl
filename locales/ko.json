@@ -7085,7 +7085,8 @@
       "encoder": "인코더",
       "radioFEC": "무선 FEC",
       "channel": "채널",
-      "tierLadder": "티어 단계"
+      "tierLadder": "티어 단계",
+      "configError": "설정 파일 오류"
     },
     "networkPageModals": {
       "leaveWiFiNetwork": "WiFi 네트워크에서 나가시겠습니까?",
@@ -7163,6 +7164,8 @@
     "missionTemplatesHeading": "Extension templates",
     "pageTitle": "Extensions",
     "pageBlurb": "확장은 노드별로, 해당 노드의 Agent → Extensions 탭에서 설치합니다. 이 페이지는 함대 전체에 설치된 항목의 읽기 전용 개요와 레지스트리 브라우저입니다.",
+    "developerModeLabel": "개발자 모드",
+    "developerModeDescription": "개발 중인 서명되지 않은 확장을 설치할 수 있게 합니다. 함대 장비에서는 꺼 두세요.",
     "loadingInstalls": "Loading…",
     "cancel": "Cancel",
     "fetching": "Fetching…",

@@ -59,7 +59,7 @@ describe("FlightModesPanel after a read", () => {
       setParameter,
     } as Partial<DroneProtocol> as DroneProtocol;
     const { result } = renderHook(
-      () => useFlightModeParams({ protocol, firmwareHandler: handler, isCopter: true, toast: vi.fn() }),
+      () => useFlightModeParams({ protocol, droneId: "drone-1", firmwareHandler: handler, isCopter: true, toast: vi.fn() }),
       { wrapper: IntlWrapper },
     );
     await act(async () => { await result.current.fetchParams(); });

@@ -12,7 +12,8 @@ import { MSP } from './msp/msp-constants'
 import { resolveActiveMode } from './msp/msp-mode-map'
 import { INAV_MSP, decodeMspAdsbVehicleList, decodeMspINavAnalog } from './msp/msp-decoders-inav'
 import { mspGpsFixToMavlink, mspRssiToRcChannels, mspSensorFlagsToMavlink, RC_RSSI_UNKNOWN } from './msp/msp-mavlink-semantics'
-import { useTelemetryStore } from '@/stores/telemetry-store'
+import type { INavAdsbVehicle } from './types/inav'
+import type { AdsbContact } from './types'
 import { isFresh } from '@/lib/telemetry/freshness'
 
 function u8(buf: Uint8Array, offset: number): number { return buf[offset] }
@@ -158,7 +159,7 @@ export function dispatchMspTelemetry(
         if (afterFlags + 5 <= payload.length) {
           const armDisableCount = u8(payload, afterFlags)
           const armDisableFlags = u32(payload, afterFlags + 1)
-          useTelemetryStore.getState().setArmingFlags(armDisableFlags, armDisableCount)
+          for (const cb of cbs.armingFlagsCallbacks) cb(armDisableFlags, armDisableCount)
         }
       }
       break
@@ -266,7 +267,8 @@ export function dispatchMspTelemetry(
       // as arming blockers (an active box at bit 7 rendered "Failsafe system",
       // bit 8 "Not level") and the nav-state readout was fabricated.
       if (payload.length < 13) break
-      useTelemetryStore.getState().setArmingFlags(u32(payload, 9), null)
+      const armingFlags = u32(payload, 9)
+      for (const cb of cbs.armingFlagsCallbacks) cb(armingFlags, null)
       break
     }
 
@@ -276,16 +278,43 @@ export function dispatchMspTelemetry(
       //   U8 activeWpNumber (3), U8 error (4), U16 headingHoldTarget (5)
       // This is the message that actually carries nav state.
       if (payload.length < 3) break
-      useTelemetryStore.getState().setNavStatus(u8(payload, 0), u8(payload, 1), u8(payload, 2))
+      const mode = u8(payload, 0), navState = u8(payload, 1), action = u8(payload, 2)
+      for (const cb of cbs.navStatusCallbacks) cb(mode, navState, action)
       break
     }
 
     case INAV_MSP.MSP2_ADSB_VEHICLE_LIST: {
       if (payload.length < 9) break
       const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength)
-      const vehicles = decodeMspAdsbVehicleList(dv)
-      useTelemetryStore.getState().setAdsbVehicles(vehicles)
+      // Each listed aircraft goes out as one contact, like MAVLink
+      // ADSB_VEHICLE, so the per-drone traffic table expires it the same way.
+      for (const vehicle of decodeMspAdsbVehicleList(dv)) {
+        // iNav keeps fixed slots and sends the empty ones with ICAO 0.
+        if (vehicle.icao === 0) continue
+        const contact = mspAdsbContact(vehicle, ts)
+        for (const cb of cbs.adsbVehicleCallbacks) cb(contact)
+      }
       break
     }
+  }
+}
+
+/**
+ * One MSP2_ADSB_VEHICLE_LIST entry as an {@link AdsbContact}. The list gives
+ * altitude in cm with no datum; a transponder reports pressure altitude unless
+ * it says otherwise, so the contact is marked barometric.
+ */
+function mspAdsbContact(v: INavAdsbVehicle, ts: number): AdsbContact {
+  return {
+    timestamp: ts,
+    icao: v.icao,
+    lat: v.lat,
+    lon: v.lon,
+    altitudeM: v.alt / 100,
+    altitudeGeometric: false,
+    headingDeg: v.heading,
+    callsign: v.callsign || undefined,
+    emitterType: v.emitterType,
+    tslc: v.lastSeenMs / 1000,
   }
 }

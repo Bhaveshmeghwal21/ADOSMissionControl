@@ -8,12 +8,12 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useEffect, useCallback } from "react";
-import { MapContainer, TileLayer, Polyline, Marker, useMap } from "react-leaflet";
+import { MapContainer, Polyline, Marker, useMap } from "react-leaflet";
 import L from "leaflet";
 import { useTelemetryStore } from "@/stores/telemetry-store";
 import { useTrailStore, type TrailPoint } from "@/stores/trail-store";
 import { DEFAULT_CENTER } from "@/lib/map-constants";
-import { TILE_PROVIDERS, rasterZoomOptions } from "@/lib/tile-math";
+import { BasemapLayer } from "@/components/map/BasemapLayer";
 import { Crosshair } from "lucide-react";
 import { MapFollower } from "@/components/map/MapFollower";
 import "leaflet/dist/leaflet.css";
@@ -87,11 +87,7 @@ export function ReplayMap() {
         className="h-full w-full"
         zoomControl={false}
       >
-        <TileLayer
-          url={TILE_PROVIDERS.dark.url}
-          attribution={TILE_PROVIDERS.dark.attribution}
-          {...rasterZoomOptions(TILE_PROVIDERS.dark.maxZoom)}
-        />
+        <BasemapLayer />
         <MapFollower position={dronePos} follow={autoFollow} />
         <MapDragDetector onDrag={handleMapDrag} />
 

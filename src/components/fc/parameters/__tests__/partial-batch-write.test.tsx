@@ -13,6 +13,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import type { CommandResult, ParameterValue } from "@/lib/protocol/types";
 import { useDroneStore } from "@/stores/drone-store";
+import { clearTargetArmState, setTargetArmState } from "../../../../../tests/helpers/target-arm-state";
 import { useArmedConfirmStore } from "@/stores/armed-confirm-store";
 import { useParamSafetyStore } from "@/stores/param-safety-store";
 
@@ -202,6 +203,7 @@ async function save() {
 beforeEach(() => {
   invalidateParamList();
   useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
+  clearTargetArmState();
   useArmedConfirmStore.setState({ open: false, context: null, _resolve: null });
   useParamSafetyStore.getState().clear();
   toast.mockClear();
@@ -300,6 +302,7 @@ describe("ParametersPanel batch write outcome", () => {
 describe("ParametersPanel FC panel write conventions", () => {
   it("asks for confirmation before writing to an armed vehicle, and honours a cancel", async () => {
     useDroneStore.setState({ armState: "armed", connectionState: "armed" });
+    setTargetArmState("d1", "armed");
     await renderWithEdits();
     await save();
 
@@ -328,6 +331,7 @@ describe("ParametersPanel FC panel write conventions", () => {
 
   it("writes after the operator confirms an armed write", async () => {
     useDroneStore.setState({ armState: "armed", connectionState: "armed" });
+    setTargetArmState("d1", "armed");
     await renderWithEdits();
     await save();
 

@@ -90,6 +90,9 @@ export function bridgeTelemetry(
       });
   }
 
+  const onArmingFlags = protocol.onArmingFlags?.bind(protocol);
+  const onNavStatus = protocol.onNavStatus?.bind(protocol);
+
   const plainChannels = [
     plainChannel(protocol.onAttitude.bind(protocol), telemetry.pushAttitude, "attitude"),
     plainChannel(protocol.onVfr.bind(protocol), telemetry.pushVfr, "vfr"),
@@ -109,6 +112,19 @@ export function bridgeTelemetry(
     plainChannel(protocol.onDebug?.bind(protocol), telemetry.pushDebug, "debug"),
     plainChannel(protocol.onGimbalAttitude?.bind(protocol), telemetry.pushGimbal, "gimbal"),
     plainChannel(protocol.onObstacleDistance?.bind(protocol), telemetry.pushObstacle, "obstacle"),
+    // MSP status words arrive as positional arguments; they ride the same
+    // selection gate as an object, so a second drone's arming blockers or
+    // nav state never reach the selected drone's pre-arm panel.
+    plainChannel<{ flags: number; count: number | null }>(
+      onArmingFlags && ((cb) => onArmingFlags((flags, count) => cb({ flags, count }))),
+      ({ flags, count }) => telemetry.setArmingFlags(flags, count),
+      "armingFlags",
+    ),
+    plainChannel<{ mode: number; state: number; action: number }>(
+      onNavStatus && ((cb) => onNavStatus((mode, state, action) => cb({ mode, state, action }))),
+      ({ mode, state, action }) => telemetry.setNavStatus(mode, state, action),
+      "navStatus",
+    ),
   ];
 
   return [

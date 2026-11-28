@@ -93,9 +93,26 @@ describe("useArmedLock", () => {
 });
 
 describe("confirmArmedParamWrite", () => {
+  const TARGET = "node:target";
+  const OTHER = "node:other";
+
+  /** Connect `ids` and give each drone its own registry arm state. */
+  function fleet(arms: Record<string, "armed" | "disarmed" | undefined>, selected: string) {
+    const registry = useNodeRegistryStore.getState();
+    const drones = new Map<string, ManagedDrone>();
+    for (const [id, armState] of Object.entries(arms)) {
+      drones.set(id, { id, name: id, protocol: { isConnected: true } } as unknown as ManagedDrone);
+      registry.attachFc(id, id);
+      if (armState) registry.updateFcTelemetry(id, { armState });
+    }
+    useDroneManager.setState({ drones, selectedDroneId: selected });
+  }
+
+  afterEach(() => useNodeRegistryStore.getState().clear());
+
   it("asks on an open link whose arm state is unknown", async () => {
-    useDroneStore.setState({ armState: "unknown", connectionState: "connected" });
-    const pending = confirmArmedParamWrite("panel", ["FRAME_CLASS"]);
+    fleet({ [TARGET]: undefined }, TARGET);
+    const pending = confirmArmedParamWrite(TARGET, "panel", ["FRAME_CLASS"]);
     expect(useArmedConfirmStore.getState().open).toBe(true);
     expect(useArmedConfirmStore.getState().context?.armStateUnknown).toBe(true);
     useArmedConfirmStore.getState().confirm();
@@ -103,16 +120,37 @@ describe("confirmArmedParamWrite", () => {
   });
 
   it("asks an armed vehicle without the unknown flag", async () => {
-    useDroneStore.setState({ armState: "armed", connectionState: "connected" });
-    const pending = confirmArmedParamWrite("panel", ["FRAME_CLASS"]);
+    fleet({ [TARGET]: "armed" }, TARGET);
+    const pending = confirmArmedParamWrite(TARGET, "panel", ["FRAME_CLASS"]);
     expect(useArmedConfirmStore.getState().context?.armStateUnknown).toBe(false);
     useArmedConfirmStore.getState().cancel();
     await expect(pending).resolves.toBe(false);
   });
 
   it("does not ask a disarmed vehicle", async () => {
+    fleet({ [TARGET]: "disarmed" }, TARGET);
+    await expect(confirmArmedParamWrite(TARGET, "panel", ["FRAME_CLASS"])).resolves.toBe(true);
+    expect(useArmedConfirmStore.getState().open).toBe(false);
+  });
+
+  it("does not ask a drone whose link is down", async () => {
+    await expect(confirmArmedParamWrite(TARGET, "panel", ["FRAME_CLASS"])).resolves.toBe(true);
+    expect(useArmedConfirmStore.getState().open).toBe(false);
+  });
+
+  it("asks for an armed target while a disarmed drone is selected", async () => {
     useDroneStore.setState({ armState: "disarmed", connectionState: "connected" });
-    await expect(confirmArmedParamWrite("panel", ["FRAME_CLASS"])).resolves.toBe(true);
+    fleet({ [TARGET]: "armed", [OTHER]: "disarmed" }, OTHER);
+    const pending = confirmArmedParamWrite(TARGET, "panel", ["FRAME_CLASS"]);
+    expect(useArmedConfirmStore.getState().open).toBe(true);
+    useArmedConfirmStore.getState().cancel();
+    await expect(pending).resolves.toBe(false);
+  });
+
+  it("does not ask for a disarmed target while an armed drone is selected", async () => {
+    useDroneStore.setState({ armState: "armed", connectionState: "connected" });
+    fleet({ [TARGET]: "disarmed", [OTHER]: "armed" }, OTHER);
+    await expect(confirmArmedParamWrite(TARGET, "panel", ["FRAME_CLASS"])).resolves.toBe(true);
     expect(useArmedConfirmStore.getState().open).toBe(false);
   });
 });

@@ -25,14 +25,16 @@ function Pending({ value }: { value: number | null | undefined }) {
 export function CompassPreflightChecks({ compassParams, setCompassParams }: CompassPreflightChecksProps) {
   const tm = useTranslations("fcPanels.compassPreflightChecks");
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
+  const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const { toast } = useToast();
 
   // Only a write the FC confirmed updates the check; a refused or timed-out
   // write leaves the old value on screen.
   async function writeParam(name: "COMPASS_AUTO_ROT" | "COMPASS_OFFS_MAX", value: number) {
     const protocol = selectedProtocol;
-    if (!protocol) return;
-    if (!(await confirmArmedParamWrite("compass-preflight", [name]))) return;
+    const droneId = selectedDroneId;
+    if (!protocol || !droneId) return;
+    if (!(await confirmArmedParamWrite(droneId, "compass-preflight", [name]))) return;
     const result = await protocol.setParameter(name, value).catch(() => null);
     if (!result?.success) {
       toast(tm("notChanged", { name, reason: result?.message || tm("noReply") }), "error");

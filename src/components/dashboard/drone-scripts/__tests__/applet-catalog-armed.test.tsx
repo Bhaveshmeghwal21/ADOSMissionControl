@@ -23,7 +23,7 @@ const h = vi.hoisted(() => ({
 vi.mock("@/lib/protocol/param-write", () => ({ confirmArmedParamWrite: h.confirm }));
 vi.mock("@/stores/drone-manager", () => ({
   selectSelectedProtocol: () => h.protocol,
-  useDroneManager: (sel: (s: unknown) => unknown) => sel({}),
+  useDroneManager: (sel: (s: unknown) => unknown) => sel({ selectedDroneId: "drone-1" }),
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
@@ -51,7 +51,7 @@ describe("AppletCatalog armed writes", () => {
   it("sends nothing when the operator declines the armed confirmation", async () => {
     h.confirm.mockResolvedValue(false);
     const entry = await addFirstAppletWithParams();
-    expect(h.confirm).toHaveBeenCalledWith(expect.any(String), entry.params!.map((p) => p.name));
+    expect(h.confirm).toHaveBeenCalledWith("drone-1", expect.any(String), entry.params!.map((p) => p.name));
     expect(h.protocol.uploadFileViaFtp).not.toHaveBeenCalled();
     expect(h.protocol.setParameter).not.toHaveBeenCalled();
   });
