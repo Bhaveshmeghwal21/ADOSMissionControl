@@ -17,7 +17,7 @@ import { STM32DfuFlasher } from "@/lib/firmware/stm32-dfu";
 import { flashRefusal, USB_REQUIRED_MESSAGE } from "../flash-manager";
 import { WITH_BL_REQUIRED_MESSAGE, type ParsedFirmware } from "../types";
 import { CHIP_TABLE, sectorIndicesFor } from "@/lib/firmware/stm32-chip-table";
-import { buildRockusbCbw, lbaCommandBlock } from "@/lib/firmware/rockchip-bootrom";
+import { buildRockusbCbw, lbaCommandBlock } from "@/lib/firmware/rockusb-protocol";
 
 function apjFixture(image: Uint8Array, imageSize = image.length): string {
   const compressed = pako.deflate(image);

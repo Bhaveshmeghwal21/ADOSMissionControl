@@ -2,8 +2,8 @@
  * @module mock/agent/client
  * @description `MockAgentClient` — drop-in replacement for `AgentClient`
  * used in demo mode. Per-domain mock data lives in sibling files; this
- * file owns the lifecycle (delays, mutable script storage, signing
- * counters, setup wizard state).
+ * file owns the lifecycle (delays, mutable script storage, setup wizard
+ * state). MAVLink signing answers come from `client-signing.ts`.
  * @license GPL-3.0-only
  */
 
@@ -19,13 +19,10 @@ import type {
 } from "@/lib/agent/types";
 import type {
   ClaimAnswer,
-  DisableAnswer,
-  EnrollAnswer,
   HardwareCheckStatus,
   PairingInfo,
   ServiceRestart,
   SetupStatus,
-  SigningCounters,
   SupervisorRestart,
 } from "@/lib/agent/agent-api.generated";
 import type { AgentCapabilities } from "@/lib/agent/feature-types";
@@ -35,7 +32,7 @@ import type {
 } from "@/lib/agent/camera-roster-types";
 import { delay, jitter, startTime } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
-import { MockAgentClientExtras } from "./client-extras";
+import { MockAgentClientSigning } from "./client-signing";
 import { getMockConfig, setMockConfigValue } from "./config";
 import { MOCK_PERIPHERALS } from "./peripherals";
 import { MOCK_PEERS } from "./fleet";
@@ -96,7 +93,7 @@ export function setMockAgentOverride(o: {
 
 // ── MockAgentClient ─────────────────────────────────────────
 
-export class MockAgentClient extends MockAgentClientExtras {
+export class MockAgentClient extends MockAgentClientSigning {
   /** Durable-store reader stand-in for demo mode. Matches the
    * `AgentClient.logging` surface so the LogViewer + Black Box view
    * render with mock data. */
@@ -414,67 +411,6 @@ export class MockAgentClient extends MockAgentClientExtras {
     // memory but durable for the session, so it answers the honest `true`
     // rather than omitting the field.
     return { status: "ok", key, value: stored, persisted: true };
-  }
-
-  // ── MAVLink signing (demo) ───────────────────────────────
-  //
-  // Simulates an ArduPilot FC with SIGNING_* params exposed. The mock
-  // returns capability=supported so the SigningPanel renders all three
-  // initial enrollment states (unsupported is unreachable from the default mock
-  // drone; set a Betaflight mock drone to exercise that branch).
-
-  async getSigningCapability(): Promise<{
-    supported: boolean;
-    reason: string;
-    firmware_name: string | null;
-    firmware_version: string | null;
-    signing_params_present: boolean;
-    agent_commands_unsigned_rejected_risk: boolean | null;
-  }> {
-    await delay(50);
-    return {
-      supported: true,
-      reason: "ok",
-      firmware_name: "ArduPilot",
-      firmware_version: "4.5.0",
-      signing_params_present: true,
-      agent_commands_unsigned_rejected_risk: false,
-    };
-  }
-
-  async enrollSigningKey(
-    keyHex: string,
-    _linkId: number,
-    agentHoldsKey = false,
-  ): Promise<EnrollAnswer> {
-    await delay(400);
-    // Derive a fake fingerprint from the first 8 hex chars of SHA-256.
-    // Using a synchronous pseudo-hash keeps the demo zero-dep.
-    const keyId = keyHex.slice(0, 8);
-    return {
-      sent: true,
-      verified: true,
-      key_id: keyId,
-      enrolled_at: new Date().toISOString(),
-      agent_holds_key: agentHoldsKey,
-    };
-  }
-
-  async disableSigningOnFc(): Promise<DisableAnswer> {
-    await delay(200);
-    return { sent: true, verified: true };
-  }
-
-  async getSigningCounters(): Promise<SigningCounters> {
-    await delay(40);
-    // Steady trickle so the debug view shows non-zero counters.
-    const uptimeSec = (Date.now() - startTime) / 1000;
-    return {
-      observed: true,
-      tx_signed_count: Math.floor(uptimeSec * 5),
-      rx_signed_count: Math.floor(uptimeSec * 10),
-      last_signed_rx_at: Date.now() / 1000,
-    };
   }
 
   // ── Setup wizard ─────────────────────────────────────────

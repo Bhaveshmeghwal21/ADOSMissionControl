@@ -38,7 +38,8 @@ const STYLE_CLASS: Record<ActionStyle, string> = {
   danger: "bg-status-error text-white hover:bg-status-error/90",
 };
 
-const BUTTON = "inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-40";
+/** The shape every Aircraft setup button shares. */
+export const BUTTON = "inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-40";
 
 /** The step-state icon, coloured by state. An operator-cancelled step reads
  *  as cancelled, neutral, not failed. */

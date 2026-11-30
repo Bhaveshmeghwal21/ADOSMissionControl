@@ -383,7 +383,7 @@ jobs:
           // ---- invariant 3: no NEW publicly-callable function without a
           // recognised authorization guard.
           //
-          // A ratchet, not a blanket rule. 40 functions are publicly callable
+          // A ratchet, not a blanket rule. 27 functions are publicly callable
           // with no guard matched by this pattern today; most are deliberately
           // public (the community changelog, the plugin catalog, the contact
           // form) and several authorise by verifying a device credential in a
@@ -403,7 +403,6 @@ jobs:
           cmdMcpReach.ts:getCommandStatus
           cmdMcpReach.ts:recordAudit
           cmdPairing.ts:issueBrowserSession
-          cmdPluginArchives.ts:getSignedDownloadUrl
           comments.ts:countByTarget
           comments.ts:countByTargets
           communityChangelog.ts:list
@@ -425,6 +424,10 @@ jobs:
           pluginRegistry.ts:getRevokedList
           `.trim().split('\n').map((s) => s.trim()).filter(Boolean));
 
+          // optionalUser, requireUser and requireAdmin (lib/callerAuth) are the
+          // shared caller-auth entry points; each calls getAuthUserId. A query
+          // that takes optionalUser returns its empty value for a null caller and
+          // scopes every read to the returned user id.
           // requireGcsAccess (pluginRecords), assertOwnsDevice (cmdVideoRelayTokens),
           // requireOwnedDroneByDeviceId and requireOwnedCommand (cmdDroneAccess) are
           // local helpers that call getAuthUserId and check the grant or ownership.
@@ -438,7 +441,7 @@ jobs:
           // written; that session is the anonymous path's caller identity.
           // requireCommandForDevice is deliberately absent: it only matches a
           // command to a device id and authenticates no caller.
-          const AUTH = /getAuthUserId|requireAdmin|requireRole|requireUser|assertAdmin|ctx\.auth\.getUserIdentity|requireGcsAccess|assertOwnsDevice|requireOwnedDroneByDeviceId|requireOwnedCommand|listCommentsFor|createCommentFor|updateMyProfileWith|setProfileRole|ensureProfileWith|claimForUser|claimForBrowser/;
+          const AUTH = /getAuthUserId|optionalUser|requireAdmin|requireRole|requireUser|assertAdmin|ctx\.auth\.getUserIdentity|requireGcsAccess|assertOwnsDevice|requireOwnedDroneByDeviceId|requireOwnedCommand|listCommentsFor|createCommentFor|updateMyProfileWith|setProfileRole|ensureProfileWith|claimForUser|claimForBrowser/;
           const DECL = /export const (\w+)\s*=\s*(internalMutation|internalQuery|internalAction|mutation|query|action|httpAction)\s*\(/g;
 
           let total = 0;
