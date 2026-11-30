@@ -58,6 +58,11 @@ vi.mock("@/hooks/use-drone-plugin-contributions", () => ({
 }));
 vi.mock("@/hooks/use-fleet-nodes", () => ({ useFleetNodes: () => [] }));
 vi.mock("@/hooks/use-forget-node", () => ({ useForgetNode: () => vi.fn() }));
+// Demo plugin pages load through a dynamic import that can settle after the
+// environment is torn down; the subject here is tab memory, not plugin pages.
+vi.mock("@/hooks/use-node-plugin-pages", () => ({
+  useNodePluginPages: () => ({ agentPages: [], surfaces: [] }),
+}));
 vi.mock("@/hooks/use-node-control-authority", () => ({
   useNodeControlAuthorityNotice: () => ({ show: false }),
 }));

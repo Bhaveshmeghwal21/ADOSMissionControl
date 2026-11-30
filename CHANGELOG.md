@@ -6,7 +6,7 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-This release covers 47 commits from 2026-11-20 to 2026-11-30, since 0.66.0.
+This release covers 49 commits from 2026-11-20 to 2026-11-30, since 0.66.0.
 Three threads run through it.
 
 The first is the cockpit following the onboard pilot round obstacles. A
