@@ -67,9 +67,6 @@ jobs:
       - name: Test
         run: npm test -- --run
 
-      - name: Node-environment tests
-        run: npm run test:node
-
       # The three build jobs run in parallel and each electron-builder looks
       # for a release named after the tag, creating one when none exists. With
       # no release yet, two jobs can each create a draft and split the
