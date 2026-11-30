@@ -6,6 +6,29 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+This release covers 47 commits from 2026-11-20 to 2026-11-30, since 0.66.0.
+Three threads run through it.
+
+The first is the cockpit following the onboard pilot round obstacles. A
+blocked mission leg or return shows the planned way round on the map with a
+routing chip, voice prompts and banners; a waypoint the pilot skips reads its
+reason; the top bar names the sensing tier and its speed limit, the kind of
+goal being flown, and how uncertain the position is; and people, vehicles and
+lidar clusters the pilot tracks are drawn on the flight map, the minimap and
+the local map.
+
+The second is aircraft setup and alerts. Setup opens on an overview of
+component cards and guides one step at a time, alerts are grouped by section
+with a parameter table and at most two actions, and the Vision panel turns
+vision on, restarts it and shows each layer's status.
+
+The third is trust and structure. Telemetry is kept per drone, extension
+archives verify against the signers the paired node enrolled, the production
+script policy no longer allows `eval`, the agent client is built from the
+agent's generated route table, older-agent fallbacks are gone, demo mode runs
+through the real telemetry bridge, and Convex functions share one caller-auth
+helper.
+
 ### Added
 
 - Extensions: archives verify against the first-party keys plus the signer keys enrolled on the paired node (`GET /api/plugins/signers`); a node-signed Mission Control-only extension keeps the verified key for its mount-time check. Unsigned archives install only with Developer mode on (Settings > Extensions, `pluginDeveloperMode`, settings version 58).
@@ -18,6 +41,19 @@ the project follows [Semantic Versioning](https://semver.org/).
 - Ground station over the cloud: the heartbeat radio block's `pairRearm` is accepted by the backend (`pushStatus` validator and the drone status schema) and the cloud status mapper sets the ground station's `pair_rearm` from it, so a cloud-reached ground station shows the same re-pairing banner. A heartbeat without it clears it.
 - Cockpit: the pilot frame's `clock` is parsed (`simClock`), and the status pill is followed by a "SIM ×N" badge while the pilot runs on a simulator's clock. Demo: the demo pilot reports `clock: {source: "wall"}`.
 - Cockpit: the pilot frame's `battery_reserve` (the charge a low-battery return home needs, `energy` or `floor` basis) is parsed (`batteryReserve`), and the cockpit spec carries the energy-aware return's banner string `pilot.banner.low_battery_rth_energy` ("Battery {pct}% · need {need_pct}% to reach home · Returning in {in_s} s"). Demo: `DEMO_LOW_BATTERY_ENERGY_PIN`.
+- Cockpit: the flight top bar shows the pilot's sensing tier ("Sensing: 3D lidar · ≤ 4.2 m/s" for camera, depth camera, 2D lidar or 3D lidar), and the flight-state chip reads "Slowed: sensing tier" when that tier caps the speed. The chip hides once the pilot frame is stale. Demo: the demo pilot reports 3D lidar.
+- Cockpit: a goal kind chip with its freshness names what the pilot flies to (Position, Ring, Orbit, Vantage, Follow intent, with the view bearing and range).
+- Cockpit: the flight-state chip reads "Position uncertain ±N m" while the pilot publishes its position uncertainty, and the speed cap it imposes as "Position uncertain: N m/s max". Demo: a pin holds the drone in that state.
+- Cockpit: a blocked mission leg or return shows on the overview map as the pilot's planned way round (dashed, with the detour target ring), the chip reads "Routing round · WP N" or "Routing home · N m (straight N m)", and voice prompts say "Leg blocked. Routing round.", "Return blocked. Routing home." and "Waypoint unreachable. Skipped.". A skipped waypoint reads its reason in the route tooltip. The preview hides while the pilot frame is stale or the origin is unknown. Demo: mission detour and routed return states.
+- The Launch sheet and the planner's send dialog run the route check in every place class, and explain each avoidance mode ("Stop and hold at obstacles", "Route round obstacles", "No obstacle avoidance").
+- Flight map, cockpit minimap and local map: people, vehicles and lidar clusters the pilot tracks are drawn, with the distance the pilot keeps from people. Demo: two people, a lidar cluster and a vehicle walk round the drone.
+- Follow range panel: shows when the follow height is lowered under leaves ahead and by how much, the overhead clearance ahead, and whether Follow Me follows the phone's position or a prediction.
+- Cockpit spec: the pilot's position-reset hold ("Holding · position reset") and its banner, which give the jump in the position estimate, and the flight controller proximity backstop readiness item.
+- Aircraft setup opens on an overview of component cards with progress, a needs-attention border and Continue setup for a run interrupted by an agent restart, then guides one step at a time: a picture, one sentence, inputs with units, one primary action, and the parameter changes behind a disclosure. The frame step picks from pictures and fits a 1280x800 window. Run again and Abort ask first. The ADOS profile step lists the values it writes, with the flight controller backstop rows explained. Demo mode starts with an interrupted setup.
+- Alerts are grouped by section with counts, a current and wanted parameter table and at most two actions: apply the recommended values behind a hold, or open setup, the drone's agent page or a filtered parameter list. Apply recommended values lists only the values that change and says when the flight controller restarts. Hide snoozes a warning until it clears; blocking alerts only collapse. The flight-state chip opens the blocking items when take-off is blocked.
+- Vision: the badges open a menu with the reason, Turn off and Set up; the Vision panel has a close button, an engine card that turns vision on or restarts it, and live status per layer.
+- Model registry: YOLOX-S for boards with an NPU (YOLOX-Tiny stays the CPU default), and Depth Anything V2 small replaces MiDaS as the depth model, on the CPU on every board.
+- Log views say when the node's Black Box store is off.
 
 ### Changed
 
@@ -31,6 +67,10 @@ the project follows [Semantic Versioning](https://semver.org/).
 - MAVLink CRC_EXTRA and payload lengths come from the agent's generator (`mavlink-wire.generated.ts`); TUNNEL frames are accepted.
 - Convex: one caller-auth helper (`requireUser`, `optionalUser`, `requireAdmin`); anonymous queries return their empty value, anonymous mutations throw `unauthenticated`; admin lists page; plugin reads use one indexed query.
 - Settings: "Alert sounds" and "Spoken prompts".
+- The agent client is built from the agent's generated route table (`AGENT_ROUTES`) and checks every typed response; missing data reads as unknown, never as a default.
+- Five flight controller panels use the shared save and flash actions, and a lint rule keeps raw saves out of flight controller components.
+- The flight-state chip shows a short reason, and screen readers get the full message.
+- Onboarding says Open Platform, the Agent tab drops its alpha label and carries a disarm-first safety note in every locale, and the disconnected page lists ARM64 and x86_64 as the supported machines.
 
 ### Fixed
 
