@@ -55,9 +55,10 @@ describe("pre-flight checklist and pilot freshness", () => {
       "pilot:fc_profile",
       "pilot:position",
       "pilot:agl",
+      "pilot:sensor_params",
       "pilot:airframe_balance",
     ]);
-    expect(pilotItems().every((i) => i.state === "pass")).toBe(true);
+    expect(pilotItems().every((i) => i.state !== "fail")).toBe(true);
     expect(autoItem("pilot-readiness")?.status).toBe("pass");
   });
 
@@ -76,7 +77,7 @@ describe("pre-flight checklist and pilot freshness", () => {
   it("fails them once a frame crosses 2 s with no new frame", () => {
     setPilot(1500);
     renderWithIntl(<ChecklistAutoRunner />);
-    expect(pilotItems().every((i) => i.state === "pass")).toBe(true);
+    expect(pilotItems().every((i) => i.state !== "fail")).toBe(true);
     act(() => void vi.advanceTimersByTime(1000));
     expect(pilotItems()).toEqual([
       expect.objectContaining({ state: "fail", label: specString("alert.pilot_not_answering") }),

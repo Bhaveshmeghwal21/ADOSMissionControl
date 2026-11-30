@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "Vision を閉じる",
+      "engineTitle": "Vision エンジン",
+      "running": "実行中",
+      "starting": "Vision を起動中…",
+      "off": "Vision はオフです",
+      "offHint": "オンにすると深度、面、検出を表示できます。",
+      "checking": "Vision を確認中…",
+      "unreachable": "Vision が応答しません",
+      "unavailable": "ここでは Vision を実行できません",
+      "turnOn": "Vision をオンにする",
+      "restart": "Vision を再起動",
+      "armed": "Vision を変更するにはディスアームしてください",
+      "needsAgentRestart": "Vision はエージェントの再起動後に開始します（約 10 秒）。",
+      "restartAgent": "エージェントを再起動",
+      "agentRestarting": "エージェントを再起動中…",
+      "startTimeout": "Vision が起動しませんでした。ドローンの Vision 設定を確認してください。",
+      "noPath": "このコンピューターからこのドローンへのエージェント接続がありません。",
+      "failed": "Vision を変更できませんでした: {error}",
+      "layersTitle": "レイヤー",
+      "receiving": "受信中",
+      "noData": "データなし",
+      "engineOff": "エンジン停止",
+      "depthOptions": "深度オプション",
+      "detectionCount": "{count, plural, one {# 件の検出} other {# 件の検出}}",
+      "detectionsEmpty": "検出はありません。カメラを人や車両に向けてください。",
+      "layerName": {
+        "depth": "深度",
+        "surfaces": "面",
+        "obstacles": "障害物",
+        "ar": "AR",
+        "targets": "ターゲット"
+      },
+      "badge": {
+        "engineOff": "Vision エンジンはオフです",
+        "noData": "{layer} から 2 秒間データがありません",
+        "unscaled": "深度をスケーリングする距離センサーがありません",
+        "approx": "AR の配置は概算です",
+        "turnOff": "オフにする",
+        "closeView": "Vision ビューを閉じる",
+        "setUp": "設定",
+        "options": "{layer} のオプション"
+      }
+    },
     "coreUsageUnreachable": "このノードへの接続がありません",
     "stateUnknownBody": "このノードはこのGCSに機能を報告していません。ビジョンエンジンが動作しているか確認するには接続してください。",
     "stateUnknownTitle": "ビジョンの状態は不明です",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "詳細",
+    "fcId": "フライトコントローラー ID",
+    "cancel": "キャンセル",
+    "confirmRunAgain": {
+      "title": "このセットアップを最初からやり直しますか？",
+      "body": "各ステップの保存済み結果が消去され、最初からステップを再実行します。フライトコントローラーは、ステップが新しい値を書き込むまで現在のパラメーターを保持します。",
+      "confirm": "やり直す"
+    },
+    "confirmAbort": {
+      "title": "セットアップを中止しますか？",
+      "body": "実行中のステップは停止し、「キャンセル済み」と表示されます。完了したステップは結果を保持し、どのカードからでもそのステップを再実行できます。",
+      "confirm": "セットアップを中止"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "中断",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

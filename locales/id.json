@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "Tutup Vision",
+      "engineTitle": "Mesin vision",
+      "running": "Berjalan",
+      "starting": "Memulai vision…",
+      "off": "Vision nonaktif",
+      "offHint": "Aktifkan untuk melihat kedalaman, permukaan, dan deteksi.",
+      "checking": "Memeriksa vision…",
+      "unreachable": "Vision tidak merespons",
+      "unavailable": "Vision tidak dapat berjalan di sini",
+      "turnOn": "Aktifkan vision",
+      "restart": "Mulai ulang vision",
+      "armed": "Disarm untuk mengubah vision",
+      "needsAgentRestart": "Vision dimulai setelah agen dimulai ulang (sekitar 10 detik).",
+      "restartAgent": "Mulai ulang agen",
+      "agentRestarting": "Memulai ulang agen…",
+      "startTimeout": "Vision tidak dimulai. Periksa pengaturan Vision pada drone.",
+      "noPath": "Drone ini tidak memiliki koneksi agen dari komputer ini.",
+      "failed": "Tidak dapat mengubah vision: {error}",
+      "layersTitle": "Lapisan",
+      "receiving": "Menerima",
+      "noData": "Tidak ada data",
+      "engineOff": "Mesin mati",
+      "depthOptions": "Opsi kedalaman",
+      "detectionCount": "{count, plural, one {# deteksi} other {# deteksi}}",
+      "detectionsEmpty": "Tidak ada deteksi. Arahkan kamera ke orang atau kendaraan.",
+      "layerName": {
+        "depth": "Kedalaman",
+        "surfaces": "Permukaan",
+        "obstacles": "Rintangan",
+        "ar": "AR",
+        "targets": "Target"
+      },
+      "badge": {
+        "engineOff": "Mesin vision mati",
+        "noData": "Tidak ada data dari {layer} selama 2 detik",
+        "unscaled": "Tidak ada sensor jarak untuk menskalakan kedalaman",
+        "approx": "Penempatan AR hanya perkiraan",
+        "turnOff": "Matikan",
+        "closeView": "Tutup tampilan Vision",
+        "setUp": "Atur",
+        "options": "Opsi {layer}"
+      }
+    },
     "coreUsageUnreachable": "Tidak ada koneksi ke node ini",
     "stateUnknownBody": "Node ini belum melaporkan kemampuannya ke GCS ini. Hubungkan untuk melihat apakah mesin visi berjalan.",
     "stateUnknownTitle": "Status visi tidak diketahui",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "Detail",
+    "fcId": "ID flight controller",
+    "cancel": "Batal",
+    "confirmRunAgain": {
+      "title": "Mulai ulang pengaturan ini?",
+      "body": "Hasil tersimpan setiap langkah dihapus dan langkah-langkah dijalankan lagi dari awal. Flight controller mempertahankan parameternya sampai sebuah langkah menulis yang baru.",
+      "confirm": "Mulai ulang"
+    },
+    "confirmAbort": {
+      "title": "Batalkan pengaturan?",
+      "body": "Langkah yang sedang berjalan berhenti dan menampilkan Dibatalkan. Langkah yang selesai mempertahankan hasilnya, dan kartu mana pun dapat menjalankan langkahnya lagi.",
+      "confirm": "Batalkan pengaturan"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "Terputus",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

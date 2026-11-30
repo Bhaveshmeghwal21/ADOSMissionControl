@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "ਵਿਜ਼ਨ ਬੰਦ ਕਰੋ",
+      "engineTitle": "ਵਿਜ਼ਨ ਇੰਜਣ",
+      "running": "ਚੱਲ ਰਿਹਾ ਹੈ",
+      "starting": "ਵਿਜ਼ਨ ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ…",
+      "off": "ਵਿਜ਼ਨ ਬੰਦ ਹੈ",
+      "offHint": "ਡੂੰਘਾਈ, ਸਤਹਾਂ ਅਤੇ ਖੋਜਾਂ ਦੇਖਣ ਲਈ ਇਸਨੂੰ ਚਾਲੂ ਕਰੋ।",
+      "checking": "ਵਿਜ਼ਨ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ…",
+      "unreachable": "ਵਿਜ਼ਨ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਿਹਾ",
+      "unavailable": "ਵਿਜ਼ਨ ਇੱਥੇ ਨਹੀਂ ਚੱਲ ਸਕਦਾ",
+      "turnOn": "ਵਿਜ਼ਨ ਚਾਲੂ ਕਰੋ",
+      "restart": "ਵਿਜ਼ਨ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ",
+      "armed": "ਵਿਜ਼ਨ ਬਦਲਣ ਲਈ ਡਿਸਆਰਮ ਕਰੋ",
+      "needsAgentRestart": "ਏਜੰਟ ਦੇ ਮੁੜ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਵਿਜ਼ਨ ਸ਼ੁਰੂ ਹੁੰਦਾ ਹੈ (ਲਗਭਗ 10 s)।",
+      "restartAgent": "ਏਜੰਟ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ",
+      "agentRestarting": "ਏਜੰਟ ਮੁੜ ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ…",
+      "startTimeout": "ਵਿਜ਼ਨ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ। ਡਰੋਨ ਦੀਆਂ ਵਿਜ਼ਨ ਸੈਟਿੰਗਾਂ ਦੀ ਜਾਂਚ ਕਰੋ।",
+      "noPath": "ਇਸ ਕੰਪਿਊਟਰ ਤੋਂ ਇਸ ਡਰੋਨ ਨਾਲ ਕੋਈ ਏਜੰਟ ਕਨੈਕਸ਼ਨ ਨਹੀਂ ਹੈ।",
+      "failed": "ਵਿਜ਼ਨ ਨਹੀਂ ਬਦਲ ਸਕਿਆ: {error}",
+      "layersTitle": "ਲੇਅਰ",
+      "receiving": "ਪ੍ਰਾਪਤ ਹੋ ਰਿਹਾ ਹੈ",
+      "noData": "ਕੋਈ ਡਾਟਾ ਨਹੀਂ",
+      "engineOff": "ਇੰਜਣ ਬੰਦ",
+      "depthOptions": "ਡੂੰਘਾਈ ਵਿਕਲਪ",
+      "detectionCount": "{count, plural, one {# ਖੋਜ} other {# ਖੋਜਾਂ}}",
+      "detectionsEmpty": "ਕੋਈ ਖੋਜ ਨਹੀਂ। ਕੈਮਰੇ ਨੂੰ ਲੋਕਾਂ ਜਾਂ ਵਾਹਨਾਂ ਵੱਲ ਕਰੋ।",
+      "layerName": {
+        "depth": "ਡੂੰਘਾਈ",
+        "surfaces": "ਸਤਹਾਂ",
+        "obstacles": "ਰੁਕਾਵਟਾਂ",
+        "ar": "AR",
+        "targets": "ਨਿਸ਼ਾਨੇ"
+      },
+      "badge": {
+        "engineOff": "ਵਿਜ਼ਨ ਇੰਜਣ ਬੰਦ ਹੈ",
+        "noData": "2 s ਤੋਂ {layer} ਤੋਂ ਕੋਈ ਡਾਟਾ ਨਹੀਂ",
+        "unscaled": "ਡੂੰਘਾਈ ਨੂੰ ਸਕੇਲ ਕਰਨ ਲਈ ਕੋਈ ਰੇਂਜ ਸੈਂਸਰ ਨਹੀਂ",
+        "approx": "AR ਪਲੇਸਮੈਂਟ ਅੰਦਾਜ਼ਨ ਹੈ",
+        "turnOff": "ਬੰਦ ਕਰੋ",
+        "closeView": "ਵਿਜ਼ਨ ਦ੍ਰਿਸ਼ ਬੰਦ ਕਰੋ",
+        "setUp": "ਸੈੱਟਅੱਪ ਕਰੋ",
+        "options": "{layer} ਵਿਕਲਪ"
+      }
+    },
     "coreUsageUnreachable": "ਇਸ ਨੋਡ ਨਾਲ ਕੋਈ ਕਨੈਕਸ਼ਨ ਨਹੀਂ",
     "stateUnknownBody": "ਇਸ ਨੋਡ ਨੇ ਇਸ GCS ਨੂੰ ਆਪਣੀਆਂ ਸਮਰੱਥਾਵਾਂ ਨਹੀਂ ਦੱਸੀਆਂ। ਵਿਜ਼ਨ ਇੰਜਣ ਚੱਲ ਰਿਹਾ ਹੈ ਜਾਂ ਨਹੀਂ ਦੇਖਣ ਲਈ ਇਸ ਨਾਲ ਜੁੜੋ।",
     "stateUnknownTitle": "ਵਿਜ਼ਨ ਸਥਿਤੀ ਅਣਜਾਣ",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "ਵੇਰਵੇ",
+    "fcId": "ਫਲਾਈਟ ਕੰਟਰੋਲਰ ID",
+    "cancel": "ਰੱਦ ਕਰੋ",
+    "confirmRunAgain": {
+      "title": "ਕੀ ਇਹ ਸੈੱਟਅੱਪ ਮੁੜ ਸ਼ੁਰੂ ਤੋਂ ਕਰਨਾ ਹੈ?",
+      "body": "ਹਰ ਪੜਾਅ ਦਾ ਸਟੋਰ ਕੀਤਾ ਨਤੀਜਾ ਮਿਟਾ ਦਿੱਤਾ ਜਾਂਦਾ ਹੈ ਅਤੇ ਪੜਾਅ ਸ਼ੁਰੂ ਤੋਂ ਦੁਬਾਰਾ ਚੱਲਦੇ ਹਨ। ਫਲਾਈਟ ਕੰਟਰੋਲਰ ਆਪਣੇ ਪੈਰਾਮੀਟਰ ਉਦੋਂ ਤੱਕ ਰੱਖਦਾ ਹੈ ਜਦੋਂ ਤੱਕ ਕੋਈ ਪੜਾਅ ਨਵੇਂ ਨਹੀਂ ਲਿਖਦਾ।",
+      "confirm": "ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ"
+    },
+    "confirmAbort": {
+      "title": "ਕੀ ਸੈੱਟਅੱਪ ਰੋਕਣਾ ਹੈ?",
+      "body": "ਚੱਲ ਰਿਹਾ ਪੜਾਅ ਰੁਕ ਜਾਂਦਾ ਹੈ ਅਤੇ ਰੱਦ ਦਿਖਾਉਂਦਾ ਹੈ। ਪੂਰੇ ਹੋਏ ਪੜਾਅ ਆਪਣੇ ਨਤੀਜੇ ਰੱਖਦੇ ਹਨ, ਅਤੇ ਕੋਈ ਵੀ ਕਾਰਡ ਆਪਣਾ ਪੜਾਅ ਦੁਬਾਰਾ ਚਲਾ ਸਕਦਾ ਹੈ।",
+      "confirm": "ਸੈੱਟਅੱਪ ਰੋਕੋ"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "ਵਿਘਨ ਪਿਆ",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

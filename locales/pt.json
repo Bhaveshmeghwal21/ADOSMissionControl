@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "Fechar Visão",
+      "engineTitle": "Motor de visão",
+      "running": "Em execução",
+      "starting": "Iniciando a visão…",
+      "off": "A visão está desligada",
+      "offHint": "Ative-a para ver profundidade, superfícies e detecções.",
+      "checking": "Verificando a visão…",
+      "unreachable": "A visão não está respondendo",
+      "unavailable": "A visão não pode ser executada aqui",
+      "turnOn": "Ativar a visão",
+      "restart": "Reiniciar a visão",
+      "armed": "Desarme para alterar a visão",
+      "needsAgentRestart": "A visão inicia após o agente reiniciar (cerca de 10 s).",
+      "restartAgent": "Reiniciar agente",
+      "agentRestarting": "Reiniciando o agente…",
+      "startTimeout": "A visão não iniciou. Verifique as configurações de Visão do drone.",
+      "noPath": "Este drone não tem conexão de agente a partir deste computador.",
+      "failed": "Não foi possível alterar a visão: {error}",
+      "layersTitle": "Camadas",
+      "receiving": "Recebendo",
+      "noData": "Sem dados",
+      "engineOff": "Motor desligado",
+      "depthOptions": "Opções de profundidade",
+      "detectionCount": "{count, plural, one {# detecção} other {# detecções}}",
+      "detectionsEmpty": "Nenhuma detecção. Aponte a câmera para pessoas ou veículos.",
+      "layerName": {
+        "depth": "Profundidade",
+        "surfaces": "Superfícies",
+        "obstacles": "Obstáculos",
+        "ar": "AR",
+        "targets": "Alvos"
+      },
+      "badge": {
+        "engineOff": "O motor de visão está desligado",
+        "noData": "Sem dados de {layer} há 2 s",
+        "unscaled": "Nenhum sensor de distância para escalar a profundidade",
+        "approx": "O posicionamento AR é aproximado",
+        "turnOff": "Desligar",
+        "closeView": "Fechar a vista de Visão",
+        "setUp": "Configurar",
+        "options": "Opções de {layer}"
+      }
+    },
     "coreUsageUnreachable": "Sem conexão com este nó",
     "stateUnknownBody": "Este nó não informou seus recursos a esta GCS. Conecte-se a ele para ver se há um motor de visão rodando.",
     "stateUnknownTitle": "Estado da visão desconhecido",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "Detalhes",
+    "fcId": "ID da controladora de voo",
+    "cancel": "Cancelar",
+    "confirmRunAgain": {
+      "title": "Recomeçar esta configuração?",
+      "body": "O resultado salvo de cada etapa é apagado e as etapas são executadas novamente desde o início. A controladora de voo mantém seus parâmetros até que uma etapa grave novos.",
+      "confirm": "Recomeçar"
+    },
+    "confirmAbort": {
+      "title": "Abortar a configuração?",
+      "body": "A etapa em andamento para e passa a mostrar Cancelada. As etapas concluídas mantêm seus resultados, e qualquer cartão executa sua etapa novamente.",
+      "confirm": "Abortar configuração"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "Interrompido",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

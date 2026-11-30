@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "Fermer la vision",
+      "engineTitle": "Moteur de vision",
+      "running": "En marche",
+      "starting": "Démarrage de la vision…",
+      "off": "La vision est désactivée",
+      "offHint": "Activez-la pour voir la profondeur, les surfaces et les détections.",
+      "checking": "Vérification de la vision…",
+      "unreachable": "La vision ne répond pas",
+      "unavailable": "La vision ne peut pas fonctionner ici",
+      "turnOn": "Activer la vision",
+      "restart": "Redémarrer la vision",
+      "armed": "Désarmez pour modifier la vision",
+      "needsAgentRestart": "La vision démarre après le redémarrage de l'agent (environ 10 s).",
+      "restartAgent": "Redémarrer l'agent",
+      "agentRestarting": "Redémarrage de l'agent…",
+      "startTimeout": "La vision n'a pas démarré. Vérifiez les réglages de vision du drone.",
+      "noPath": "Ce drone n'a aucune connexion à l'agent depuis cet ordinateur.",
+      "failed": "Impossible de modifier la vision : {error}",
+      "layersTitle": "Calques",
+      "receiving": "Réception",
+      "noData": "Aucune donnée",
+      "engineOff": "Moteur arrêté",
+      "depthOptions": "Options de profondeur",
+      "detectionCount": "{count, plural, one {# détection} other {# détections}}",
+      "detectionsEmpty": "Aucune détection. Orientez la caméra vers des personnes ou des véhicules.",
+      "layerName": {
+        "depth": "Profondeur",
+        "surfaces": "Surfaces",
+        "obstacles": "Obstacles",
+        "ar": "AR",
+        "targets": "Cibles"
+      },
+      "badge": {
+        "engineOff": "Le moteur de vision est arrêté",
+        "noData": "Aucune donnée de {layer} depuis 2 s",
+        "unscaled": "Aucun capteur de distance pour mettre la profondeur à l'échelle",
+        "approx": "Le placement AR est approximatif",
+        "turnOff": "Désactiver",
+        "closeView": "Fermer la vue vision",
+        "setUp": "Configurer",
+        "options": "Options de {layer}"
+      }
+    },
     "coreUsageUnreachable": "Aucune connexion à ce nœud",
     "stateUnknownBody": "Ce nœud n'a pas signalé ses capacités à cette station sol. Connecte-toi à lui pour voir si un moteur de vision tourne.",
     "stateUnknownTitle": "État de la vision inconnu",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "Détails",
+    "fcId": "ID du contrôleur de vol",
+    "cancel": "Annuler",
+    "confirmRunAgain": {
+      "title": "Recommencer cette configuration ?",
+      "body": "Le résultat enregistré de chaque étape est effacé et les étapes reprennent depuis le début. Le contrôleur de vol conserve ses paramètres jusqu'à ce qu'une étape en écrive de nouveaux.",
+      "confirm": "Recommencer"
+    },
+    "confirmAbort": {
+      "title": "Interrompre la configuration ?",
+      "body": "L'étape en cours s'arrête et affiche Annulé. Les étapes terminées conservent leurs résultats, et chaque carte peut relancer son étape.",
+      "confirm": "Interrompre la configuration"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "Interrompu",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

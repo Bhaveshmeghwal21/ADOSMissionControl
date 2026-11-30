@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "Cerrar visión",
+      "engineTitle": "Motor de visión",
+      "running": "En marcha",
+      "starting": "Iniciando visión…",
+      "off": "La visión está apagada",
+      "offHint": "Actívala para ver profundidad, superficies y detecciones.",
+      "checking": "Comprobando visión…",
+      "unreachable": "La visión no responde",
+      "unavailable": "La visión no puede ejecutarse aquí",
+      "turnOn": "Activar visión",
+      "restart": "Reiniciar visión",
+      "armed": "Desarma para cambiar la visión",
+      "needsAgentRestart": "La visión se inicia cuando el agente se reinicia (unos 10 s).",
+      "restartAgent": "Reiniciar agente",
+      "agentRestarting": "Reiniciando el agente…",
+      "startTimeout": "La visión no se inició. Revisa los ajustes de visión del dron.",
+      "noPath": "Este dron no tiene conexión con el agente desde este equipo.",
+      "failed": "No se pudo cambiar la visión: {error}",
+      "layersTitle": "Capas",
+      "receiving": "Recibiendo",
+      "noData": "Sin datos",
+      "engineOff": "Motor apagado",
+      "depthOptions": "Opciones de profundidad",
+      "detectionCount": "{count, plural, one {# detección} other {# detecciones}}",
+      "detectionsEmpty": "Sin detecciones. Apunta la cámara a personas o vehículos.",
+      "layerName": {
+        "depth": "Profundidad",
+        "surfaces": "Superficies",
+        "obstacles": "Obstáculos",
+        "ar": "AR",
+        "targets": "Objetivos"
+      },
+      "badge": {
+        "engineOff": "El motor de visión está apagado",
+        "noData": "Sin datos de {layer} durante 2 s",
+        "unscaled": "Sin sensor de distancia para escalar la profundidad",
+        "approx": "La colocación AR es aproximada",
+        "turnOff": "Desactivar",
+        "closeView": "Cerrar vista de visión",
+        "setUp": "Configurar",
+        "options": "Opciones de {layer}"
+      }
+    },
     "coreUsageUnreachable": "Sin conexión con este nodo",
     "stateUnknownBody": "Este nodo no ha informado sus capacidades a esta estación de tierra. Conéctate a él para ver si hay un motor de visión en marcha.",
     "stateUnknownTitle": "Estado de visión desconocido",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "Detalles",
+    "fcId": "ID del controlador de vuelo",
+    "cancel": "Cancelar",
+    "confirmRunAgain": {
+      "title": "¿Empezar esta configuración de nuevo?",
+      "body": "Se borra el resultado guardado de cada paso y los pasos se ejecutan de nuevo desde el principio. El controlador de vuelo conserva sus parámetros hasta que un paso escriba otros nuevos.",
+      "confirm": "Empezar de nuevo"
+    },
+    "confirmAbort": {
+      "title": "¿Abortar la configuración?",
+      "body": "El paso en curso se detiene y muestra Cancelado. Los pasos terminados conservan sus resultados y cualquier tarjeta puede ejecutar su paso de nuevo.",
+      "confirm": "Abortar configuración"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "Interrumpido",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "Vision 닫기",
+      "engineTitle": "Vision 엔진",
+      "running": "실행 중",
+      "starting": "Vision 시작 중…",
+      "off": "Vision이 꺼져 있습니다",
+      "offHint": "켜면 깊이, 표면, 감지를 볼 수 있습니다.",
+      "checking": "Vision 확인 중…",
+      "unreachable": "Vision이 응답하지 않습니다",
+      "unavailable": "여기서는 Vision을 실행할 수 없습니다",
+      "turnOn": "Vision 켜기",
+      "restart": "Vision 다시 시작",
+      "armed": "Vision을 변경하려면 시동을 해제하세요",
+      "needsAgentRestart": "에이전트가 다시 시작된 후 Vision이 시작됩니다(약 10초).",
+      "restartAgent": "에이전트 다시 시작",
+      "agentRestarting": "에이전트 다시 시작 중…",
+      "startTimeout": "Vision이 시작되지 않았습니다. 드론의 Vision 설정을 확인하세요.",
+      "noPath": "이 컴퓨터에서 이 드론으로의 에이전트 연결이 없습니다.",
+      "failed": "Vision을 변경할 수 없습니다: {error}",
+      "layersTitle": "레이어",
+      "receiving": "수신 중",
+      "noData": "데이터 없음",
+      "engineOff": "엔진 꺼짐",
+      "depthOptions": "깊이 옵션",
+      "detectionCount": "{count, plural, one {감지 #개} other {감지 #개}}",
+      "detectionsEmpty": "감지된 항목이 없습니다. 카메라를 사람이나 차량에 향하세요.",
+      "layerName": {
+        "depth": "깊이",
+        "surfaces": "표면",
+        "obstacles": "장애물",
+        "ar": "AR",
+        "targets": "타깃"
+      },
+      "badge": {
+        "engineOff": "Vision 엔진이 꺼져 있습니다",
+        "noData": "{layer}에서 2초 동안 데이터가 없습니다",
+        "unscaled": "깊이를 보정할 거리 센서가 없습니다",
+        "approx": "AR 배치는 대략적입니다",
+        "turnOff": "끄기",
+        "closeView": "Vision 보기 닫기",
+        "setUp": "설정",
+        "options": "{layer} 옵션"
+      }
+    },
     "coreUsageUnreachable": "이 노드에 연결되어 있지 않음",
     "stateUnknownBody": "이 노드는 이 GCS에 기능을 보고하지 않았습니다. 비전 엔진이 실행 중인지 보려면 연결하세요.",
     "stateUnknownTitle": "비전 상태를 알 수 없음",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "세부 정보",
+    "fcId": "비행 컨트롤러 ID",
+    "cancel": "취소",
+    "confirmRunAgain": {
+      "title": "이 설정을 처음부터 다시 시작할까요?",
+      "body": "모든 단계의 저장된 결과가 지워지고 처음부터 단계를 다시 실행합니다. 비행 컨트롤러는 단계가 새 값을 쓸 때까지 기존 파라미터를 유지합니다.",
+      "confirm": "처음부터 다시"
+    },
+    "confirmAbort": {
+      "title": "설정을 중단할까요?",
+      "body": "진행 중인 단계가 멈추고 취소됨으로 표시됩니다. 완료된 단계는 결과를 유지하며, 어느 카드에서든 해당 단계를 다시 실행할 수 있습니다.",
+      "confirm": "설정 중단"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "중단됨",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

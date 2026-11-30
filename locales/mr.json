@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "व्हिजन बंद करा",
+      "engineTitle": "व्हिजन इंजिन",
+      "running": "चालू आहे",
+      "starting": "व्हिजन सुरू होत आहे…",
+      "off": "व्हिजन बंद आहे",
+      "offHint": "खोली, पृष्ठभाग आणि डिटेक्शन पाहण्यासाठी ते चालू करा.",
+      "checking": "व्हिजन तपासत आहे…",
+      "unreachable": "व्हिजन प्रतिसाद देत नाही",
+      "unavailable": "व्हिजन येथे चालू शकत नाही",
+      "turnOn": "व्हिजन चालू करा",
+      "restart": "व्हिजन पुन्हा सुरू करा",
+      "armed": "व्हिजन बदलण्यासाठी डिसआर्म करा",
+      "needsAgentRestart": "एजंट पुन्हा सुरू झाल्यावर व्हिजन सुरू होईल (सुमारे 10 s).",
+      "restartAgent": "एजंट पुन्हा सुरू करा",
+      "agentRestarting": "एजंट पुन्हा सुरू होत आहे…",
+      "startTimeout": "व्हिजन सुरू झाले नाही. ड्रोनची व्हिजन सेटिंग्ज तपासा.",
+      "noPath": "या संगणकावरून या ड्रोनचे कोणतेही एजंट कनेक्शन नाही.",
+      "failed": "व्हिजन बदलता आले नाही: {error}",
+      "layersTitle": "लेयर",
+      "receiving": "प्राप्त होत आहे",
+      "noData": "डेटा नाही",
+      "engineOff": "इंजिन बंद",
+      "depthOptions": "खोली पर्याय",
+      "detectionCount": "{count, plural, one {# डिटेक्शन} other {# डिटेक्शन}}",
+      "detectionsEmpty": "कोणतेही डिटेक्शन नाही. कॅमेरा लोकांकडे किंवा वाहनांकडे वळवा.",
+      "layerName": {
+        "depth": "खोली",
+        "surfaces": "पृष्ठभाग",
+        "obstacles": "अडथळे",
+        "ar": "AR",
+        "targets": "लक्ष्ये"
+      },
+      "badge": {
+        "engineOff": "व्हिजन इंजिन बंद आहे",
+        "noData": "{layer} कडून 2 s पासून डेटा नाही",
+        "unscaled": "खोली स्केल करण्यासाठी रेंज सेन्सर नाही",
+        "approx": "AR स्थान अंदाजे आहे",
+        "turnOff": "बंद करा",
+        "closeView": "व्हिजन व्ह्यू बंद करा",
+        "setUp": "सेट अप करा",
+        "options": "{layer} पर्याय"
+      }
+    },
     "coreUsageUnreachable": "या नोडशी कनेक्शन नाही",
     "stateUnknownBody": "या नोडने या GCS ला आपल्या क्षमता कळवलेल्या नाहीत. व्हिजन इंजिन चालू आहे का ते पाहण्यासाठी त्याच्याशी जोडा.",
     "stateUnknownTitle": "व्हिजन स्थिती अज्ञात",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "तपशील",
+    "fcId": "फ्लाइट कंट्रोलर ID",
+    "cancel": "रद्द करा",
+    "confirmRunAgain": {
+      "title": "हे सेटअप पुन्हा सुरू करायचे?",
+      "body": "प्रत्येक टप्प्याचा जतन केलेला निकाल मिटवला जातो आणि टप्पे सुरुवातीपासून पुन्हा चालतात. एखादा टप्पा नवीन पॅरामीटर लिहीपर्यंत फ्लाइट कंट्रोलर आपले पॅरामीटर ठेवतो.",
+      "confirm": "पुन्हा सुरू करा"
+    },
+    "confirmAbort": {
+      "title": "सेटअप थांबवायचे?",
+      "body": "चालू टप्पा थांबतो आणि रद्द दाखवतो. पूर्ण झालेले टप्पे त्यांचे निकाल ठेवतात, आणि कोणतेही कार्ड आपला टप्पा पुन्हा चालवू शकते.",
+      "confirm": "सेटअप थांबवा"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "व्यत्यय आला",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "વિઝન બંધ કરો",
+      "engineTitle": "વિઝન એન્જિન",
+      "running": "ચાલી રહ્યું છે",
+      "starting": "વિઝન શરૂ થઈ રહ્યું છે…",
+      "off": "વિઝન બંધ છે",
+      "offHint": "ઊંડાઈ, સપાટીઓ અને ડિટેક્શન જોવા માટે તેને ચાલુ કરો.",
+      "checking": "વિઝન તપાસી રહ્યા છીએ…",
+      "unreachable": "વિઝન પ્રતિસાદ આપતું નથી",
+      "unavailable": "વિઝન અહીં ચાલી શકતું નથી",
+      "turnOn": "વિઝન ચાલુ કરો",
+      "restart": "વિઝન ફરી શરૂ કરો",
+      "armed": "વિઝન બદલવા માટે ડિસઆર્મ કરો",
+      "needsAgentRestart": "એજન્ટ ફરી શરૂ થયા પછી વિઝન શરૂ થશે (લગભગ 10 s).",
+      "restartAgent": "એજન્ટ ફરી શરૂ કરો",
+      "agentRestarting": "એજન્ટ ફરી શરૂ થઈ રહ્યો છે…",
+      "startTimeout": "વિઝન શરૂ થયું નહીં. ડ્રોનની વિઝન સેટિંગ્સ તપાસો.",
+      "noPath": "આ કમ્પ્યુટરથી આ ડ્રોનનું કોઈ એજન્ટ કનેક્શન નથી.",
+      "failed": "વિઝન બદલી શકાયું નહીં: {error}",
+      "layersTitle": "લેયર",
+      "receiving": "પ્રાપ્ત થઈ રહ્યું છે",
+      "noData": "કોઈ ડેટા નથી",
+      "engineOff": "એન્જિન બંધ",
+      "depthOptions": "ઊંડાઈ વિકલ્પો",
+      "detectionCount": "{count, plural, one {# ડિટેક્શન} other {# ડિટેક્શન}}",
+      "detectionsEmpty": "કોઈ ડિટેક્શન નથી. કેમેરાને લોકો અથવા વાહનો તરફ રાખો.",
+      "layerName": {
+        "depth": "ઊંડાઈ",
+        "surfaces": "સપાટીઓ",
+        "obstacles": "અવરોધો",
+        "ar": "AR",
+        "targets": "લક્ષ્યો"
+      },
+      "badge": {
+        "engineOff": "વિઝન એન્જિન બંધ છે",
+        "noData": "{layer} માંથી 2 s થી કોઈ ડેટા નથી",
+        "unscaled": "ઊંડાઈને સ્કેલ કરવા માટે કોઈ રેન્જ સેન્સર નથી",
+        "approx": "AR સ્થાન અંદાજિત છે",
+        "turnOff": "બંધ કરો",
+        "closeView": "વિઝન વ્યૂ બંધ કરો",
+        "setUp": "સેટ કરો",
+        "options": "{layer} વિકલ્પો"
+      }
+    },
     "coreUsageUnreachable": "આ નોડ સાથે કોઈ કનેક્શન નથી",
     "stateUnknownBody": "આ નોડે આ GCS ને તેની ક્ષમતાઓ જણાવી નથી. વિઝન એન્જિન ચાલે છે કે નહીં તે જોવા માટે તેની સાથે જોડાઓ.",
     "stateUnknownTitle": "વિઝન સ્થિતિ અજ્ઞાત",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "વિગતો",
+    "fcId": "ફ્લાઇટ કંટ્રોલર ID",
+    "cancel": "રદ કરો",
+    "confirmRunAgain": {
+      "title": "આ સેટઅપ ફરીથી શરૂ કરવું છે?",
+      "body": "દરેક પગલાનું સાચવેલું પરિણામ સાફ થાય છે અને પગલાં શરૂઆતથી ફરી ચાલે છે. કોઈ પગલું નવા પેરામીટર ન લખે ત્યાં સુધી ફ્લાઇટ કંટ્રોલર તેના પેરામીટર રાખે છે.",
+      "confirm": "ફરીથી શરૂ કરો"
+    },
+    "confirmAbort": {
+      "title": "સેટઅપ રદ કરવું છે?",
+      "body": "ચાલુ પગલું અટકે છે અને રદ દર્શાવે છે. પૂર્ણ થયેલાં પગલાં તેમનાં પરિણામ રાખે છે, અને કોઈપણ કાર્ડ તેનું પગલું ફરી ચલાવી શકે છે.",
+      "confirm": "સેટઅપ રદ કરો"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "વિક્ષેપિત",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

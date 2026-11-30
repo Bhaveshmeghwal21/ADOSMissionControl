@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "Vision schließen",
+      "engineTitle": "Vision-Engine",
+      "running": "Läuft",
+      "starting": "Vision wird gestartet…",
+      "off": "Vision ist aus",
+      "offHint": "Schalte sie ein, um Tiefe, Flächen und Erkennungen zu sehen.",
+      "checking": "Vision wird geprüft…",
+      "unreachable": "Vision antwortet nicht",
+      "unavailable": "Vision kann hier nicht laufen",
+      "turnOn": "Vision einschalten",
+      "restart": "Vision neu starten",
+      "armed": "Entschärfe, um Vision zu ändern",
+      "needsAgentRestart": "Vision startet nach dem Neustart des Agenten (etwa 10 s).",
+      "restartAgent": "Agent neu starten",
+      "agentRestarting": "Agent wird neu gestartet…",
+      "startTimeout": "Vision ist nicht gestartet. Prüfe die Vision-Einstellungen der Drohne.",
+      "noPath": "Diese Drohne hat von diesem Computer aus keine Agentenverbindung.",
+      "failed": "Vision konnte nicht geändert werden: {error}",
+      "layersTitle": "Ebenen",
+      "receiving": "Empfängt",
+      "noData": "Keine Daten",
+      "engineOff": "Engine aus",
+      "depthOptions": "Tiefenoptionen",
+      "detectionCount": "{count, plural, one {# Erkennung} other {# Erkennungen}}",
+      "detectionsEmpty": "Keine Erkennungen. Richte die Kamera auf Personen oder Fahrzeuge.",
+      "layerName": {
+        "depth": "Tiefe",
+        "surfaces": "Flächen",
+        "obstacles": "Hindernisse",
+        "ar": "AR",
+        "targets": "Ziele"
+      },
+      "badge": {
+        "engineOff": "Vision-Engine ist aus",
+        "noData": "Seit 2 s keine Daten von {layer}",
+        "unscaled": "Kein Entfernungssensor zur Skalierung der Tiefe",
+        "approx": "AR-Platzierung ist ungefähr",
+        "turnOff": "Ausschalten",
+        "closeView": "Vision-Ansicht schließen",
+        "setUp": "Einrichten",
+        "options": "{layer}-Optionen"
+      }
+    },
     "coreUsageUnreachable": "Keine Verbindung zu diesem Knoten",
     "stateUnknownBody": "Dieser Knoten hat dieser Bodenstation seine Fähigkeiten nicht gemeldet. Stelle eine Verbindung her, um zu sehen, ob eine Vision-Engine läuft.",
     "stateUnknownTitle": "Vision-Status unbekannt",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "Details",
+    "fcId": "Flugcontroller-ID",
+    "cancel": "Abbrechen",
+    "confirmRunAgain": {
+      "title": "Diese Einrichtung neu beginnen?",
+      "body": "Das gespeicherte Ergebnis jedes Schritts wird gelöscht und die Schritte laufen von vorn. Der Flugcontroller behält seine Parameter, bis ein Schritt neue schreibt.",
+      "confirm": "Neu beginnen"
+    },
+    "confirmAbort": {
+      "title": "Einrichtung abbrechen?",
+      "body": "Der laufende Schritt stoppt und zeigt Abgebrochen. Abgeschlossene Schritte behalten ihre Ergebnisse, und jede Karte kann ihren Schritt erneut ausführen.",
+      "confirm": "Einrichtung abbrechen"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "Unterbrochen",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

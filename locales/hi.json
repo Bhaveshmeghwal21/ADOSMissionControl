@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "विज़न बंद करें",
+      "engineTitle": "विज़न इंजन",
+      "running": "चल रहा है",
+      "starting": "विज़न शुरू हो रहा है…",
+      "off": "विज़न बंद है",
+      "offHint": "गहराई, सतहें और डिटेक्शन देखने के लिए इसे चालू करें।",
+      "checking": "विज़न की जाँच हो रही है…",
+      "unreachable": "विज़न जवाब नहीं दे रहा है",
+      "unavailable": "विज़न यहाँ नहीं चल सकता",
+      "turnOn": "विज़न चालू करें",
+      "restart": "विज़न पुनः शुरू करें",
+      "armed": "विज़न बदलने के लिए डिसआर्म करें",
+      "needsAgentRestart": "एजेंट के पुनः शुरू होने के बाद विज़न शुरू होगा (लगभग 10 s)।",
+      "restartAgent": "एजेंट पुनः शुरू करें",
+      "agentRestarting": "एजेंट पुनः शुरू हो रहा है…",
+      "startTimeout": "विज़न शुरू नहीं हुआ। ड्रोन की विज़न सेटिंग्स जाँचें।",
+      "noPath": "इस कंप्यूटर से इस ड्रोन का कोई एजेंट कनेक्शन नहीं है।",
+      "failed": "विज़न नहीं बदल सका: {error}",
+      "layersTitle": "लेयर",
+      "receiving": "प्राप्त हो रहा है",
+      "noData": "कोई डेटा नहीं",
+      "engineOff": "इंजन बंद",
+      "depthOptions": "गहराई विकल्प",
+      "detectionCount": "{count, plural, one {# डिटेक्शन} other {# डिटेक्शन}}",
+      "detectionsEmpty": "कोई डिटेक्शन नहीं। कैमरा लोगों या वाहनों की ओर करें।",
+      "layerName": {
+        "depth": "गहराई",
+        "surfaces": "सतहें",
+        "obstacles": "बाधाएँ",
+        "ar": "AR",
+        "targets": "लक्ष्य"
+      },
+      "badge": {
+        "engineOff": "विज़न इंजन बंद है",
+        "noData": "{layer} से 2 s से कोई डेटा नहीं",
+        "unscaled": "गहराई को स्केल करने के लिए कोई रेंज सेंसर नहीं",
+        "approx": "AR स्थान अनुमानित है",
+        "turnOff": "बंद करें",
+        "closeView": "विज़न व्यू बंद करें",
+        "setUp": "सेट अप करें",
+        "options": "{layer} विकल्प"
+      }
+    },
     "coreUsageUnreachable": "इस नोड से कोई कनेक्शन नहीं",
     "stateUnknownBody": "इस नोड ने इस GCS को अपनी क्षमताएँ नहीं बताई हैं। विज़न इंजन चल रहा है या नहीं, यह देखने के लिए इससे जुड़ें।",
     "stateUnknownTitle": "विज़न स्थिति अज्ञात",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "विवरण",
+    "fcId": "फ़्लाइट कंट्रोलर ID",
+    "cancel": "रद्द करें",
+    "confirmRunAgain": {
+      "title": "यह सेटअप फिर से शुरू करें?",
+      "body": "हर चरण का सहेजा गया परिणाम मिट जाता है और चरण शुरू से फिर चलते हैं। फ़्लाइट कंट्रोलर अपने पैरामीटर तब तक रखता है जब तक कोई चरण नए न लिखे।",
+      "confirm": "फिर से शुरू करें"
+    },
+    "confirmAbort": {
+      "title": "सेटअप रोकें?",
+      "body": "चल रहा चरण रुक जाता है और रद्द दिखाता है। पूरे हो चुके चरण अपने परिणाम रखते हैं, और कोई भी कार्ड अपना चरण फिर चला सकता है।",
+      "confirm": "सेटअप रोकें"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "बाधित",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"

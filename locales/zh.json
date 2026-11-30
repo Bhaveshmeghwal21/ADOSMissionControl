@@ -1887,6 +1887,50 @@
     "scrollTabsRight": "Scroll tabs right"
   },
   "vision": {
+    "cockpit": {
+      "close": "关闭视觉",
+      "engineTitle": "视觉引擎",
+      "running": "运行中",
+      "starting": "正在启动视觉…",
+      "off": "视觉已关闭",
+      "offHint": "开启后可查看深度、表面和检测结果。",
+      "checking": "正在检查视觉…",
+      "unreachable": "视觉无响应",
+      "unavailable": "视觉无法在此运行",
+      "turnOn": "开启视觉",
+      "restart": "重启视觉",
+      "armed": "请先加锁再更改视觉",
+      "needsAgentRestart": "代理重启后视觉将启动（约 10 秒）。",
+      "restartAgent": "重启代理",
+      "agentRestarting": "正在重启代理…",
+      "startTimeout": "视觉未能启动。请检查无人机的视觉设置。",
+      "noPath": "此计算机与该无人机之间没有代理连接。",
+      "failed": "无法更改视觉：{error}",
+      "layersTitle": "图层",
+      "receiving": "接收中",
+      "noData": "无数据",
+      "engineOff": "引擎已关闭",
+      "depthOptions": "深度选项",
+      "detectionCount": "{count, plural, one {# 个检测} other {# 个检测}}",
+      "detectionsEmpty": "没有检测结果。请将相机对准人员或车辆。",
+      "layerName": {
+        "depth": "深度",
+        "surfaces": "表面",
+        "obstacles": "障碍物",
+        "ar": "AR",
+        "targets": "目标"
+      },
+      "badge": {
+        "engineOff": "视觉引擎已关闭",
+        "noData": "{layer} 已 2 秒无数据",
+        "unscaled": "没有测距传感器来缩放深度",
+        "approx": "AR 放置位置为近似值",
+        "turnOff": "关闭",
+        "closeView": "关闭视觉视图",
+        "setUp": "设置",
+        "options": "{layer} 选项"
+      }
+    },
     "coreUsageUnreachable": "未连接到此节点",
     "stateUnknownBody": "该节点尚未向此地面站报告其能力。连接后可查看视觉引擎是否在运行。",
     "stateUnknownTitle": "视觉状态未知",
@@ -10210,6 +10254,19 @@
     "result": "Result",
     "holdTo": "Hold to {action}",
     "reverted": "Restored {count} parameters",
+    "details": "详情",
+    "fcId": "飞控 ID",
+    "cancel": "取消",
+    "confirmRunAgain": {
+      "title": "重新开始此设置？",
+      "body": "每个步骤已保存的结果将被清除，所有步骤从头重新运行。在某个步骤写入新参数之前，飞控会保留其现有参数。",
+      "confirm": "重新开始"
+    },
+    "confirmAbort": {
+      "title": "中止设置？",
+      "body": "进行中的步骤将停止并显示为已取消。已完成的步骤保留其结果，任何卡片都可以再次运行其步骤。",
+      "confirm": "中止设置"
+    },
     "stepState": {
       "pending": "Pending",
       "running": "Running",
@@ -10221,6 +10278,7 @@
     "wizardState": {
       "not_started": "Not started",
       "running": "Running",
+      "interrupted": "已中断",
       "done": "Done",
       "failed": "Failed",
       "aborted": "Aborted"
