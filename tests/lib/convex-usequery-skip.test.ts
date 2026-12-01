@@ -111,7 +111,9 @@ function hasReachableSkip(call: string, source: string): boolean {
   return SKIP_LITERAL.test(region);
 }
 
-describe("Convex useQuery call sites", () => {
+// Each test reads every file under src. Per-file reads are slow enough on a
+// Windows host under a full parallel run to pass vitest's 5 s default.
+describe("Convex useQuery call sites", { timeout: 30_000 }, () => {
   const files = sourceFiles(SRC);
 
   it("scans a non-trivial number of source files", () => {

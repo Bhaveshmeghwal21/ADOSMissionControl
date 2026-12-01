@@ -6,8 +6,9 @@ import { access, constants } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { createInterface } from 'node:readline';
 import { EventEmitter } from 'node:events';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 
 export interface GazeboSitlConfig {
   ardupilotHome: string;
@@ -203,11 +204,11 @@ export class GazeboSitlLauncher extends EventEmitter {
 
   private resolveWorldPath(world: string): string {
     // If it's an absolute path or has .sdf extension, use as-is
-    if (world.startsWith('/') || world.endsWith('.sdf')) {
+    if (isAbsolute(world) || world.endsWith('.sdf')) {
       return world;
     }
     // Otherwise look in our gazebo/worlds/ directory
-    const scriptDir = new URL('.', import.meta.url).pathname;
+    const scriptDir = fileURLToPath(new URL('.', import.meta.url));
     return join(scriptDir, '..', '..', 'gazebo', 'worlds', `${world}.sdf`);
   }
 

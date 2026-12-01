@@ -19,11 +19,12 @@ import { PUBLIC_DIR, httpsGetJson, httpsGetBuffer, trimDescription, compact } fr
 import { parsePdefXml } from "./_pdef-xml.mjs";
 
 const WEBSITE = resolve(process.cwd(), "..", "website");
+const CONVEX_CLI = join(WEBSITE, "node_modules", "convex", "bin", "main.js");
 const text = async (url) => (await httpsGetBuffer(url)).toString("utf8");
 
 function upsert(firmware, version, paramCount, gzBuf) {
   const args = JSON.stringify({ firmware, version, paramCount, gzB64: gzBuf.toString("base64") });
-  execFileSync("npx", ["convex", "run", "paramRegistry:upsertSnapshot", args], {
+  execFileSync(process.execPath, [CONVEX_CLI, "run", "paramRegistry:upsertSnapshot", args], {
     cwd: WEBSITE,
     stdio: ["ignore", "inherit", "inherit"],
   });

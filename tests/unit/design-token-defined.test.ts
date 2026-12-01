@@ -49,7 +49,9 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
 const UTIL =
   "text|bg|border(?:-[trblxy])?|ring(?:-offset)?|divide|outline|fill|stroke|from|via|to|decoration|caret|accent|placeholder|shadow";
 
-describe("design tokens are all defined (no white-border fallback)", () => {
+// The scan reads every file under src. Per-file reads are slow enough on a
+// Windows host under a full parallel run to pass vitest's 5 s default.
+describe("design tokens are all defined (no white-border fallback)", { timeout: 30_000 }, () => {
   it("every color utility referencing a custom token namespace uses a DEFINED --color-* token", () => {
     const defined = definedColorTokens();
     // Sanity: the core tokens must exist, else the regex extraction is wrong.
