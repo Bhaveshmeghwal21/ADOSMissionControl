@@ -165,4 +165,27 @@ describe('QGC and serialize / buildModified', () => {
     expect(parsed[0].name).toBe('ARMING_CHECK');
     expect(parsed[0].value).toBe(1);
   });
+
+  it('writes float32 values as short decimals', () => {
+    const rows = [{ name: 'ATC_RAT_RLL_P', value: Math.fround(0.135), type: 9 }];
+    expect(serializeParamFile(rows, { format: 'mp' })).toBe('ATC_RAT_RLL_P 0.135\n');
+    expect(serializeParamFile(rows, { format: 'qgc' })).toContain('\tATC_RAT_RLL_P\t0.135\t9\n');
+  });
+
+  it('round-trips float32 values', () => {
+    const value = Math.fround(0.0036);
+    const text = serializeParamFile([{ name: 'ATC_RAT_PIT_D', value }], { format: 'mp' });
+    expect(Math.fround(parseParamFile(text)[0].value)).toBe(value);
+  });
+
+  it('writes integers, REAL64 and non-float32 values unchanged', () => {
+    const rows = [
+      { name: 'CAL_MAG0_ID', value: 16777217, type: 6 },
+      { name: 'REAL64_VALUE', value: Math.fround(0.1), type: 10 },
+      { name: 'TYPED_VALUE', value: 0.1234567891, type: 9 },
+    ];
+    expect(serializeParamFile(rows, { format: 'mp' })).toBe(
+      'CAL_MAG0_ID 16777217\nREAL64_VALUE 0.10000000149011612\nTYPED_VALUE 0.1234567891\n',
+    );
+  });
 });

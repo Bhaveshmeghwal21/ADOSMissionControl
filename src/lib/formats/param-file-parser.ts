@@ -97,6 +97,16 @@ export function parseParamFile(text: string): ParsedParam[] {
   return params;
 }
 
+/** Shortest decimal that reads back as the same float32 (0.135, not 0.13500000536441803). */
+function formatParamValue(value: number, type: number | undefined): string {
+  if (Number.isInteger(value) || type === 10) return String(value);
+  for (let p = 1; p <= 9; p++) {
+    const s = value.toPrecision(p);
+    if (Math.fround(Number(s)) === value) return String(Number(s));
+  }
+  return String(value);
+}
+
 /** Serialize parameters for download. */
 export function serializeParamFile(
   rows: Array<{ name: string; value: number; type?: number }>,
@@ -110,12 +120,14 @@ export function serializeParamFile(
     const lines = [
       "# Onboard parameters",
       "# VEHICLE_ID COMPONENT_ID NAME VALUE TYPE",
-      ...rows.map((r) => `${sys}\t${comp}\t${r.name}\t${r.value}\t${r.type ?? defaultType}`),
+      ...rows.map(
+        (r) => `${sys}\t${comp}\t${r.name}\t${formatParamValue(r.value, r.type)}\t${r.type ?? defaultType}`,
+      ),
     ];
     return lines.join("\n") + "\n";
   }
 
-  return rows.map((r) => `${r.name} ${r.value}`).join("\n") + (rows.length ? "\n" : "");
+  return rows.map((r) => `${r.name} ${formatParamValue(r.value, r.type)}`).join("\n") + (rows.length ? "\n" : "");
 }
 
 /**
