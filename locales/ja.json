@@ -1477,7 +1477,12 @@
     "usbRadio": "USB 無線機（ローカル）",
     "usbRadioRunning": "動作中",
     "usbRadioStarting": "起動中",
-    "usbRadioUse": "使用"
+    "usbRadioUse": "使用",
+    "usbRadioBind": "ドローンをバインド",
+    "usbRadioBinding": "バインド中…",
+    "usbRadioBindHint": "ドローンをバインド待機状態にしてください。最大 90 秒かかります。",
+    "usbRadioPaired": "ドローンとペアリングしました。",
+    "usbRadioBindFailed": "バインドに失敗しました: {error}"
   },
   "droneDetail": {
     "overview": "概要",

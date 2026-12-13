@@ -14,6 +14,7 @@ vi.mock("electron", () => ({ app: { isPackaged: false }, ipcMain: { handle: vi.f
 import {
   RESTART_DELAY_MS,
   RadioSidecars,
+  parseBindReport,
   sidecarEnv,
   sidecarSpecs,
   udevInstallCommand,
@@ -76,6 +77,19 @@ describe("sidecarEnv", () => {
   });
 });
 
+describe("parseBindReport", () => {
+  it("takes the last JSON line, and anything else is a failed bind", () => {
+    expect(parseBindReport('log\n{"paired":true,"drone_version":"v","fingerprint":"ab"}\n')).toEqual({
+      paired: true,
+      drone_version: "v",
+      fingerprint: "ab",
+    });
+    expect(parseBindReport('{"paired":false,"error":"no drone"}')).toEqual({ paired: false, error: "no drone" });
+    expect(parseBindReport("").paired).toBe(false);
+    expect(parseBindReport('{"nope":1}').paired).toBe(false);
+  });
+});
+
 describe("RadioSidecars", () => {
   const specs: SidecarSpec[] = [{ name: "a", program: "p", args: [] }];
 
@@ -126,6 +140,21 @@ describe("RadioSidecars", () => {
     children[0].emit("exit", null);
     vi.advanceTimersByTime(RESTART_DELAY_MS * 3);
     expect(children).toHaveLength(1);
+  });
+
+  it("stands a sidecar down for the work, then starts it again", async () => {
+    const children: FakeChild[] = [];
+    const sup = new RadioSidecars(specs, ENV, () => {
+      const c = new FakeChild();
+      c.kill.mockImplementation(() => c.emit("exit", null));
+      children.push(c);
+      return c as never;
+    });
+    sup.start();
+    const during = await sup.without("a", async () => sup.current().sidecars[0].running);
+    expect(during).toBe(false);
+    expect(children).toHaveLength(2);
+    expect(sup.current().sidecars[0].running).toBe(true);
   });
 
   it("reports no bundle and runs nothing without the binaries", () => {

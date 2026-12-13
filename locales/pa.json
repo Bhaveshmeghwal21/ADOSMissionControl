@@ -1477,7 +1477,12 @@
     "usbRadio": "USB ਰੇਡੀਓ (ਸਥਾਨਕ)",
     "usbRadioRunning": "ਚੱਲ ਰਿਹਾ ਹੈ",
     "usbRadioStarting": "ਸ਼ੁਰੂ ਹੋ ਰਿਹਾ ਹੈ",
-    "usbRadioUse": "ਵਰਤੋ"
+    "usbRadioUse": "ਵਰਤੋ",
+    "usbRadioBind": "ਡਰੋਨ ਜੋੜੋ",
+    "usbRadioBinding": "ਜੋੜਿਆ ਜਾ ਰਿਹਾ ਹੈ…",
+    "usbRadioBindHint": "ਡਰੋਨ ਨੂੰ ਉਸਦੀ ਜੋੜਨ ਵਾਲੀ ਵਿੰਡੋ ਵਿੱਚ ਰੱਖੋ; ਇਸ ਵਿੱਚ 90 ਸਕਿੰਟ ਤੱਕ ਲੱਗਦੇ ਹਨ।",
+    "usbRadioPaired": "ਡਰੋਨ ਨਾਲ ਜੁੜ ਗਿਆ।",
+    "usbRadioBindFailed": "ਜੋੜਨਾ ਅਸਫਲ: {error}"
   },
   "droneDetail": {
     "overview": "Overview",

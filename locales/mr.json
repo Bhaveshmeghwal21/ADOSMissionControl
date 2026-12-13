@@ -1477,7 +1477,12 @@
     "usbRadio": "USB रेडिओ (स्थानिक)",
     "usbRadioRunning": "चालू आहे",
     "usbRadioStarting": "सुरू होत आहे",
-    "usbRadioUse": "वापरा"
+    "usbRadioUse": "वापरा",
+    "usbRadioBind": "ड्रोन जोडा",
+    "usbRadioBinding": "जोडत आहे…",
+    "usbRadioBindHint": "ड्रोनला त्याच्या जोडणी विंडोमध्ये ठेवा; याला 90 सेकंदांपर्यंत लागतात.",
+    "usbRadioPaired": "ड्रोनशी जोडले.",
+    "usbRadioBindFailed": "जोडणी अयशस्वी: {error}"
   },
   "droneDetail": {
     "overview": "आढावा",

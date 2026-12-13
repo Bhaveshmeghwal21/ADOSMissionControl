@@ -1477,7 +1477,12 @@
     "usbRadio": "USB రేడియో (స్థానిక)",
     "usbRadioRunning": "నడుస్తోంది",
     "usbRadioStarting": "ప్రారంభమవుతోంది",
-    "usbRadioUse": "ఉపయోగించు"
+    "usbRadioUse": "ఉపయోగించు",
+    "usbRadioBind": "డ్రోన్‌ను జత చేయి",
+    "usbRadioBinding": "జత చేస్తోంది…",
+    "usbRadioBindHint": "డ్రోన్‌ను దాని జత విండోలో ఉంచండి; దీనికి 90 సెకన్ల వరకు పడుతుంది.",
+    "usbRadioPaired": "డ్రోన్‌తో జత అయింది.",
+    "usbRadioBindFailed": "జత చేయడం విఫలమైంది: {error}"
   },
   "droneDetail": {
     "overview": "అవలోకనం",

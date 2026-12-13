@@ -1477,7 +1477,12 @@
     "usbRadio": "Radio USB (local)",
     "usbRadioRunning": "En marcha",
     "usbRadioStarting": "Iniciando",
-    "usbRadioUse": "Usar"
+    "usbRadioUse": "Usar",
+    "usbRadioBind": "Vincular dron",
+    "usbRadioBinding": "Vinculando…",
+    "usbRadioBindHint": "Pon el dron en su ventana de vinculación; tarda hasta 90 s.",
+    "usbRadioPaired": "Vinculado con el dron.",
+    "usbRadioBindFailed": "La vinculación falló: {error}"
   },
   "droneDetail": {
     "overview": "Resumen",

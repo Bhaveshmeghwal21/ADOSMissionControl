@@ -17,9 +17,9 @@ afterEach(() => {
   delete window.electronAPI;
 });
 
-function withRadio(status: ElectronRadioStatus) {
+function withRadio(status: ElectronRadioStatus, bind = vi.fn()) {
   // Only the radio bridge is under test; the rest of the desktop API is absent.
-  const api = { radio: { status: () => Promise.resolve(status) } } as unknown as Window["electronAPI"];
+  const api = { radio: { status: () => Promise.resolve(status), bind } } as unknown as Window["electronAPI"];
   window.electronAPI = api;
 }
 
@@ -55,6 +55,25 @@ describe("UsbRadioPreset", () => {
     });
     view();
     await waitFor(() => expect(screen.getByText("Starting")).toBeTruthy());
+  });
+
+  it("binds a drone and reports the result", async () => {
+    const bundled: ElectronRadioStatus = {
+      bundled: true,
+      sidecars: [sidecar("ados-radiod", true)],
+      mavlink: { host: "127.0.0.1", port: 14550 },
+    };
+    withRadio(bundled, vi.fn().mockResolvedValue({ paired: true, drone_version: "v" }));
+    view();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Bind drone" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Bind drone" }));
+    await waitFor(() => expect(screen.getByText("Paired with the drone.")).toBeTruthy());
+    cleanup();
+    withRadio(bundled, vi.fn().mockResolvedValue({ paired: false, error: "no drone answered" }));
+    view();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Bind drone" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Bind drone" }));
+    await waitFor(() => expect(screen.getByText("Bind failed: no drone answered")).toBeTruthy());
   });
 
   it("renders nothing without a bundled radio or outside the desktop app", async () => {

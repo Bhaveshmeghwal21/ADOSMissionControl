@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { RadioStatus } from "./radio-sidecars";
+import type { BindResult, RadioStatus } from "./radio-sidecars";
 import type { UpdateStatus } from "./updater";
 
 contextBridge.exposeInMainWorld("electronAPI", {
@@ -54,6 +54,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
   // and where vehicle MAVLink arrives.
   radio: {
     status: (): Promise<RadioStatus> => ipcRenderer.invoke("radio:status"),
+    bind: (): Promise<BindResult> => ipcRenderer.invoke("radio:bind"),
   },
 
   // Paired-node API keys are sealed with the OS key store in the main process;

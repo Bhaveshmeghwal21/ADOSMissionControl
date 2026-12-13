@@ -1477,7 +1477,12 @@
     "usbRadio": "USB ரேடியோ (உள்ளூர்)",
     "usbRadioRunning": "இயங்குகிறது",
     "usbRadioStarting": "தொடங்குகிறது",
-    "usbRadioUse": "பயன்படுத்து"
+    "usbRadioUse": "பயன்படுத்து",
+    "usbRadioBind": "ட்ரோனை இணை",
+    "usbRadioBinding": "இணைக்கப்படுகிறது…",
+    "usbRadioBindHint": "ட்ரோனை அதன் இணைப்பு சாளரத்தில் வைக்கவும்; இதற்கு 90 வினாடிகள் வரை ஆகும்.",
+    "usbRadioPaired": "ட்ரோனுடன் இணைக்கப்பட்டது.",
+    "usbRadioBindFailed": "இணைப்பு தோல்வி: {error}"
   },
   "droneDetail": {
     "overview": "ஓவர்வியூ",

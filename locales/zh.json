@@ -1477,7 +1477,12 @@
     "usbRadio": "USB 电台（本地）",
     "usbRadioRunning": "运行中",
     "usbRadioStarting": "启动中",
-    "usbRadioUse": "使用"
+    "usbRadioUse": "使用",
+    "usbRadioBind": "绑定无人机",
+    "usbRadioBinding": "正在绑定…",
+    "usbRadioBindHint": "请让无人机进入绑定窗口，最多需要 90 秒。",
+    "usbRadioPaired": "已与无人机配对。",
+    "usbRadioBindFailed": "绑定失败：{error}"
   },
   "droneDetail": {
     "overview": "概览",

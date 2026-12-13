@@ -36,6 +36,29 @@ export interface SidecarStatus {
   lastExitCode: number | null;
 }
 
+/** How a desktop bind ended, as `ados-linkd bind` reports it. */
+export interface BindResult {
+  paired: boolean;
+  drone_version?: string;
+  fingerprint?: string;
+  error?: string;
+}
+
+/** The last JSON line of `ados-linkd bind`'s output as a result; a missing or
+ *  unreadable report is a failed bind. */
+export function parseBindReport(stdout: string): BindResult {
+  const last = stdout.trim().split(/\r?\n/).pop() ?? "";
+  try {
+    const r = JSON.parse(last) as unknown;
+    if (r && typeof r === "object" && "paired" in r && typeof r.paired === "boolean") {
+      return r as BindResult;
+    }
+  } catch {
+    // fall through
+  }
+  return { paired: false, error: "the bind gave no result" };
+}
+
 export interface RadioStatus {
   bundled: boolean;
   sidecars: SidecarStatus[];
@@ -111,6 +134,7 @@ export class RadioSidecars {
   private readonly status = new Map<string, SidecarStatus>();
   private readonly timers = new Set<NodeJS.Timeout>();
   private stopped = false;
+  private readonly paused = new Set<string>();
 
   constructor(
     private readonly specs: SidecarSpec[] | null,
@@ -126,7 +150,7 @@ export class RadioSidecars {
   }
 
   private run(spec: SidecarSpec): void {
-    if (this.stopped) return;
+    if (this.stopped || this.paused.has(spec.name)) return;
     const st = this.status.get(spec.name)!;
     let child: ChildProcess;
     try {
@@ -146,7 +170,7 @@ export class RadioSidecars {
       st.running = false;
       st.lastExitCode = code;
       this.children.delete(spec.name);
-      if (!this.stopped) {
+      if (!this.stopped && !this.paused.has(spec.name)) {
         console.warn(`[radio] ${spec.name} exited (${code}); restarting`);
         this.later(spec);
       }
@@ -164,6 +188,26 @@ export class RadioSidecars {
       this.run(spec);
     }, RESTART_DELAY_MS);
     this.timers.add(t);
+  }
+
+  /** Run `work` with sidecar `name` stopped, then start it again. */
+  async without<T>(name: string, work: () => Promise<T>): Promise<T> {
+    const spec = this.specs?.find((s) => s.name === name);
+    if (!spec) return work();
+    this.paused.add(name);
+    const child = this.children.get(name);
+    if (child) {
+      const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+      child.stdin?.end();
+      child.kill();
+      await exited;
+    }
+    try {
+      return await work();
+    } finally {
+      this.paused.delete(name);
+      this.run(spec);
+    }
   }
 
   current(): RadioStatus {
@@ -189,6 +233,24 @@ export class RadioSidecars {
 }
 
 let sidecars: RadioSidecars | null = null;
+let binding = false;
+
+/** One `ados-linkd bind` under the job helper; its report from standard
+ *  output. */
+function runBind(dir: string): Promise<BindResult> {
+  const linkd = path.join(dir, process.platform === "win32" ? "ados-linkd.exe" : "ados-linkd");
+  return new Promise((resolve) => {
+    const child = spawn(linkd, ["win-job", linkd, "bind"], {
+      env: sidecarEnv(dir, process.env),
+      stdio: ["pipe", "pipe", "inherit"],
+      windowsHide: true,
+    });
+    let out = "";
+    child.stdout?.on("data", (d: Buffer) => (out += d.toString()));
+    child.on("error", (err) => resolve({ paired: false, error: String(err) }));
+    child.on("exit", () => resolve(parseBindReport(out)));
+  });
+}
 
 /** The bundled radio directory: `resources/radio` in a packaged app, the
  *  `ADOS_RADIO_DIR` override in development. */
@@ -213,6 +275,18 @@ export function setupRadioSidecars(window: BrowserWindow, port: number, demo: bo
   ipcMain.handle("radio:status", (e): RadioStatus => {
     if (!fromMainFrame(e, window, port)) throw new Error("radio:status: unauthorized sender");
     return sidecars!.current();
+  });
+  ipcMain.handle("radio:bind", async (e): Promise<BindResult> => {
+    if (!fromMainFrame(e, window, port)) throw new Error("radio:bind: unauthorized sender");
+    if (!dir || !sidecars!.current().bundled) return { paired: false, error: "this build carries no radio" };
+    if (binding) return { paired: false, error: "a bind is already running" };
+    binding = true;
+    try {
+      // The bind takes the adapter: the link stands down until it ends.
+      return await sidecars!.without("ados-linkd", () => runBind(dir));
+    } finally {
+      binding = false;
+    }
   });
 }
 

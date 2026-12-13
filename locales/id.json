@@ -1477,7 +1477,12 @@
     "usbRadio": "Radio USB (lokal)",
     "usbRadioRunning": "Berjalan",
     "usbRadioStarting": "Memulai",
-    "usbRadioUse": "Gunakan"
+    "usbRadioUse": "Gunakan",
+    "usbRadioBind": "Pasangkan drone",
+    "usbRadioBinding": "Memasangkan…",
+    "usbRadioBindHint": "Masukkan drone ke jendela pemasangannya; ini memakan waktu hingga 90 dtk.",
+    "usbRadioPaired": "Terpasang dengan drone.",
+    "usbRadioBindFailed": "Pemasangan gagal: {error}"
   },
   "droneDetail": {
     "overview": "Ringkasan",

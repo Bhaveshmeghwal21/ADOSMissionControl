@@ -1477,7 +1477,12 @@
     "usbRadio": "USB ರೇಡಿಯೋ (ಸ್ಥಳೀಯ)",
     "usbRadioRunning": "ಚಾಲನೆಯಲ್ಲಿದೆ",
     "usbRadioStarting": "ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ",
-    "usbRadioUse": "ಬಳಸಿ"
+    "usbRadioUse": "ಬಳಸಿ",
+    "usbRadioBind": "ಡ್ರೋನ್ ಜೋಡಿಸಿ",
+    "usbRadioBinding": "ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…",
+    "usbRadioBindHint": "ಡ್ರೋನ್ ಅನ್ನು ಅದರ ಜೋಡಣೆ ವಿಂಡೋದಲ್ಲಿ ಇರಿಸಿ; ಇದಕ್ಕೆ 90 ಸೆಕೆಂಡುಗಳವರೆಗೆ ಬೇಕು.",
+    "usbRadioPaired": "ಡ್ರೋನ್‌ನೊಂದಿಗೆ ಜೋಡಿಸಲಾಗಿದೆ.",
+    "usbRadioBindFailed": "ಜೋಡಣೆ ವಿಫಲವಾಗಿದೆ: {error}"
   },
   "droneDetail": {
     "overview": "ಅವಲೋಕನ",

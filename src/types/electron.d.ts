@@ -89,8 +89,18 @@ export interface ElectronRadioStatus {
   mavlink: { host: string; port: number };
 }
 
+/** How a desktop bind ended. */
+export interface ElectronBindResult {
+  paired: boolean;
+  drone_version?: string;
+  fingerprint?: string;
+  error?: string;
+}
+
 interface ElectronRadioAPI {
   status: () => Promise<ElectronRadioStatus>;
+  /** Bind a drone over the USB radio (up to 90 s). */
+  bind: () => Promise<ElectronBindResult>;
 }
 
 interface ElectronAPI {

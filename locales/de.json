@@ -1477,7 +1477,12 @@
     "usbRadio": "USB-Funk (lokal)",
     "usbRadioRunning": "Läuft",
     "usbRadioStarting": "Startet",
-    "usbRadioUse": "Verwenden"
+    "usbRadioUse": "Verwenden",
+    "usbRadioBind": "Drohne koppeln",
+    "usbRadioBinding": "Koppeln…",
+    "usbRadioBindHint": "Versetze die Drohne in ihr Kopplungsfenster; das dauert bis zu 90 s.",
+    "usbRadioPaired": "Mit der Drohne gekoppelt.",
+    "usbRadioBindFailed": "Kopplung fehlgeschlagen: {error}"
   },
   "droneDetail": {
     "overview": "Überblick",

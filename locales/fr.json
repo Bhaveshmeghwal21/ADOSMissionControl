@@ -1477,7 +1477,12 @@
     "usbRadio": "Radio USB (locale)",
     "usbRadioRunning": "En marche",
     "usbRadioStarting": "Démarrage",
-    "usbRadioUse": "Utiliser"
+    "usbRadioUse": "Utiliser",
+    "usbRadioBind": "Associer le drone",
+    "usbRadioBinding": "Association…",
+    "usbRadioBindHint": "Mettez le drone en fenêtre d'association ; cela prend jusqu'à 90 s.",
+    "usbRadioPaired": "Associé au drone.",
+    "usbRadioBindFailed": "Échec de l'association : {error}"
   },
   "droneDetail": {
     "overview": "Aperçu",

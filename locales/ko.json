@@ -1477,7 +1477,12 @@
     "usbRadio": "USB 무선기 (로컬)",
     "usbRadioRunning": "실행 중",
     "usbRadioStarting": "시작 중",
-    "usbRadioUse": "사용"
+    "usbRadioUse": "사용",
+    "usbRadioBind": "드론 바인드",
+    "usbRadioBinding": "바인드 중…",
+    "usbRadioBindHint": "드론을 바인드 대기 상태로 두세요. 최대 90초 걸립니다.",
+    "usbRadioPaired": "드론과 페어링되었습니다.",
+    "usbRadioBindFailed": "바인드 실패: {error}"
   },
   "droneDetail": {
     "overview": "개요",

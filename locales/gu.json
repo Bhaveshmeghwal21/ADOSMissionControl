@@ -1477,7 +1477,12 @@
     "usbRadio": "USB રેડિયો (સ્થાનિક)",
     "usbRadioRunning": "ચાલુ",
     "usbRadioStarting": "શરૂ થઈ રહ્યું છે",
-    "usbRadioUse": "વાપરો"
+    "usbRadioUse": "વાપરો",
+    "usbRadioBind": "ડ્રોન જોડો",
+    "usbRadioBinding": "જોડાઈ રહ્યું છે…",
+    "usbRadioBindHint": "ડ્રોનને તેની જોડાણ વિન્ડોમાં મૂકો; આમાં 90 સેકન્ડ સુધી લાગે છે.",
+    "usbRadioPaired": "ડ્રોન સાથે જોડાયું.",
+    "usbRadioBindFailed": "જોડાણ નિષ્ફળ: {error}"
   },
   "droneDetail": {
     "overview": "ઝાંખી",

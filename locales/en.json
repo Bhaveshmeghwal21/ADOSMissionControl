@@ -1477,7 +1477,12 @@
     "usbRadio": "USB radio (local)",
     "usbRadioRunning": "Running",
     "usbRadioStarting": "Starting",
-    "usbRadioUse": "Use"
+    "usbRadioUse": "Use",
+    "usbRadioBind": "Bind drone",
+    "usbRadioBinding": "Binding…",
+    "usbRadioBindHint": "Put the drone in its bind window; this takes up to 90 s.",
+    "usbRadioPaired": "Paired with the drone.",
+    "usbRadioBindFailed": "Bind failed: {error}"
   },
   "droneDetail": {
     "overview": "Overview",
