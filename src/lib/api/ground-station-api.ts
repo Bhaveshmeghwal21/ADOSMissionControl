@@ -32,8 +32,10 @@ export type { FleetHeroSlot, FleetHeroResult } from "./ground-station/fleet";
 export { gnssBaseBody, type GnssBaseDraft } from "./ground-station/gnss";
 export {
   adapterLossPct,
+  adapterRoleUpdate,
   diversitySummary,
   normalizeRadioAdapters,
+  type AdapterRoleUpdate,
   type DiversitySummary,
 } from "./ground-station/radio-adapters";
 
@@ -123,6 +125,7 @@ export class GroundStationApi {
   setLora = (body: LoraUpdate) => lora.setLora(this.ctx, body);
   getLoraBeacons = () => lora.getLoraBeacons(this.ctx);
   getRadioAdapters = () => adapters.getRadioAdapters(this.ctx);
+  setAdapterRole = (update: adapters.AdapterRoleUpdate) => adapters.setAdapterRole(this.ctx, update);
 }
 
 /** Build a GroundStationApi client from the current agent connection, if any. */

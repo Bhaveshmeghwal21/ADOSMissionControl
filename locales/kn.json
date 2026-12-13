@@ -6953,6 +6953,9 @@
           "idle": "ನಿಷ್ಕ್ರಿಯ",
           "unknown": "Role unknown"
         },
+        "roleSelect": "ಪಾತ್ರ",
+        "roleRestart": "ಉಳಿಸಲಾಗಿದೆ. ಅನ್ವಯಿಸಲು ರೇಡಿಯೋ ಸೇವೆಗಳನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.",
+        "roleFailed": "ಪಾತ್ರವನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

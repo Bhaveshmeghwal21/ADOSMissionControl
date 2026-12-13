@@ -6953,6 +6953,9 @@
           "idle": "నిష్క్రియ",
           "unknown": "Role unknown"
         },
+        "roleSelect": "పాత్ర",
+        "roleRestart": "సేవ్ చేయబడింది. వర్తింపజేయడానికి రేడియో సేవలను పునఃప్రారంభించండి.",
+        "roleFailed": "పాత్ర సేవ్ కాలేదు.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

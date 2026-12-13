@@ -6953,6 +6953,9 @@
           "idle": "空闲",
           "unknown": "Role unknown"
         },
+        "roleSelect": "角色",
+        "roleRestart": "已保存。重启无线电服务后生效。",
+        "roleFailed": "角色未保存。",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

@@ -6643,6 +6643,9 @@
           "idle": "Idle",
           "unknown": "Role unknown"
         },
+        "roleSelect": "Role",
+        "roleRestart": "Saved. Restart the radio services to apply it.",
+        "roleFailed": "The role was not saved.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

@@ -6953,6 +6953,9 @@
           "idle": "待機",
           "unknown": "Role unknown"
         },
+        "roleSelect": "役割",
+        "roleRestart": "保存しました。無線サービスを再起動すると適用されます。",
+        "roleFailed": "役割を保存できませんでした。",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

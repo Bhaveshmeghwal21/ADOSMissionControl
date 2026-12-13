@@ -6953,6 +6953,9 @@
           "idle": "செயலற்ற",
           "unknown": "Role unknown"
         },
+        "roleSelect": "பங்கு",
+        "roleRestart": "சேமிக்கப்பட்டது. பயன்படுத்த ரேடியோ சேவைகளை மறுதொடக்கம் செய்யவும்.",
+        "roleFailed": "பங்கு சேமிக்கப்படவில்லை.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

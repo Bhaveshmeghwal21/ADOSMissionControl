@@ -6953,6 +6953,9 @@
           "idle": "Inactivo",
           "unknown": "Role unknown"
         },
+        "roleSelect": "Función",
+        "roleRestart": "Guardado. Reinicia los servicios de radio para aplicarlo.",
+        "roleFailed": "No se guardó la función.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

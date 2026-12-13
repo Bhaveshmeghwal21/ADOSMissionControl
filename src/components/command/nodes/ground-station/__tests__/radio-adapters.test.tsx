@@ -5,12 +5,13 @@
  * otherwise derived from the receive adapters) and one card per adapter.
  */
 
-import { describe, it, expect, afterEach } from "vitest";
-import { render, screen, cleanup, act } from "@testing-library/react";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { render, screen, cleanup, act, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../../../locales/en.json";
 import {
   adapterLossPct,
+  adapterRoleUpdate,
   diversitySummary,
   normalizeRadioAdapters,
 } from "@/lib/api/ground-station/radio-adapters";
@@ -64,6 +65,40 @@ describe("diversitySummary", () => {
     expect(diversitySummary(adapters, null, 0).gainRatio).toBeNull();
     expect(diversitySummary(adapters, null, null).gainRatio).toBeNull();
     expect(diversitySummary([], null, 1).bestSingleLossPct).toBeNull();
+  });
+});
+
+describe("adapter roles", () => {
+  const adapters = normalizeRadioAdapters(WIRE.slice(0, 3));
+
+  it("matches by USB path, else by MAC, else not at all", () => {
+    expect(adapterRoleUpdate(adapters[0], "mesh")).toEqual({ usb_path: "1-1.2", role: "mesh" });
+    expect(adapterRoleUpdate({ ...adapters[0], usb_path: null }, "rx")).toEqual({ mac: "02:00:00:00:01:01", role: "rx" });
+    expect(adapterRoleUpdate(adapters[1], "rx")).toBeNull();
+  });
+
+  it("offers a selector only for an adapter it can match, and says a restart applies the role", async () => {
+    const onSetRole = vi.fn().mockResolvedValue(undefined);
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <RadioAdaptersView adapters={adapters} summary={diversitySummary(adapters)} historyKey="gs-role" onSetRole={onSetRole} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    fireEvent.change(screen.getByRole("combobox", { name: "Role" }), { target: { value: "survey" } });
+    expect(onSetRole).toHaveBeenCalledWith(adapters[0], "survey");
+    await waitFor(() => expect(screen.getByText("Saved. Restart the radio services to apply it.")).toBeTruthy());
+  });
+
+  it("reports a write that failed", async () => {
+    const onSetRole = vi.fn().mockRejectedValue(new Error("422"));
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <RadioAdaptersView adapters={adapters} summary={diversitySummary(adapters)} historyKey="gs-role2" onSetRole={onSetRole} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Role" }), { target: { value: "idle" } });
+    await waitFor(() => expect(screen.getByText("The role was not saved.")).toBeTruthy());
   });
 });
 

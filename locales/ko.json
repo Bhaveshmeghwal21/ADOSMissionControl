@@ -6953,6 +6953,9 @@
           "idle": "유휴",
           "unknown": "Role unknown"
         },
+        "roleSelect": "역할",
+        "roleRestart": "저장했습니다. 적용하려면 무선 서비스를 다시 시작하세요.",
+        "roleFailed": "역할을 저장하지 못했습니다.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

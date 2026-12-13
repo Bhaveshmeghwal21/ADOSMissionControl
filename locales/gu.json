@@ -6953,6 +6953,9 @@
           "idle": "નિષ્ક્રિય",
           "unknown": "Role unknown"
         },
+        "roleSelect": "ભૂમિકા",
+        "roleRestart": "સાચવ્યું. લાગુ કરવા રેડિયો સેવાઓ ફરી શરૂ કરો.",
+        "roleFailed": "ભૂમિકા સાચવી શકાઈ નહીં.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

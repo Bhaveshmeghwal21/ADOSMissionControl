@@ -85,6 +85,43 @@ export async function getRadioAdapters(ctx: RequestContext): Promise<RadioAdapte
   };
 }
 
+/** `PUT /api/v1/radio/adapters/role` body: one matcher and the role. */
+export interface AdapterRoleUpdate {
+  usb_path?: string;
+  mac?: string;
+  role: RadioAdapterRole;
+}
+
+/** The stored assignment; the radio services apply it when they next start. */
+export interface AdapterRoleWritten {
+  matched_by: "usb_path" | "mac";
+  matcher: string;
+  role: RadioAdapterRole;
+  restart_required: boolean;
+}
+
+/** Give one adapter a role, matched by its USB path (else its MAC). */
+export function setAdapterRole(
+  ctx: RequestContext,
+  update: AdapterRoleUpdate,
+): Promise<AdapterRoleWritten> {
+  return gsRequest<AdapterRoleWritten>(ctx, "/api/v1/radio/adapters/role", {
+    method: "PUT",
+    body: JSON.stringify(update),
+  });
+}
+
+/** The role write for `adapter`, or null when it reports neither a USB path
+ * nor a MAC to match it by. */
+export function adapterRoleUpdate(
+  adapter: RadioAdapter,
+  role: RadioAdapterRole,
+): AdapterRoleUpdate | null {
+  if (adapter.usb_path) return { usb_path: adapter.usb_path, role };
+  if (adapter.mac) return { mac: adapter.mac, role };
+  return null;
+}
+
 /** Loss percentage for one adapter: lost / (received + lost). Null when the
  * adapter has seen no traffic. */
 export function adapterLossPct(a: RadioAdapter): number | null {

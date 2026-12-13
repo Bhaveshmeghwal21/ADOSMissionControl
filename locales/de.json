@@ -6953,6 +6953,9 @@
           "idle": "Inaktiv",
           "unknown": "Role unknown"
         },
+        "roleSelect": "Rolle",
+        "roleRestart": "Gespeichert. Starte die Funkdienste neu, um sie anzuwenden.",
+        "roleFailed": "Die Rolle wurde nicht gespeichert.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

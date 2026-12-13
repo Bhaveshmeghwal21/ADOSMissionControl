@@ -6953,6 +6953,9 @@
           "idle": "निष्क्रिय",
           "unknown": "Role unknown"
         },
+        "roleSelect": "भूमिका",
+        "roleRestart": "सहेजा गया। लागू करने के लिए रेडियो सेवाएँ फिर से शुरू करें।",
+        "roleFailed": "भूमिका सहेजी नहीं गई।",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

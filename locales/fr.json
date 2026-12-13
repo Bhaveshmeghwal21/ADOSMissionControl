@@ -6953,6 +6953,9 @@
           "idle": "Inactif",
           "unknown": "Role unknown"
         },
+        "roleSelect": "Rôle",
+        "roleRestart": "Enregistré. Redémarrez les services radio pour l'appliquer.",
+        "roleFailed": "Le rôle n'a pas été enregistré.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

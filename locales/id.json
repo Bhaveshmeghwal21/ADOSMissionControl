@@ -6953,6 +6953,9 @@
           "idle": "Diam",
           "unknown": "Role unknown"
         },
+        "roleSelect": "Peran",
+        "roleRestart": "Tersimpan. Mulai ulang layanan radio untuk menerapkannya.",
+        "roleFailed": "Peran tidak tersimpan.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

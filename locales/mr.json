@@ -6953,6 +6953,9 @@
           "idle": "निष्क्रिय",
           "unknown": "Role unknown"
         },
+        "roleSelect": "भूमिका",
+        "roleRestart": "जतन केले. लागू करण्यासाठी रेडिओ सेवा पुन्हा सुरू करा.",
+        "roleFailed": "भूमिका जतन झाली नाही.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",

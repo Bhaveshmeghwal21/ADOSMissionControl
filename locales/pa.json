@@ -6953,6 +6953,9 @@
           "idle": "ਨਿਸ਼ਕਿਰਿਆ",
           "unknown": "Role unknown"
         },
+        "roleSelect": "ਭੂਮਿਕਾ",
+        "roleRestart": "ਸੰਭਾਲਿਆ ਗਿਆ। ਲਾਗੂ ਕਰਨ ਲਈ ਰੇਡੀਓ ਸੇਵਾਵਾਂ ਮੁੜ ਸ਼ੁਰੂ ਕਰੋ।",
+        "roleFailed": "ਭੂਮਿਕਾ ਸੰਭਾਲੀ ਨਹੀਂ ਗਈ।",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",
