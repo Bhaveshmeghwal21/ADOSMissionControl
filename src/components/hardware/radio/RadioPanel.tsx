@@ -46,7 +46,10 @@ export function RadioPanel() {
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   const [calibrateOpen, setCalibrateOpen] = useState(false);
 
-  const { wfbTxPowerDbm, wfbTxReadbackDbm, pollError } = useLinkHealthPoll(agentUrl, apiKey);
+  const { wfbTxPowerDbm, wfbTxReadbackDbm, radioPath, pollError } = useLinkHealthPoll(
+    agentUrl,
+    apiKey,
+  );
   const {
     hostname,
     receiverName,
@@ -173,6 +176,8 @@ export function RadioPanel() {
         fecLost={fecLost}
         driver={driver}
         iface={iface}
+        radioBackend={radioPath.backend}
+        radiodVersion={radioPath.radiodVersion}
         snrDb={snrDb}
         noiseDbm={noiseDbm}
         lossPercent={lossPercent}

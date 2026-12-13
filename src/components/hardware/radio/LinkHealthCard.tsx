@@ -47,6 +47,10 @@ export interface LinkHealthCardProps {
   fecLost: number | null;
   driver: string | null;
   iface: string | null;
+  /** `kernel` or `userspace`; the row renders only once the radio reports it. */
+  radioBackend?: string | null;
+  /** The userspace radio driver's version. */
+  radiodVersion?: string | null;
   // Receive-side link quality. Optional — the local LAN poll omits them
   // and the radio reports them only once it has a reading, so each row
   // only renders when a value arrives.
@@ -133,6 +137,8 @@ export function LinkHealthCard({
   fecLost,
   driver,
   iface,
+  radioBackend,
+  radiodVersion,
   snrDb,
   noiseDbm,
   lossPercent,
@@ -356,6 +362,16 @@ export function LinkHealthCard({
         ) : null}
         {driver ? <StatRow label={t("driver")} value={driver} /> : null}
         {iface ? <StatRow label={t("iface")} value={iface} /> : null}
+        {radioBackend ? (
+          <StatRow
+            label={t("radioPath")}
+            value={
+              radioBackend === "userspace"
+                ? t("radioPathUserspace", { version: radiodVersion ?? "" }).trim()
+                : t("radioPathKernel")
+            }
+          />
+        ) : null}
       </dl>
     </section>
   );
