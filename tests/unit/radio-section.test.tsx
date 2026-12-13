@@ -48,6 +48,8 @@ function setRadio(
     mcsIndex: number | null;
     snrDb: number | null;
     mcsLadderCap?: number | null;
+    backend?: "kernel" | "userspace" | null;
+    peerWidths?: number | null;
   } | null,
 ) {
   const { focusedDeviceId: _f, byDevice: _b, ...slice } =
@@ -144,10 +146,24 @@ describe("RadioSection link fields", () => {
     expect(screen.getByText(/Link tab's power slider/)).toBeTruthy();
   });
 
-  it("offers no channel-width control — the transmitter is pinned to 20 MHz", () => {
+  it("offers no channel width on the kernel path or before the peer advertises widths", () => {
     renderSection("drone");
-    expect(screen.queryByText(/bandwidth/i)).toBeNull();
     expect(screen.queryByText(/channel width/i)).toBeNull();
+    setRadio({ mcsIndex: 1, snrDb: 20, backend: "kernel", peerWidths: 0b0_1111 });
+    renderSection("drone");
+    expect(screen.queryByText(/channel width/i)).toBeNull();
+    setRadio({ mcsIndex: 1, snrDb: 20, backend: "userspace", peerWidths: null });
+    renderSection("drone");
+    expect(screen.queryByText(/channel width/i)).toBeNull();
+  });
+
+  it("offers only the widths the paired radio advertises, on the userspace path", () => {
+    // The peer advertises 20 and 40 MHz only.
+    setRadio({ mcsIndex: 1, snrDb: 20, backend: "userspace", peerWidths: 0b0_1100 });
+    renderSection("drone", withWfb({ width_mhz: 20 }));
+    fireEvent.click(screen.getByRole("combobox", { name: /^channel width$/i }));
+    const options = within(screen.getByRole("listbox")).getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["20 MHz", "40 MHz"]);
   });
 });
 

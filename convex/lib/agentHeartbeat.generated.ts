@@ -146,6 +146,7 @@ export interface RadioBlock {
   adapter_usb_degraded: boolean | null;
   adapter_usb_speed_mbps: number | null;
   auto_pair_enabled: boolean | null;
+  backend?: string | null;
   bandwidth_mhz: number | null;
   bitrate_kbps: number | null;
   channel: number | null;
@@ -164,6 +165,7 @@ export interface RadioBlock {
   paired: boolean;
   paired_at: string | null;
   paired_with_device_id: string | null;
+  peer_widths?: number | null;
   phy_muted: boolean | null;
   public_key_fingerprint: string | null;
   reacquire_kills: number | null;

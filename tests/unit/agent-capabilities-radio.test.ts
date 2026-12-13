@@ -143,6 +143,8 @@ describe("agent-capabilities-store radio", () => {
         acquireState: null,
         channelLocked: null,
         rfUnverified: null,
+        backend: null,
+        peerWidths: null,
         reacquireKills: null,
         rxZombieKills: null,
         validRxPacketsPerS: null,

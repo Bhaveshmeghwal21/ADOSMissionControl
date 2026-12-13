@@ -40,6 +40,9 @@ export const MOCK_RADIO: Partial<RadioState> = {
   // The demo link decodes on the ground, so the radio's transmit-proof
   // verdict is an explicit false (proven), not an absent reading.
   rfUnverified: false,
+  // The demo radio runs the userspace driver, its peer advertising 5-40 MHz.
+  backend: "userspace",
+  peerWidths: 0b0_1111,
   rssiDbm: -44,
   snrDb: 32,
   bitrateKbps: 18500,

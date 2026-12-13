@@ -163,6 +163,22 @@ export function RadioSection({
     baseRung !== null && liveCap !== null && liveCap < LADDER_CEILING_MCS
       ? t("rungCapped", { rung: baseRung, cap: liveCap })
       : baseRung;
+  // Channel width is a userspace-driver feature, and a width is only worth
+  // offering when the paired radio advertises it (bit 0..4 = 5/10/20/40/80).
+  const peerWidths = radio?.backend === "userspace" ? radio.peerWidths : null;
+  const widthOptions =
+    peerWidths === null
+      ? []
+      : (
+          [
+            [5, 0, t("width5")],
+            [10, 1, t("width10")],
+            [20, 2, t("width20")],
+            [40, 3, t("width40")],
+          ] as const
+        )
+          .filter(([, bit]) => (peerWidths & (1 << bit)) !== 0)
+          .map(([mhz, , label]) => ({ value: String(mhz), label }));
 
   return (
     <Section title={t("title")} icon={RadioTower} blurb={t("blurb")}>
@@ -243,6 +259,17 @@ export function RadioSection({
           readOnly={readOnly}
           setValue={setValue}
         />
+        {widthOptions.length > 0 && (
+          <ConfigSelectField
+            configKey="video.wfb.width_mhz"
+            label={t("widthLabel")}
+            hint={t("widthHint")}
+            options={widthOptions}
+            config={config}
+            readOnly={readOnly}
+            setValue={setValue}
+          />
+        )}
       </div>
 
       {/* Modulation — the manual rung disappears while the ladder owns it, so

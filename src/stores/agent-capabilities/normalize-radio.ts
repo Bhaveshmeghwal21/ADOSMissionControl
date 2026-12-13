@@ -187,6 +187,9 @@ export function normalizeRadio(raw: unknown): RadioState | null {
     // UI reads as "no verdict". Defaulting to false here would fabricate a
     // claim that the transmit path had been proven.
     rfUnverified: typeof r.rfUnverified === "boolean" ? r.rfUnverified : null,
+    backend:
+      r.backend === "kernel" || r.backend === "userspace" ? r.backend : null,
+    peerWidths: num(r.peerWidths),
     reacquireKills: num(r.reacquireKills),
     rxZombieKills: num(r.rxZombieKills),
     validRxPacketsPerS: num(r.validRxPacketsPerS),
