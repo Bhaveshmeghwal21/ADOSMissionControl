@@ -1473,7 +1473,11 @@
       "wsLocalhost14550": "ws://localhost:14550"
     },
     "disconnect": "연결 해제",
-    "disconnectNamed": "{name} 연결 해제"
+    "disconnectNamed": "{name} 연결 해제",
+    "usbRadio": "USB 무선기 (로컬)",
+    "usbRadioRunning": "실행 중",
+    "usbRadioStarting": "시작 중",
+    "usbRadioUse": "사용"
   },
   "droneDetail": {
     "overview": "개요",

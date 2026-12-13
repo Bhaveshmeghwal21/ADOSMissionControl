@@ -1473,7 +1473,11 @@
       "wsLocalhost14550": "ws://localhost:14550"
     },
     "disconnect": "துண்டி",
-    "disconnectNamed": "{name} ஐத் துண்டி"
+    "disconnectNamed": "{name} ஐத் துண்டி",
+    "usbRadio": "USB ரேடியோ (உள்ளூர்)",
+    "usbRadioRunning": "இயங்குகிறது",
+    "usbRadioStarting": "தொடங்குகிறது",
+    "usbRadioUse": "பயன்படுத்து"
   },
   "droneDetail": {
     "overview": "ஓவர்வியூ",

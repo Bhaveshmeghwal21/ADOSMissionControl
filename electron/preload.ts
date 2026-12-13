@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { RadioStatus } from "./radio-sidecars";
 import type { UpdateStatus } from "./updater";
 
 contextBridge.exposeInMainWorld("electronAPI", {
@@ -47,6 +48,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
       ipcRenderer.on("net:peer", handler);
       return () => ipcRenderer.removeListener("net:peer", handler);
     },
+  },
+
+  // The USB radio sidecars: whether the app carries them, whether each runs,
+  // and where vehicle MAVLink arrives.
+  radio: {
+    status: (): Promise<RadioStatus> => ipcRenderer.invoke("radio:status"),
   },
 
   // Paired-node API keys are sealed with the OS key store in the main process;

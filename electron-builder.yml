@@ -25,6 +25,11 @@ extraResources:
     to: "standalone"
   - from: ".next/static"
     to: "standalone/.next/static"
+  # The USB radio sidecars (ados-radiod, ados-linkd, ados-wfb-plane and
+  # mediamtx) for the platform being built, placed under build/radio/<os>-<arch>
+  # before packaging. A build without them ships no radio and runs no sidecars.
+  - from: "build/radio/${os}-${arch}"
+    to: "radio"
 
 mac:
   # There is no Developer ID certificate available to the release build, so the

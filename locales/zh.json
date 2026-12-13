@@ -1473,7 +1473,11 @@
       "wsLocalhost14550": "ws://localhost:14550"
     },
     "disconnect": "断开连接",
-    "disconnectNamed": "断开 {name}"
+    "disconnectNamed": "断开 {name}",
+    "usbRadio": "USB 电台（本地）",
+    "usbRadioRunning": "运行中",
+    "usbRadioStarting": "启动中",
+    "usbRadioUse": "使用"
   },
   "droneDetail": {
     "overview": "概览",

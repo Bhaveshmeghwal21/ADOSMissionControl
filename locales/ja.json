@@ -1473,7 +1473,11 @@
       "wsLocalhost14550": "ws://localhost:14550"
     },
     "disconnect": "切断",
-    "disconnectNamed": "{name} を切断"
+    "disconnectNamed": "{name} を切断",
+    "usbRadio": "USB 無線機（ローカル）",
+    "usbRadioRunning": "動作中",
+    "usbRadioStarting": "起動中",
+    "usbRadioUse": "使用"
   },
   "droneDetail": {
     "overview": "概要",

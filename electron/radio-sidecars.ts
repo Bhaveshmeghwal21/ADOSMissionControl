@@ -1,0 +1,197 @@
+import { spawn, type ChildProcess } from "child_process";
+import { app, ipcMain, type BrowserWindow } from "electron";
+import fs from "fs";
+import path from "path";
+import { fromMainFrame } from "./ipc-guard";
+
+/**
+ * The USB radio sidecars of the desktop app: the radio driver daemon
+ * (`ados-radiod serve`) and the desktop ground link (`ados-linkd`), which
+ * sends the vehicle's MAVLink to `127.0.0.1:14550` and serves video over WHEP
+ * from its media server on `127.0.0.1:8889`.
+ *
+ * Each runs under `ados-linkd win-job`, which ends it when the app's pipe to
+ * the helper closes (the app quit or crashed) and, on Windows, holds it in a
+ * kill-on-close job object. A sidecar that exits is started again after
+ * {@link RESTART_DELAY_MS}, with no attempt cap. The binaries ship under the
+ * app's `resources/radio/`; an app built without them runs no sidecars.
+ */
+
+/** Delay before a sidecar that exited is started again. */
+export const RESTART_DELAY_MS = 2000;
+
+/** Where vehicle MAVLink arrives for the app's UDP connection. */
+export const LOCAL_MAVLINK = { host: "127.0.0.1", port: 14550 } as const;
+
+export interface SidecarSpec {
+  name: string;
+  program: string;
+  args: string[];
+}
+
+export interface SidecarStatus {
+  name: string;
+  running: boolean;
+  starts: number;
+  lastExitCode: number | null;
+}
+
+export interface RadioStatus {
+  bundled: boolean;
+  sidecars: SidecarStatus[];
+  mavlink: typeof LOCAL_MAVLINK;
+}
+
+/** The sidecars to run from `dir`, or null when the radio binaries are not
+ *  all there. The driver comes first so the link finds its socket. */
+export function sidecarSpecs(
+  dir: string,
+  platform: NodeJS.Platform,
+  exists: (p: string) => boolean = fs.existsSync,
+): SidecarSpec[] | null {
+  const suffix = platform === "win32" ? ".exe" : "";
+  const bin = (name: string) => path.join(dir, `${name}${suffix}`);
+  const needed = ["ados-radiod", "ados-linkd", "ados-wfb-plane", "mediamtx"].map(bin);
+  if (!needed.every(exists)) return null;
+  const helper = bin("ados-linkd");
+  return [
+    { name: "ados-radiod", program: helper, args: ["win-job", bin("ados-radiod"), "serve"] },
+    {
+      name: "ados-linkd",
+      program: helper,
+      args: ["win-job", helper, "--mavlink", `${LOCAL_MAVLINK.host}:${LOCAL_MAVLINK.port}`],
+    },
+  ];
+}
+
+/** The sidecars' environment: the radio directory as the binaries directory
+ *  (the link finds its plane binary there) and first on PATH (the media
+ *  server is found by name). */
+export function sidecarEnv(dir: string, base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const pathKey = Object.keys(base).find((k) => k.toUpperCase() === "PATH") ?? "PATH";
+  const current = base[pathKey];
+  return {
+    ...base,
+    ADOS_BIN_DIR: dir,
+    [pathKey]: current ? `${dir}${path.delimiter}${current}` : dir,
+  };
+}
+
+type Spawn = (spec: SidecarSpec, env: NodeJS.ProcessEnv) => ChildProcess;
+
+const defaultSpawn: Spawn = (spec, env) =>
+  spawn(spec.program, spec.args, {
+    env,
+    // The helper ends the sidecar when this pipe closes.
+    stdio: ["pipe", "inherit", "inherit"],
+    windowsHide: true,
+  });
+
+/** Runs the sidecars and starts each again whenever it exits. */
+export class RadioSidecars {
+  private readonly children = new Map<string, ChildProcess>();
+  private readonly status = new Map<string, SidecarStatus>();
+  private readonly timers = new Set<NodeJS.Timeout>();
+  private stopped = false;
+
+  constructor(
+    private readonly specs: SidecarSpec[] | null,
+    private readonly env: NodeJS.ProcessEnv,
+    private readonly spawnFn: Spawn = defaultSpawn,
+  ) {}
+
+  start(): void {
+    for (const spec of this.specs ?? []) {
+      this.status.set(spec.name, { name: spec.name, running: false, starts: 0, lastExitCode: null });
+      this.run(spec);
+    }
+  }
+
+  private run(spec: SidecarSpec): void {
+    if (this.stopped) return;
+    const st = this.status.get(spec.name)!;
+    let child: ChildProcess;
+    try {
+      child = this.spawnFn(spec, this.env);
+    } catch (err) {
+      console.error(`[radio] ${spec.name} did not start:`, err);
+      this.later(spec);
+      return;
+    }
+    st.running = true;
+    st.starts += 1;
+    this.children.set(spec.name, child);
+    let ended = false;
+    const end = (code: number | null) => {
+      if (ended) return;
+      ended = true;
+      st.running = false;
+      st.lastExitCode = code;
+      this.children.delete(spec.name);
+      if (!this.stopped) {
+        console.warn(`[radio] ${spec.name} exited (${code}); restarting`);
+        this.later(spec);
+      }
+    };
+    child.on("exit", (code) => end(code));
+    child.on("error", (err) => {
+      console.error(`[radio] ${spec.name}:`, err);
+      end(null);
+    });
+  }
+
+  private later(spec: SidecarSpec): void {
+    const t = setTimeout(() => {
+      this.timers.delete(t);
+      this.run(spec);
+    }, RESTART_DELAY_MS);
+    this.timers.add(t);
+  }
+
+  current(): RadioStatus {
+    return {
+      bundled: this.specs !== null,
+      sidecars: [...this.status.values()].map((s) => ({ ...s })),
+      mavlink: LOCAL_MAVLINK,
+    };
+  }
+
+  /** Stop restarting and end every sidecar: the closed pipe ends it through
+   *  its helper, and the helper itself is killed. */
+  stop(): void {
+    this.stopped = true;
+    for (const t of this.timers) clearTimeout(t);
+    this.timers.clear();
+    for (const child of this.children.values()) {
+      child.stdin?.end();
+      child.kill();
+    }
+    this.children.clear();
+  }
+}
+
+let sidecars: RadioSidecars | null = null;
+
+/** The bundled radio directory: `resources/radio` in a packaged app, the
+ *  `ADOS_RADIO_DIR` override in development. */
+function radioDir(): string | null {
+  if (app.isPackaged) return path.join(process.resourcesPath, "radio");
+  return process.env.ADOS_RADIO_DIR || null;
+}
+
+/** Start the sidecars (when the app carries them) and answer `radio:status`
+ *  to the main window's own frame. Demo mode runs none. */
+export function setupRadioSidecars(window: BrowserWindow, port: number, demo: boolean): void {
+  const dir = demo ? null : radioDir();
+  sidecars = new RadioSidecars(dir ? sidecarSpecs(dir, process.platform) : null, sidecarEnv(dir ?? "", process.env));
+  sidecars.start();
+  ipcMain.handle("radio:status", (e): RadioStatus => {
+    if (!fromMainFrame(e, window, port)) throw new Error("radio:status: unauthorized sender");
+    return sidecars!.current();
+  });
+}
+
+/** End the sidecars on quit. */
+export function stopRadioSidecars(): void {
+  sidecars?.stop();
+}

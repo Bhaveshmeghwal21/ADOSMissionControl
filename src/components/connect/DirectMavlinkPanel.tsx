@@ -32,6 +32,7 @@ import {
 } from "@/lib/connect/connection-methods";
 import { DEFAULT_BRIDGE_URL } from "@/lib/protocol/transport/net-mavlink";
 import { useDroneManager } from "@/stores/drone-manager";
+import { UsbRadioPreset } from "./UsbRadioPreset";
 import { savePreset, type ConnectionPreset } from "@/lib/connection-presets";
 import { randomId } from "@/lib/utils";
 import { Usb, Zap, Save, Star, History } from "lucide-react";
@@ -312,6 +313,8 @@ export function DirectMavlinkPanel({ onClose }: { onClose: () => void }) {
               connectDisabled={linkTargetMissing}
             />
           ) : selected === "udp" ? (
+            <>
+            <UsbRadioPreset onUse={setUdpValue} />
             <NetEndpointPanel
               proto="udp"
               value={udpValue}
@@ -322,6 +325,7 @@ export function DirectMavlinkPanel({ onClose }: { onClose: () => void }) {
               targetDroneId={linkTarget}
               connectDisabled={linkTargetMissing}
             />
+            </>
           ) : selected === "tcp" ? (
             <NetEndpointPanel
               proto="tcp"

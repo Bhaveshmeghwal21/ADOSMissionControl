@@ -1473,7 +1473,11 @@
       "wsLocalhost14550": "ws://localhost:14550"
     },
     "disconnect": "ડિસ્કનેક્ટ કરો",
-    "disconnectNamed": "{name} ડિસ્કનેક્ટ કરો"
+    "disconnectNamed": "{name} ડિસ્કનેક્ટ કરો",
+    "usbRadio": "USB રેડિયો (સ્થાનિક)",
+    "usbRadioRunning": "ચાલુ",
+    "usbRadioStarting": "શરૂ થઈ રહ્યું છે",
+    "usbRadioUse": "વાપરો"
   },
   "droneDetail": {
     "overview": "ઝાંખી",

@@ -9,6 +9,7 @@ import { applyNavigationPolicy, createMainWindow } from "./window";
 import { setupAutoUpdater } from "./updater";
 import { setupNetSockets, closeAllSockets } from "./net-sockets";
 import { setupLocalNodeKeys } from "./local-node-keys";
+import { setupRadioSidecars, stopRadioSidecars } from "./radio-sidecars";
 
 // Enable Chromium features required by Command GCS
 app.commandLine.appendSwitch("enable-features", "WebSerial,WebUSB");
@@ -87,6 +88,10 @@ app.whenReady().then(async () => {
     // Paired-node API keys sealed with the OS key store.
     setupLocalNodeKeys(win, port);
 
+    // The USB radio sidecars (radio driver and desktop ground link), when the
+    // app carries them.
+    setupRadioSidecars(win, port, isDemoMode);
+
     // Setup auto-updater (silent check on startup)
     setupAutoUpdater(win, port);
 
@@ -104,6 +109,7 @@ app.whenReady().then(async () => {
     // The forked Next child survives this path otherwise: no window ever
     // existed, so `window-all-closed` never fires and every FAILED launch
     // leaked another server holding the port.
+    stopRadioSidecars();
     await stopServer().catch(() => undefined);
     const details = err?.stack || err?.message || String(err);
     // The stack goes to a file the operator can attach, not into the box.
@@ -153,6 +159,7 @@ app.on("will-quit", (event) => {
   event.preventDefault();
   teardownDone = true;
   closeAllSockets("app quitting");
+  stopRadioSidecars();
   void stopServer()
     .catch((err) => console.error("[main] stopServer failed:", err))
     .finally(() => app.exit(0));
