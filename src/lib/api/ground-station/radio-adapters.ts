@@ -15,6 +15,8 @@ const ADAPTER_ROLES: Record<RadioAdapterRole, true> = {
   rx: true,
   tx: true,
   mesh: true,
+  survey: true,
+  idle: true,
 };
 
 const num = (v: unknown): number | null =>

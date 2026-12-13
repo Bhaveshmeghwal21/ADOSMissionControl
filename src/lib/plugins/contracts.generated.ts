@@ -35,6 +35,7 @@ export const SIDECAR_VERSIONS = {
   "wfb-stats": 3,
   "hop-supervisor": 1,
   "peer-presence": 1,
+  "channel-survey": 1,
   "mgmt-link": 1,
   "mgmt-failover": 1,
   "usb-rehome": 1,
@@ -313,6 +314,13 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     transport: "/run/ados/peer-presence.json",
     status: "sidecar",
     description: "The drone's view of its one ground peer from the presence beacon: the peer's channel and when it was last heard.",
+  },
+  "channel-survey": {
+    version: 1,
+    wire: "json",
+    transport: "/run/ados/channel-survey.json",
+    status: "sidecar",
+    description: "Channel activity a survey-role adapter measured on the userspace radio driver, one entry per surveyed channel (CCA busy events, false alarms and frames per second, and the busy score the hop target ranks by, lower is quieter). Rewritten after every pass over the channels.",
   },
   "mgmt-link": {
     version: 1,

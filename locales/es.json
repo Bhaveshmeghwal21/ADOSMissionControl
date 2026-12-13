@@ -6947,6 +6947,8 @@
           "rx": "RX",
           "tx": "TX",
           "mesh": "Mesh",
+          "survey": "Sondeo",
+          "idle": "Inactivo",
           "unknown": "Role unknown"
         },
         "txBadge": "TX",

@@ -6947,6 +6947,8 @@
           "rx": "RX",
           "tx": "TX",
           "mesh": "Mesh",
+          "survey": "조사",
+          "idle": "유휴",
           "unknown": "Role unknown"
         },
         "txBadge": "TX",

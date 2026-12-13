@@ -6947,6 +6947,8 @@
           "rx": "RX",
           "tx": "TX",
           "mesh": "Mesh",
+          "survey": "Survei",
+          "idle": "Diam",
           "unknown": "Role unknown"
         },
         "txBadge": "TX",
