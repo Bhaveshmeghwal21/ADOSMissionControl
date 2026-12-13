@@ -16,6 +16,8 @@ import {
   RadioSidecars,
   sidecarEnv,
   sidecarSpecs,
+  udevInstallCommand,
+  UDEV_RULE,
   type SidecarSpec,
 } from "../../../electron/radio-sidecars";
 
@@ -47,6 +49,20 @@ describe("sidecarSpecs", () => {
     const missingPlane = (p: string) => !p.includes("ados-wfb-plane");
     expect(sidecarSpecs(dir, "linux", missingPlane)).toBeNull();
     expect(sidecarSpecs(dir, "linux", () => true)![0].args[1]).toBe(path.join(dir, "ados-radiod"));
+  });
+});
+
+describe("udevInstallCommand", () => {
+  const dst = `/etc/udev/rules.d/${UDEV_RULE}`;
+
+  it("installs the bundled rule on Linux only while it is missing", () => {
+    const cmd = udevInstallCommand("/opt/app/radio", "linux", (p) => p !== dst)!;
+    expect(cmd.slice(0, 3)).toEqual(["pkexec", "sh", "-c"]);
+    expect(cmd[3]).toContain(`'${path.join("/opt/app/radio", UDEV_RULE)}' '${dst}'`);
+    expect(cmd[3]).toContain("udevadm trigger");
+    expect(udevInstallCommand("/opt/app/radio", "linux", () => true)).toBeNull();
+    expect(udevInstallCommand("/opt/app/radio", "linux", () => false)).toBeNull();
+    expect(udevInstallCommand("/opt/app/radio", "darwin", (p) => p !== dst)).toBeNull();
   });
 });
 

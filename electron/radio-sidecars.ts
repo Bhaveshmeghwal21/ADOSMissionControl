@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "child_process";
+import { spawn, spawnSync, type ChildProcess } from "child_process";
 import { app, ipcMain, type BrowserWindow } from "electron";
 import fs from "fs";
 import path from "path";
@@ -62,6 +62,24 @@ export function sidecarSpecs(
       args: ["win-job", helper, "--mavlink", `${LOCAL_MAVLINK.host}:${LOCAL_MAVLINK.port}`],
     },
   ];
+}
+
+/** The udev rule that lets the logged-in user open the radio on Linux. */
+export const UDEV_RULE = "70-ados-radiod-desktop.rules";
+const UDEV_DIR = "/etc/udev/rules.d";
+
+/** On Linux, the privileged command that installs the bundled udev rule and
+ *  applies it, or null when it is installed already or not bundled. */
+export function udevInstallCommand(
+  dir: string,
+  platform: NodeJS.Platform,
+  exists: (p: string) => boolean = fs.existsSync,
+): string[] | null {
+  const src = path.join(dir, UDEV_RULE);
+  const dst = `${UDEV_DIR}/${UDEV_RULE}`;
+  if (platform !== "linux" || !exists(src) || exists(dst)) return null;
+  const script = `install -m 0644 '${src}' '${dst}' && udevadm control --reload-rules && udevadm trigger --subsystem-match=usb`;
+  return ["pkexec", "sh", "-c", script];
 }
 
 /** The sidecars' environment: the radio directory as the binaries directory
@@ -183,6 +201,13 @@ function radioDir(): string | null {
  *  to the main window's own frame. Demo mode runs none. */
 export function setupRadioSidecars(window: BrowserWindow, port: number, demo: boolean): void {
   const dir = demo ? null : radioDir();
+  const udev = dir ? udevInstallCommand(dir, process.platform) : null;
+  if (udev) {
+    // One authentication prompt the first time; without the rule the driver
+    // cannot open the radio as this user.
+    const r = spawnSync(udev[0], udev.slice(1), { stdio: "inherit" });
+    if (r.status !== 0) console.warn("[radio] udev rule not installed; the radio stays closed to this user");
+  }
   sidecars = new RadioSidecars(dir ? sidecarSpecs(dir, process.platform) : null, sidecarEnv(dir ?? "", process.env));
   sidecars.start();
   ipcMain.handle("radio:status", (e): RadioStatus => {
