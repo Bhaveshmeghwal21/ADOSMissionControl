@@ -6177,6 +6177,8 @@
       "partitioned": "Partitioned",
       "meshId": "Mesh id",
       "peers": "Peers",
+      "carrier": "キャリア",
+      "carrierRaw": "RAW インジェクション",
       "selectedGateway": "Selected gateway",
       "noGateway": "(none)",
       "neighbors": "Neighbors",

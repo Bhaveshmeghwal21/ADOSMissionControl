@@ -2,8 +2,8 @@
 
 /**
  * @module MeshHealthCard
- * @description batman-adv health summary: mesh id, peer count, partition
- * indicator, selected gateway. Renders an empty state when mesh is down
+ * @description batman-adv health summary: mesh id, peer count, carrier,
+ * partition indicator, selected gateway. Renders an empty state when mesh is down
  * or when the role is direct.
  * @license GPL-3.0-only
  */
@@ -61,7 +61,7 @@ export function MeshHealthCard() {
         </div>
       </div>
       {error ? <div className="text-xs text-status-error">{error}</div> : null}
-      <div className="grid grid-cols-3 gap-4 text-xs">
+      <div className="grid grid-cols-4 gap-4 text-xs">
         <div>
           <div className="text-text-tertiary uppercase tracking-wider">
             {t("meshId")}
@@ -73,6 +73,14 @@ export function MeshHealthCard() {
             {t("peers")}
           </div>
           <div className="font-mono text-text-primary">{health.peer_count}</div>
+        </div>
+        <div>
+          <div className="text-text-tertiary uppercase tracking-wider">
+            {t("carrier")}
+          </div>
+          <div className="font-mono text-text-primary" title={health.mesh_iface ?? undefined}>
+            {health.carrier === "raw" ? t("carrierRaw") : (health.carrier ?? "--")}
+          </div>
         </div>
         <div>
           <div className="text-text-tertiary uppercase tracking-wider">

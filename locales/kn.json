@@ -6177,6 +6177,8 @@
       "partitioned": "Partitioned",
       "meshId": "Mesh id",
       "peers": "Peers",
+      "carrier": "ಕ್ಯಾರಿಯರ್",
+      "carrierRaw": "ರಾ ಇಂಜೆಕ್ಷನ್",
       "selectedGateway": "Selected gateway",
       "noGateway": "(none)",
       "neighbors": "Neighbors",

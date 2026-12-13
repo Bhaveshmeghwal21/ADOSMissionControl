@@ -36,6 +36,7 @@ export const SIDECAR_VERSIONS = {
   "hop-supervisor": 1,
   "peer-presence": 1,
   "channel-survey": 1,
+  "air-relay": 1,
   "mgmt-link": 1,
   "mgmt-failover": 1,
   "usb-rehome": 1,
@@ -321,6 +322,13 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     transport: "/run/ados/channel-survey.json",
     status: "sidecar",
     description: "Channel activity a survey-role adapter measured on the userspace radio driver, one entry per surveyed channel (CCA busy events, false alarms and frames per second, and the busy score the hop target ranks by, lower is quieter). Rewritten after every pass over the channels.",
+  },
+  "air-relay": {
+    version: 1,
+    wire: "json",
+    transport: "/run/ados/air-relay.json",
+    status: "sidecar",
+    description: "The airborne relay on a drone running video.wfb.role relay: the relayed upstream slot, the upstream and downstream adapters and channels, and cumulative counts of frames forwarded each way and duplicates dropped. Rewritten every two seconds while the relay runs.",
   },
   "mgmt-link": {
     version: 1,
