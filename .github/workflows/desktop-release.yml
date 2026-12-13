@@ -115,6 +115,36 @@ jobs:
       - name: Compile Electron
         run: npm run electron:compile
 
+      # The USB radio sidecars, only when the repository variable MC_RADIO is
+      # "true" (the radio driver must have a published release by then);
+      # without it the app ships no radio, as before.
+      - name: Read the radio pins
+        if: vars.MC_RADIO == 'true'
+        id: radio
+        shell: bash
+        run: echo "agent=v$(node -p 'require("./radio-sidecars.json").agent')" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the drone agent for the radio sidecars
+        if: vars.MC_RADIO == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: altnautica/ADOSDroneAgent
+          ref: refs/tags/${{ steps.radio.outputs.agent }}
+          path: agent
+
+      - name: Build and fetch the radio sidecars
+        if: vars.MC_RADIO == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for t in x86_64-apple-darwin aarch64-apple-darwin; do
+            rustup target add "$t"
+            cargo build --release --locked --manifest-path agent/crates/Cargo.toml --target "$t" \
+              -p ados-linkd -p ados-radio --bin ados-linkd --bin ados-wfb-plane
+          done
+          node scripts/fetch-radio-sidecars.mjs --platform mac --arch x64 --agent-target-dir agent/crates/target
+          node scripts/fetch-radio-sidecars.mjs --platform mac --arch arm64 --agent-target-dir agent/crates/target
+
       - name: Build macOS app
         run: npx electron-builder --mac --publish always
         env:
@@ -152,6 +182,35 @@ jobs:
       - name: Compile Electron
         run: npm run electron:compile
 
+      # The USB radio sidecars, only when the repository variable MC_RADIO is
+      # "true" (the radio driver must have a published release by then);
+      # without it the app ships no radio, as before.
+      - name: Read the radio pins
+        if: vars.MC_RADIO == 'true'
+        id: radio
+        shell: bash
+        run: echo "agent=v$(node -p 'require("./radio-sidecars.json").agent')" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the drone agent for the radio sidecars
+        if: vars.MC_RADIO == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: altnautica/ADOSDroneAgent
+          ref: refs/tags/${{ steps.radio.outputs.agent }}
+          path: agent
+
+      - name: Build and fetch the radio sidecars
+        if: vars.MC_RADIO == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for t in x86_64-pc-windows-msvc; do
+            rustup target add "$t"
+            cargo build --release --locked --manifest-path agent/crates/Cargo.toml --target "$t" \
+              -p ados-linkd -p ados-radio --bin ados-linkd --bin ados-wfb-plane
+          done
+          node scripts/fetch-radio-sidecars.mjs --platform win --arch x64 --agent-target-dir agent/crates/target
+
       - name: Build Windows app
         run: npx electron-builder --win --publish always
         env:
@@ -188,6 +247,35 @@ jobs:
 
       - name: Compile Electron
         run: npm run electron:compile
+
+      # The USB radio sidecars, only when the repository variable MC_RADIO is
+      # "true" (the radio driver must have a published release by then);
+      # without it the app ships no radio, as before.
+      - name: Read the radio pins
+        if: vars.MC_RADIO == 'true'
+        id: radio
+        shell: bash
+        run: echo "agent=v$(node -p 'require("./radio-sidecars.json").agent')" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the drone agent for the radio sidecars
+        if: vars.MC_RADIO == 'true'
+        uses: actions/checkout@v7
+        with:
+          repository: altnautica/ADOSDroneAgent
+          ref: refs/tags/${{ steps.radio.outputs.agent }}
+          path: agent
+
+      - name: Build and fetch the radio sidecars
+        if: vars.MC_RADIO == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for t in x86_64-unknown-linux-gnu; do
+            rustup target add "$t"
+            cargo build --release --locked --manifest-path agent/crates/Cargo.toml --target "$t" \
+              -p ados-linkd -p ados-radio --bin ados-linkd --bin ados-wfb-plane
+          done
+          node scripts/fetch-radio-sidecars.mjs --platform linux --arch x64 --agent-target-dir agent/crates/target
 
       - name: Build Linux app
         run: npx electron-builder --linux --publish always
