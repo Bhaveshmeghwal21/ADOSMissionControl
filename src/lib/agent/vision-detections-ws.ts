@@ -12,10 +12,10 @@
  * WebSocket ticket is minted under the hood, so the pairing key never reaches
  * the URL).
  *
- * Local-first: this is the LAN path (browser → agent over the same network).
- * The cloud-relay path for a remote drone (a vision/detection MQTT topic via
- * `ados-cloud`) is a documented follow-up; when it lands it feeds the same
- * `setBatch`, so this module does not change.
+ * The agent is reached directly: over the same network or over the operator's
+ * tailnet. A drone reached only through a ground station's radio relay is
+ * polled by `VisionDetectionsBridge` instead and feeds the same
+ * `setBatch`.
  *
  * @license GPL-3.0-only
  */
@@ -286,27 +286,6 @@ export function ingestCloudDetections(deviceId: string, raw: string): void {
   ingestWireBatch(nodeIdForDevice(deviceId), parsed as WireDetectionBatch);
 }
 
-/**
- * Parse a detection-batch JSON string (the contract's snake_case shape, the
- * same one the LAN WebSocket forwards) into the store's camelCase batch, or
- * `null` when the text is malformed / not an object. The cloud-relay MQTT path
- * (`ados/{deviceId}/vision/detections`) reuses this so a cloud batch maps
- * IDENTICALLY to a LAN batch and feeds the same `setBatch`. Malformed payloads
- * are dropped (returns null), never thrown.
- */
-export function parseWireDetectionJson(
-  text: string,
-): Omit<VisionDetectionBatch, "receivedAt"> | null {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  return mapWireBatch(raw as WireDetectionBatch);
-}
-
 export interface VisionDetectionsConnection {
   /** Close the WebSocket and stop feeding the store. Also clears the
    * drone's batch so a stale box set does not linger after disconnect. */
@@ -327,7 +306,7 @@ export interface ConnectVisionDetectionsOptions {
 /**
  * Open the live-detection WebSocket for one drone and feed the store. Returns
  * a handle whose `close()` tears the socket down and clears the drone's batch.
- * A null/empty `agentUrl` means there is no LAN path (cloud-only session): the
+ * A null/empty `agentUrl` means there is no direct path: the
  * function is a no-op that returns a closeable handle so callers do not branch.
  */
 export function connectVisionDetections(

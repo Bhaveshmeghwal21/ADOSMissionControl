@@ -286,11 +286,21 @@ describe("migrateSettings", () => {
     expect(migrated.find((s) => s.skillId === "arm")?.gamepadButton).toBeNull();
     // A button past the standard mapping is the operator's and stays bound.
     expect(migrated.find((s) => s.skillId === "rth")?.gamepadButton).toBe(18);
-    expect(useSettingsStore.persist.getOptions().version).toBe(58);
   });
 
   it("v58 adds Developer mode switched off", () => {
     const result = migrateSettings({}, 57) as Record<string, unknown>;
     expect(result.pluginDeveloperMode).toBe(false);
+  });
+
+  it("v59 moves a pinned MQTT video transport to auto and clears stale sign-in keys", () => {
+    localStorage.setItem("__convexAuthJWT_example", "tok");
+    localStorage.setItem("ados:keep", "1");
+    const result = migrateSettings({ videoTransportMode: "p2p-mqtt" }, 58) as Record<string, unknown>;
+    expect(result.videoTransportMode).toBe("auto");
+    expect(localStorage.getItem("__convexAuthJWT_example")).toBeNull();
+    expect(localStorage.getItem("ados:keep")).toBe("1");
+    localStorage.removeItem("ados:keep");
+    expect(useSettingsStore.persist.getOptions().version).toBe(59);
   });
 });

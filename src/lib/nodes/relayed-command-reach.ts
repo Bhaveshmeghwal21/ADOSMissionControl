@@ -15,6 +15,7 @@ import { noteModeOnSuccess } from "@/lib/skills/flight-facts";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { resolveDirectFcProtocol } from "@/lib/nodes/direct-fc-protocol";
 import { relayProxyBaseUrl, resolveRelayReach } from "@/lib/nodes/relay-reach";
+import { targetRoute } from "@/lib/nodes/target-reach";
 import {
   dispatchOverLan,
   makeDirectFcSink,
@@ -81,7 +82,9 @@ export function resolveRelayedCommandReach(
   // direct LAN lane — and for exactly the same reason, so it reports that
   // cause. Falling through to "relay-only" here would tell the operator the
   // ground station is unpaired when it is paired and reachable.
-  const relayBlocked = relay !== null && (options.originIsHttps ?? pageOriginIsHttps());
+  const relayBlocked =
+    relay !== null &&
+    targetRoute(relay.baseUrl, { pageSecure: options.originIsHttps ?? pageOriginIsHttps() }) === "blocked";
   const relayAgent =
     relay && !relayBlocked
       ? { agentUrl: relayProxyBaseUrl(relay), apiKey: relay.apiKey, relay: true as const }

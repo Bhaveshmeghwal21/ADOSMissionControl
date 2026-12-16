@@ -16,8 +16,7 @@ import { useTranslations } from "next-intl";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useClockStore } from "@/stores/clock-store";
-import { STALE_THRESHOLD_MS, useClockTick } from "@/lib/agent/freshness";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
+import { useClockTick } from "@/lib/agent/freshness";
 import { LAN_SNAPSHOT_STALE_MS } from "@/stores/ground-station/link-store";
 import { toneTextClass } from "@/components/hardware/radio/labels";
 import {
@@ -57,15 +56,12 @@ export function GroundStationLinkCard() {
   const tRadio = useTranslations("hardware.radio");
   const health = useGroundStationStore((s) => s.linkHealth);
   const linkHealthAt = useGroundStationStore((s) => s.linkHealthAt);
-  const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
   const radio = useAgentCapabilitiesStore((s) => s.radio);
-  // Age the reading on the link-health stamp both producers write (a LAN
-  // status read, or a cloud heartbeat's radio block), not on the shared LAN
-  // fetch stamp a WFB-config read also bumps. A cloud-reached ground station
-  // refreshes at heartbeat cadence, so it ages on the heartbeat threshold.
+  // Age the reading on the link-health stamp, not on the shared LAN fetch
+  // stamp a WFB-config read also bumps.
   useClockTick();
   const now = useClockStore((s) => s.now);
-  const staleAfterMs = cloudMode ? STALE_THRESHOLD_MS : LAN_SNAPSHOT_STALE_MS;
+  const staleAfterMs = LAN_SNAPSHOT_STALE_MS;
   const live = linkHealthAt !== null && now - linkHealthAt <= staleAfterMs;
   const fecTotal = live ? health.fec_rec + health.fec_lost : 0;
   const fecRatio = fecTotal > 0 ? (health.fec_lost / fecTotal) * 100 : 0;

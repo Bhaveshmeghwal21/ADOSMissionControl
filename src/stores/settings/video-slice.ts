@@ -1,7 +1,6 @@
 /**
  * Video slice for the persisted settings store. Owns video-transport
- * preferences: WHEP endpoint URL and transport mode (auto / lan-whep /
- * p2p-mqtt / off).
+ * preferences: WHEP endpoint URL and transport mode (auto / lan-whep / off).
  *
  * @license GPL-3.0-only
  */

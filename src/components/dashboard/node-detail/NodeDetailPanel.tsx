@@ -59,7 +59,7 @@ import {
 } from "./node-tab-state";
 import { NodeTabStrip } from "./NodeTabStrip";
 import { NodeHeaderActions } from "./NodeHeaderActions";
-import { NodeAuthorityChip, NodeConnectChip, NodeSimChip } from "./NodeHeaderChips";
+import { NodeConnectChip, NodeSimChip } from "./NodeHeaderChips";
 import { RelayedNodeNotices } from "./RelayedNodeNotices";
 import { AgentDiagnosticsStrip } from "./AgentDiagnosticsStrip";
 import { nodeDisplayName } from "./node-brand";
@@ -86,7 +86,7 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
   const drone = useFleetDrones((drones) => drones.find((d) => d.id === droneId));
   // This drone is backed by a companion-computer agent when the fleet row
   // carries the agent's device id (cloud-paired or LAN-paired projector).
-  const agentDeviceId = drone?.cloudDeviceId ?? null;
+  const agentDeviceId = drone?.directDeviceId ?? null;
 
   // When this drone is reached ONLY through a ground node's WFB relay, the
   // ground node's host + API key + the linked drone's device id form a
@@ -250,7 +250,6 @@ export function NodeDetailPanel({ droneId, onClose, fleetToggle }: NodeDetailPan
               </span>
             )}
             <NodeConnectChip focusDeviceId={focusDeviceId} />
-            <NodeAuthorityChip droneId={droneId} />
             <NodeSimChip focusDeviceId={focusDeviceId} />
             <Button
               variant="ghost"

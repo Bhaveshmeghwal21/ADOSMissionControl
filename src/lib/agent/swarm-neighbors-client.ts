@@ -4,10 +4,11 @@
  * the fleet's decoded swarm-bus beacon table, one entry per slot the node has
  * heard from.
  *
- * Local-first: on an HTTPS origin the call routes through Mission
- * Control's own `/api/lan-pair/swarm-neighbors` server proxy to dodge the
- * browser's mixed-content guard; on HTTP / Electron the direct fetch is kept.
- * Same split `relayed-status-client` uses, for the same reason.
+ * Routing follows the target (`viaSameOriginProxy`), the same split
+ * `relayed-status-client` uses: direct for an https / loopback / Local Network
+ * Access station or any station from a plain page; Mission Control's own
+ * `/api/lan-pair/swarm-neighbors` proxy for a plain-HTTP station a secure page
+ * cannot fetch.
  *
  * The agent computes `age_ms` against its own clock, so this client trusts it
  * rather than re-deriving freshness from a GCS timestamp — the two clocks are
@@ -21,6 +22,9 @@
  *
  * @license GPL-3.0-only
  */
+
+import { normaliseHost } from "@/lib/agent/local-pair/transport";
+import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 
 import type {
   SwarmBeaconCounters,
@@ -248,11 +252,9 @@ export async function fetchSwarmNeighbors(
   apiKey: string | null,
   receivedAtMs: number = Date.now(),
 ): Promise<SwarmNeighborsSnapshot | null> {
-  const isHttps =
-    typeof window !== "undefined" && window.location.protocol === "https:";
-
+  const base = normaliseHost(host);
   try {
-    if (isHttps) {
+    if (viaSameOriginProxy(base)) {
       const res = await fetch("/api/lan-pair/swarm-neighbors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -263,14 +265,14 @@ export async function fetchSwarmNeighbors(
       return parseSwarmNeighbors(await res.json(), receivedAtMs);
     }
 
-    const base = host.startsWith("http") ? host : `http://${host}:8080`;
     const headers: Record<string, string> = { Accept: "application/json" };
     if (apiKey) headers["X-ADOS-Key"] = apiKey;
-    const res = await fetch(`${base}/api/swarm/neighbors`, {
+    const url = `${base}/api/swarm/neighbors`;
+    const res = await fetch(url, nodeFetchInit(url, {
       method: "GET",
       headers,
       signal: AbortSignal.timeout(4000),
-    });
+    }));
     if (!res.ok) return null;
     return parseSwarmNeighbors(await res.json(), receivedAtMs);
   } catch {

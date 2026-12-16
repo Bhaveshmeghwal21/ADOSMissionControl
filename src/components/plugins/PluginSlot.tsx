@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
-import { useConvexAvailable } from "@/hooks/use-convex-available";
 import { useToast } from "@/components/ui/toast";
 import { slotToCapability, type PluginSlotName } from "@/lib/plugins/types";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
+import { isDemoMode } from "@/lib/utils";
 
 import {
   usePluginHost,
@@ -128,8 +128,7 @@ export function PluginSlot({
 
 /**
  * Mount one contribution: the `ui.slot.*` capability gate, then the
- * token-validated mount (Convex available and the provider bound to a node)
- * or the plain one, then the sandboxed iframe or the trusted inline module by
+ * token-validated mount (the provider bound to a real node) or the plain one, then the sandboxed iframe or the trusted inline module by
  * the contribution's isolation. `className` sizes the iframe or the inline
  * mount element.
  */
@@ -146,15 +145,15 @@ export function PluginContributionMount({
 }): ReactNode {
   const host = usePluginHost();
   const deviceId = host?.deviceId ?? null;
-  // The validator path runs Convex hooks; tests and the local-first build
-  // (no Convex backend) have no `<ConvexProvider>` in the tree. The branch is
-  // stable per provider lifecycle, so React never sees the two alternate.
-  const convexAvailable = useConvexAvailable();
+  // A node-bound mount verifies every RPC against a token the node's agent
+  // minted. The demo has no agent to mint one. The branch is stable per
+  // provider lifecycle, so React never sees the two alternate.
+  const validated = deviceId !== null && !isDemoMode();
   const granted = contribution.grantedCapabilities.has(slotToCapability(slot));
   useDroppedNotice(slot, granted ? "" : contribution.pluginId);
   if (!granted) return null;
   const props = { contribution, slot, className, hostEvent };
-  return convexAvailable && deviceId !== null ? (
+  return validated && deviceId !== null ? (
     <MountValidated {...props} deviceId={deviceId} />
   ) : (
     <ContributionBody {...props} deviceId={deviceId} />
@@ -170,7 +169,7 @@ interface MountProps {
 }
 
 /**
- * Validator-on mount. Calls the Convex-aware token validator hook to build
+ * Validator-on mount. Calls the token validator hook to build
  * the per-RPC verification options AND to obtain the minted token the plugin
  * must stamp onto its envelopes. Both halves come from one hook call: the
  * validator without the token would deny every RPC with `token_missing`.
@@ -181,7 +180,6 @@ function MountValidated(props: MountProps & { deviceId: string }) {
   // agent device id; the host provider carries the fleet selection id.
   const agentDeviceId = deviceIdFromNodeId(props.deviceId) ?? props.deviceId;
   const { validator, token } = usePluginTokenValidator({
-    pluginInstallId: c.pluginInstallId ?? c.pluginId,
     pluginId: c.pluginId,
     deviceId: agentDeviceId,
   });

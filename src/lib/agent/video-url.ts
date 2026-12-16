@@ -1,27 +1,38 @@
 /**
  * @module agent/video-url
  * @description Resolve the reachable WHEP URL for a node's primary video feed
- * from its {@link CommandCloudStatus}. Shared so the fleet grid and the
+ * from its {@link CommandNodeStatus}. Shared so the fleet grid and the
  * transitive funneled-feed re-registration build the identical URL.
  *
- * The agent advertises a relative WHEP path served by its own :8080 front,
- * which resolves against the known-reachable `lastIp`. mediamtx's own WHEP
+ * The agent advertises a relative WHEP path served by its own control front,
+ * which resolves against the node's stored base (its LAN host or its
+ * Tailscale HTTPS address, whichever this page reaches). mediamtx's own WHEP
  * port is loopback-only on the node, so nothing is rebuilt against it.
  * @license GPL-3.0-only
  */
 
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
+import { resolveLanAgentUrl } from "@/lib/agent/resolve-agent";
 
-/** The agent's control front that the GCS reaches `/api/*` against, rebuilt
- * from the known-reachable LAN IP. Current agents proxy WHEP (`/whep`) on this
- * same `:8080` front, so a RELATIVE video path resolves to that origin, the
- * same origin as the `/api/*` poll. It is plain http: no LAN-pair proxy lane
- * carries WHEP, so a GCS served over HTTPS cannot play it (mixed content);
- * LAN video needs the GCS opened over http on the local network or the
- * desktop app. A `.local`/mDNS host is never used here. `null` when we have
- * no reachable IP to build an origin from. */
-export function agentMediaBase(lastIp: string | undefined): string | null {
-  return lastIp ? `http://${lastIp}:8080` : null;
+/** The agent's control front that a relative WHEP path resolves against: the
+ * node's stored base as this page reaches it (`resolveLanAgentUrl`), the same
+ * origin as its `/api/*` calls. An `https:` Tailscale base plays from any
+ * page; a plain-HTTP LAN base plays where the page may reach it. A `.local`
+ * base is swapped for the IPv4 the node reported (`lastIp`), because a browser
+ * resolving `.local` tries IPv6 first and stalls the WHEP dial. `null` when
+ * this page has no base for the node. */
+export function agentMediaBase(deviceId: string, lastIp: string | undefined): string | null {
+  const base = resolveLanAgentUrl(deviceId);
+  if (!base) return null;
+  try {
+    const u = new URL(base);
+    if (lastIp && u.protocol === "http:" && u.hostname.replace(/\.$/, "").endsWith(".local")) {
+      u.hostname = lastIp;
+    }
+    return u.toString().replace(/\/+$/, "");
+  } catch {
+    return null;
+  }
 }
 
 /** Resolve a WHEP path into a playable URL. A RELATIVE path (starts with
@@ -52,8 +63,8 @@ export function resolveMediaPath(
  * already served over WHEP by a ground station's funneled feed.
  */
 export function resolveAgentVideoUrl(
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): string | null {
   if (!status || status.videoState !== "running") return null;
-  return resolveMediaPath(status.videoWhepUrl, agentMediaBase(status.lastIp));
+  return resolveMediaPath(status.videoWhepUrl, agentMediaBase(status.deviceId, status.lastIp));
 }

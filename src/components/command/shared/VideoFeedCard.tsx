@@ -65,13 +65,13 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
   // Rich breakdown — used in the bottom strip chip and the popover.
   const airLatencyMs = useVideoStore((s) => s.latency.airLatencyMs);
   const trueG2GMs = useVideoStore((s) => s.latency.trueG2GMs);
-  const cloudDeviceId = useAgentConnectionStore((s) => s.cloudDeviceId);
+  const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
 
   // A drone reached through a paired ground station has an empty singleton
   // store; the shared resolver falls back to its funnelled fleet-status row
   // for both the URL and the reported state.
   const { whepUrl: agentWhepUrl, videoState: agentVideoState } =
-    useResolvedAgentVideo(cloudDeviceId);
+    useResolvedAgentVideo(nodeDeviceId);
   // Live air-side camera state for the focused drone (distinct from the
   // static capability catalog). "missing" means the agent's video
   // pipeline found no primary camera right now; the recovery block, when
@@ -193,7 +193,6 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
     retryDelaySec,
   } = useSingletonAgentVideo({
     whepUrl: agentWhepUrl,
-    cloudDeviceId,
     transportMode,
     videoEl,
     agentVideoState,
@@ -264,7 +263,6 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
           cascadeState={cascadeState}
           cascadeError={cascadeError}
           onRetry={handleRetry}
-          hasPairedAgent={!!cloudDeviceId}
           hasLanWhep={!!agentWhepUrl}
           agentVideoState={agentVideoState}
           retryDelaySec={retryDelaySec}

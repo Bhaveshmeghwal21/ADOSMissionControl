@@ -21,7 +21,6 @@ import { Monitor } from "lucide-react";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import {
   directClientForNode,
   resolveConfigAccess,
@@ -67,7 +66,6 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
   const storeClient = useAgentConnectionStore((s) => s.client);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
   const t = useTranslations("hardware.localDisplay");
   const { toast } = useToast();
 
@@ -84,10 +82,7 @@ export function LocalDisplayCard({ nodeDeviceId, relayReach }: LocalDisplayCardP
   // This node's own config lane: its direct client when the attached one
   // serves it, else the server-side proxy against its stored LAN pairing,
   // else its ground station's relay-proxy.
-  const access = resolveConfigAccess(nodeClient, nodeDeviceId, relayReach, {
-    localNodes,
-    pairedDrones,
-  });
+  const access = resolveConfigAccess(nodeClient, nodeDeviceId, relayReach, { localNodes });
 
   const [calibrating, setCalibrating] = useState(false);
   // The override picker holds an operator-pending selection until the

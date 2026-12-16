@@ -108,7 +108,7 @@ export function DroneListPanel({ collapsed, onToggleCollapse, onPicked }: DroneL
           }}
           onForget={(n) => {
             setContextMenu(null);
-            void unpair(n._id, { convexId: n.convexId ?? null, name: n.name });
+            void unpair(n._id, { name: n.name });
           }}
         />
       )}

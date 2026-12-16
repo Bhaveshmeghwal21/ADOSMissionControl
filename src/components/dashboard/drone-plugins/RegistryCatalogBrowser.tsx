@@ -6,7 +6,7 @@
  * header, search box, category filter chips, loading skeleton, empty state,
  * and the card grid. It owns the search + category state and filters the rows
  * it is handed; the caller supplies the rows and renders each card. The
- * Convex-backed `RegistryPluginGrid` and the demo-mode `DemoRegistryGrid` both
+ * live `RegistryPluginGrid` and the demo-mode `DemoRegistryGrid` both
  * render through it, so the two catalogs cannot drift apart.
  *
  * @license GPL-3.0-only

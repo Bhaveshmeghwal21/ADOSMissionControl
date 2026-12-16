@@ -17,7 +17,7 @@ export interface MockModule {
 export const MOCK_MODULES: MockModule[] = [
   { name: "mavlink-proxy", version: "1.0.0", installed: true, description: "MAVLink message forwarding and multiplexing" },
   { name: "video-pipeline", version: "1.0.0", installed: true, description: "WFB-ng video stream management" },
-  { name: "mqtt-gateway", version: "1.0.0", installed: true, description: "MQTT telemetry bridge to cloud" },
+  { name: "remote-access", version: "1.0.0", installed: true, description: "Tailscale and Cloudflare tunnel remote access" },
   { name: "suite-runtime", version: "1.0.0", installed: true, description: "Suite YAML manifest loader and executor" },
   { name: "script-executor", version: "1.0.0", installed: true, description: "Python and text command execution engine" },
   { name: "sensor-manager", version: "1.0.0", installed: true, description: "Sensor discovery, configuration, and data routing" },
@@ -33,13 +33,11 @@ export const MOCK_PEERS: NetworkPeer[] = [
 ];
 
 export interface MockNetwork {
-  mqtt: { connected: boolean; broker: string; messages_sent: number; messages_received: number };
   mesh: { lora: { installed: boolean }; wifi_direct: { enabled: boolean } };
   peers: NetworkPeer[];
 }
 
 export const MOCK_NETWORK: MockNetwork = {
-  mqtt: { connected: true, broker: "mqtt://fleet.altnautica.com:8883", messages_sent: 14832, messages_received: 9217 },
   mesh: { lora: { installed: false }, wifi_direct: { enabled: false } },
   peers: MOCK_PEERS,
 };

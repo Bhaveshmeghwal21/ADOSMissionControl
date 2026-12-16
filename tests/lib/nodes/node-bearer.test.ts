@@ -120,9 +120,9 @@ describe("deriveNodeBearers — directly-reached node", () => {
     expect(secondary).toBeNull();
   });
 
-  it("keeps a cloud node as its own primary bearer", () => {
-    const { primary } = deriveNodeBearers({ ...base, reachKind: "cloud" });
-    expect(primary.kind).toBe("cloud");
+  it("keeps a tailnet node as its own primary bearer", () => {
+    const { primary } = deriveNodeBearers({ ...base, reachKind: "tailnet" });
+    expect(primary.kind).toBe("tailnet");
     expect(primary.verification).toBe("verified");
   });
 

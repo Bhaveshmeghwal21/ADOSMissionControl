@@ -69,11 +69,12 @@ export interface FleetDrone extends DroneInfo {
   fcLinkLost?: boolean;
   /** "local" for direct MAVLink connections, "cloud" for cloud-paired agents */
   source?: "local" | "cloud";
-  /** The agent device id of a node the GCS holds a pairing for, LAN or cloud.
+  /** The agent device id of a node the GCS reaches directly (it holds a
+   * pairing for it).
    * Undefined when no transport carries an agent identity for this node — a
    * node seen only through another node's radio relay, or a bare flight
    * controller with no companion behind it. */
-  cloudDeviceId?: string;
+  directDeviceId?: string;
   /** Cloud posture chosen on the agent. "local" hides the cloud-relay
    * connectivity expectation so the fleet card distinguishes an
    * intentionally offline drone from one that dropped off. Undefined
@@ -81,7 +82,7 @@ export interface FleetDrone extends DroneInfo {
   cloudPosture?: "local" | "cloud" | "self_hosted";
   /** True when the node genuinely has a companion-computer agent behind it,
    * even when the GCS cannot address it directly (a relay-only reach). Never
-   * a replacement for `cloudDeviceId` — that still answers "can the GCS
+   * a replacement for `directDeviceId` — that still answers "can the GCS
    * reach this device's own API," this answers "does a real agent exist
    * back there." Undefined until a transport reports it. */
   agentIdentityKnown?: boolean;

@@ -2,12 +2,12 @@
  * @module mock/first-party-registry
  * @description Demo-mode-only fixture for the first-party plugin catalog.
  * `RegistryPluginGrid` renders this (via `DemoRegistryGrid`) only when
- * `isDemoMode()` is true; a live Convex outage outside demo mode falls
- * through to an explicit error state instead (see `RegistryPluginGrid.tsx`'s
- * `!convexAvailable` branch). So this file is **not** an offline/first-party
+ * `isDemoMode()` is true; a failed live registry read outside demo mode falls
+ * through to an explicit error state instead (see `RegistryPluginGrid.tsx`).
+ * So this file is **not** an offline/first-party
  * fallback for a missing live registry read — it exists purely so an
  * operator can open the install / detail pop-up against real manifests with
- * no backend and no auth.
+ * no network.
  *
  * Each entry is the newest published release of a first-party extension
  * (`extension-manifests.ts`): its manifest verbatim, and the signed asset's

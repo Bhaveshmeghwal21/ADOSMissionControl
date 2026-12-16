@@ -52,15 +52,6 @@ export const SetupStepSchema = z
   })
   .passthrough();
 
-export const CloudChoiceStatusSchema = z
-  .object({
-    mode: z.enum(["cloud", "self_hosted", "local"]),
-    pair_code_required: z.boolean(),
-    backend_url: z.string(),
-    last_checked: NullableString,
-  })
-  .passthrough();
-
 export const ProfileSuggestionSchema = z
   .object({
     detected: z.enum(["drone", "ground_station", "visor"]),
@@ -157,7 +148,6 @@ export const SetupStatusSchema = z
         error: z.string(),
       })
       .passthrough(),
-    cloud_choice: CloudChoiceStatusSchema.optional(),
     profile_suggestion: ProfileSuggestionSchema.optional(),
     hardware_check: z
       .union([HardwareCheckStatusSchema, z.null()])

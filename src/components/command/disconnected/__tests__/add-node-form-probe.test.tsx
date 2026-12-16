@@ -38,7 +38,7 @@ vi.mock("@/lib/agent/local-pair-client", async (importOriginal) => {
     },
   };
 });
-vi.mock("convex/react", () => ({ useMutation: () => async () => ({}) }));
+
 vi.mock("@/hooks/use-discovered-agents", () => ({ useDiscoveredAgents: () => {} }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock("../ProbeResultCard", () => ({

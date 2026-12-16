@@ -24,7 +24,7 @@
  * @license GPL-3.0-only
  */
 
-import { isLoopbackHost } from "@/lib/nodes/loopback";
+import { targetRoute } from "@/lib/nodes/target-reach";
 
 /** Strip trailing slashes and normalise a user-pasted host string.
  * Bare hostnames default to ``http://<host>:8080``. https URLs are
@@ -70,14 +70,16 @@ export const PROXY_ERROR_HEADER = "x-ados-proxy-error";
 /** True when a pair call to `host` should be routed through Mission Control's
  * own proxy rather than fetched directly.
  *
- * The proxy exists because the browser cannot fetch a LAN agent cross-origin
- * from the hosted site. It cannot help with a loopback host: the proxy runs on
- * our server, so forwarding `127.0.0.1` there would have it dial itself. Those
- * calls go direct from the browser, which is the only party that can make them.
+ * The proxy exists because the browser cannot fetch a plain-HTTP LAN agent
+ * cross-origin from a secure page, and cannot resolve `.local` names in every
+ * browser. A target the browser fetches itself goes direct: an `https:` node
+ * (its Tailscale address; the proxy refuses those), a loopback node (the
+ * proxy would dial itself), or a Local Network Access target from a secure
+ * page in Chromium.
  */
 export function shouldUseProxy(host: string): boolean {
   if (typeof window === "undefined") return false;
-  return !isLoopbackHost(host);
+  return targetRoute(normaliseHost(host)) !== "direct";
 }
 
 export async function safeJson(resp: Response): Promise<unknown> {

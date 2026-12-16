@@ -18,10 +18,9 @@ import type { FlightRecord } from "@/lib/types";
 
 /**
  * Fields excluded from the canonical form. They change after signing without
- * altering what the flight was: annotations, analysis output, soft-delete,
- * cloud-sync bookkeeping and linked media evidence. `date` is the local alias
- * of the sealed `startTime`; the cloud does not store it and rebuilds it from
- * `startTime`, so it cannot be part of a seal that survives a sync.
+ * altering what the flight was: annotations, analysis output, soft-delete
+ * and linked media evidence. `date` is the local alias of the sealed
+ * `startTime`, rebuilt from it on import, so it is not part of the seal.
  */
 const VOLATILE_KEYS: Partial<Record<keyof FlightRecord, true>> = {
   updatedAt: true,
@@ -36,7 +35,6 @@ const VOLATILE_KEYS: Partial<Record<keyof FlightRecord, true>> = {
   customName: true,
   deleted: true,
   deletedAt: true,
-  cloudSynced: true,
   media: true,
   date: true,
 };

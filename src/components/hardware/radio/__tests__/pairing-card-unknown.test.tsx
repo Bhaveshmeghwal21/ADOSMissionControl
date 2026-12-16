@@ -25,9 +25,6 @@ function renderCard(pairStatus: PairStatusResponse | null, onRetry = vi.fn()) {
         unpairBusy={false}
         onOpenLocalBind={vi.fn()}
         onUnpair={vi.fn()}
-        wfbFailoverState="local"
-        onRetryLocal={vi.fn()}
-        retryBusy={false}
       />
     </NextIntlClientProvider>,
   );

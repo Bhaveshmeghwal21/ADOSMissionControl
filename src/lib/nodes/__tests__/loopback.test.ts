@@ -9,7 +9,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { isLoopbackHost, loopbackInit } from "../loopback";
+import { isLoopbackHost } from "../loopback";
+import { nodeFetchInit } from "../target-reach";
 describe("isLoopbackHost", () => {
   it("matches localhost, every 127 address and ::1", () => {
     for (const h of [
@@ -40,9 +41,9 @@ describe("isLoopbackHost", () => {
   });
 });
 
-describe("loopbackInit", () => {
+describe("nodeFetchInit", () => {
   it("declares the loopback address space for a loopback target", () => {
-    const init = loopbackInit("http://127.0.0.1:8080/api/status", {
+    const init = nodeFetchInit("http://127.0.0.1:8080/api/status", {
       method: "GET",
       headers: { "X-ADOS-Key": "k" },
     });
@@ -53,7 +54,7 @@ describe("loopbackInit", () => {
   });
 
   it("leaves a LAN target untouched", () => {
-    const init = loopbackInit("http://192.168.1.50:8080/api/status", { method: "GET" });
+    const init = nodeFetchInit("http://192.168.1.50:8080/api/status", { method: "GET" });
     expect(init.targetAddressSpace).toBeUndefined();
     expect(init.method).toBe("GET");
   });

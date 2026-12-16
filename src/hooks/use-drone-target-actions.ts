@@ -3,11 +3,10 @@
 /**
  * @module use-drone-target-actions
  * @description Per-drone plugin TARGET-ACTION contributions. Mirrors
- * `use-drone-skill-contributions`: it reads the drone's plugin install rows and
- * surfaces each plugin's `targetActions[]` (an additive denorm off the same
- * `cmdPlugins:listForDevice` row) so the cockpit registers them into the shared
- * target-action registry — the popup then lists them beside the built-in
- * actions. In demo mode it returns a mock so the popup shows a cross-plugin
+ * `use-drone-skill-contributions`: it reads the drone's plugin install rows
+ * from its agent and surfaces each plugin's `targetActions[]` so the cockpit
+ * registers them into the shared target-action registry — the popup then
+ * lists them beside the built-in actions. In demo mode it returns a mock so the popup shows a cross-plugin
  * action with no backend. Before the denorm lands (or with no contributing
  * plugin) it returns `[]`, exactly as the flight-skill hook degrades.
  *
@@ -15,16 +14,13 @@
  */
 
 import { useMemo } from "react";
-import { api } from "../../convex/_generated/api";
 
 import { isDemoMode } from "@/lib/utils";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
 import { useDemoModule } from "@/lib/demo/load";
 import type { DroneTargetActionContribution } from "@/lib/skills/target-actions";
 
-/** One denormalized `targetActions[]` entry on an install row (additive). */
+/** One `targetActions[]` entry on an install row. */
 interface TargetActionRow {
   id?: string;
   label?: string;
@@ -37,28 +33,10 @@ interface TargetActionRow {
   defaultKey?: string;
 }
 
-/** One install row, the shape both sources (the cloud `cmdPlugins:listForDevice`
- * query and the local agent detail) are projected into. */
-interface InstallRowWithTargetActions {
-  _id: string;
-  pluginId: string;
-  status: "installed" | "enabled" | "running" | "disabled" | "crashed" | "removed";
-  targetActions?: TargetActionRow[];
-}
-
 export function useDroneTargetActions(
   agentId: string | undefined,
 ): DroneTargetActionContribution[] {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
-  const installs = useConvexSkipQuery(api.cmdPlugins.listForDevice, {
-    args: agentId ? { deviceId: agentId } : undefined,
-    enabled: isAuthenticated && Boolean(agentId),
-  });
-
-  // Local-first source: the agent's /plugins detail carries the
-  // denormalized target actions, so a signed-out operator's cockpit still
-  // surfaces a plugin's target actions over the LAN with no cloud.
+  // The agent's /plugins detail carries each plugin's target actions.
   const localDetail = useLocalAgentPlugins(agentId ?? null);
   const demo = isDemoMode();
   const demoPlugins = useDemoModule("plugins", demo);
@@ -67,28 +45,18 @@ export function useDroneTargetActions(
     if (!agentId) return [];
     if (demo) return demoPlugins?.getDemoDroneTargetActions(agentId) ?? [];
 
-    // Both sources land in the same row shape so the projection is shared.
-    const rows: InstallRowWithTargetActions[] = isAuthenticated
-      ? (installs ?? [])
-      : (localDetail ?? []).map((r) => ({
-          _id: r.installId,
-          pluginId: r.pluginId,
-          status: r.status as InstallRowWithTargetActions["status"],
-          targetActions: r.targetActions,
-        }));
-
-    if (isAuthenticated ? !installs : !localDetail) return [];
+    if (!localDetail) return [];
 
     const out: DroneTargetActionContribution[] = [];
-    for (const row of rows) {
+    for (const row of localDetail) {
       if (row.status === "removed") continue;
-      const actions = Array.isArray(row.targetActions) ? row.targetActions : [];
+      const actions: TargetActionRow[] = Array.isArray(row.targetActions) ? row.targetActions : [];
       for (const a of actions) {
         const localId = typeof a.id === "string" ? a.id : "";
         const label = typeof a.label === "string" ? a.label : "";
         if (!localId || !label) continue;
         out.push({
-          installId: String(row._id),
+          installId: row.installId,
           pluginId: row.pluginId,
           localId,
           label,
@@ -104,5 +72,5 @@ export function useDroneTargetActions(
       }
     }
     return out;
-  }, [agentId, installs, localDetail, isAuthenticated, demo, demoPlugins]);
+  }, [agentId, localDetail, demo, demoPlugins]);
 }

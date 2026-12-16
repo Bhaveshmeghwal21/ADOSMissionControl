@@ -37,7 +37,7 @@ import {
   firmwareTypeForNode,
   type SkillTargetNode,
 } from "@/lib/skills/node-context";
-import { armSkill, disarmSkill, modeSkills, rthSkill } from "@/lib/skills/builtins";
+import { armSkill, disarmSkill, modeSkills } from "@/lib/skills/builtins";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
@@ -70,12 +70,12 @@ function publishTelemetry(
   deviceId: string,
   telemetry: { armed?: boolean; mode?: string },
 ): void {
-  useCommandFleetStore.getState().upsertCloudStatuses([
+  useCommandFleetStore.getState().upsertNodeStatuses([
     { deviceId, telemetry, fcConnected: true, updatedAt: Date.now() },
   ]);
 }
 
-/** Publish live-stream telemetry for a node, the way the MQTT bridge does. */
+/** Publish live-stream telemetry for a node into the fleet store. */
 function streamTelemetry(
   deviceId: string,
   telemetry: { armed?: boolean; mode?: string },
@@ -144,64 +144,6 @@ describe("per-node state sourcing", () => {
   });
 });
 
-describe("cloud command lane", () => {
-  // A node paired only through the cloud relay: no LAN credentials in this
-  // browser, telemetry streamed over MQTT, and a heartbeat row that carries no
-  // telemetry snapshot at all — the exact shape production produces for it.
-  const CLOUD_DEVICE_ID = "device-cloud";
-  const CLOUD_NODE: SkillTargetNode = {
-    _id: `node:${CLOUD_DEVICE_ID}`,
-    deviceId: CLOUD_DEVICE_ID,
-    convexId: "convex-row-1",
-    fcFirmware: "ardupilot",
-    frameType: "Copter",
-  };
-  const enqueue = async () => ({ commandId: "cmd-1" });
-
-  it("offers a command surface from streamed telemetry alone", () => {
-    useCommandFleetStore.getState().upsertCloudStatuses([
-      { deviceId: CLOUD_DEVICE_ID, fcConnected: true, updatedAt: Date.now() },
-    ]);
-    streamTelemetry(CLOUD_DEVICE_ID, { armed: true, mode: "GUIDED" });
-
-    const ctx = buildSkillContextForNode(CLOUD_NODE, {
-      originIsHttps: true,
-      enqueueCloudCommand: enqueue,
-    });
-
-    // The regression this pins: the live stream is the only telemetry a
-    // cloud-paired node produces, and it must be enough to open the lane.
-    expect(ctx.protocol).not.toBeNull();
-    expect(ctx.armState).toBe("armed");
-    expect(ctx.flightMode).toBe("GUIDED");
-    expect(rthSkill.getState(ctx).kind).toBe("idle");
-    // Nothing streamed says the drone is on the ground: Disarm is refused.
-    expect(disarmSkill.getState(ctx)).toEqual({ kind: "disabled", reason: refusalText("landed_unknown") });
-  });
-
-  it("prefers the live stream over the heartbeat row, like the display", () => {
-    useCommandFleetStore.getState().upsertCloudStatuses([
-      {
-        deviceId: CLOUD_DEVICE_ID,
-        telemetry: { armed: false, mode: "LOITER" },
-        fcConnected: true,
-        updatedAt: Date.now(),
-      },
-    ]);
-    streamTelemetry(CLOUD_DEVICE_ID, { armed: true, mode: "AUTO" });
-
-    const ctx = buildSkillContextForNode(CLOUD_NODE, {
-      originIsHttps: true,
-      enqueueCloudCommand: enqueue,
-    });
-
-    // The display cells read stream-first; the gate must read the same value
-    // or the row would render ARMED beside controls gated on disarmed.
-    expect(ctx.armState).toBe("armed");
-    expect(ctx.flightMode).toBe("AUTO");
-  });
-});
-
 describe("state that cannot be sourced per node", () => {
   it("offers no command surface when the node's arm state is unproven", () => {
     // Reachable over the LAN, but no telemetry snapshot has arrived.
@@ -219,7 +161,7 @@ describe("state that cannot be sourced per node", () => {
     // its LAN credentials never expire. Ten minutes of silence makes the
     // persisted armed flag proof of nothing, so no control may run on it.
     const TEN_MINUTES_AGO = Date.now() - 10 * 60_000;
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useCommandFleetStore.getState().upsertNodeStatuses([
       {
         deviceId: DEVICE_ID,
         telemetry: { armed: false, mode: "LOITER" },
@@ -242,7 +184,7 @@ describe("state that cannot be sourced per node", () => {
     // The agent keeps heartbeating and keeps its last vehicle state after its
     // flight controller drops; the board reads that row as "FC not reachable",
     // so the controls beside it must not act on the frozen armed flag.
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useCommandFleetStore.getState().upsertNodeStatuses([
       {
         deviceId: DEVICE_ID,
         telemetry: { armed: false, mode: "LOITER" },
@@ -261,7 +203,7 @@ describe("state that cannot be sourced per node", () => {
   it("keeps the command surface through the stale window", () => {
     // Stale (heard from within the offline threshold) dims the readings but is
     // not gone; blocking there would flap controls on every slow heartbeat.
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useCommandFleetStore.getState().upsertNodeStatuses([
       {
         deviceId: DEVICE_ID,
         telemetry: { armed: false, mode: "LOITER" },

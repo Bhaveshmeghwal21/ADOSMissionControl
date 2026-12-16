@@ -50,7 +50,6 @@ describe("installLanDirectFromUrl", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await installLanDirectFromUrl(baseInputs);
-    expect(result.transport).toBe("lan");
     expect(result.jobId).toBe(baseInputs.jobId);
     expect(result.pluginId).toBe(baseInputs.pluginId);
     const calledUrl = fetchMock.mock.calls[0][0] as string;

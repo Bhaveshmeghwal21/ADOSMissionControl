@@ -19,9 +19,8 @@ import {
   mergeRelayedNodes,
   type FleetNodeEntry,
 } from "../use-fleet-nodes";
-import type { PairedDrone } from "@/stores/pairing-store";
 import type { LocalNode } from "@/stores/local-nodes-store";
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import type { ManagedDrone } from "@/stores/drone-manager";
 import type { NodeEntry } from "@/stores/node-registry";
 import { droneLiveness } from "@/components/command/fleet/types";
@@ -53,7 +52,6 @@ function relayedEntry(over: {
 function nodeEntry(over: Partial<FleetNodeEntry> = {}): FleetNodeEntry {
   return {
     _id: "node:dev",
-    userId: "local",
     deviceId: "dev",
     name: "Testnode",
     apiKey: "k",
@@ -64,7 +62,7 @@ function nodeEntry(over: Partial<FleetNodeEntry> = {}): FleetNodeEntry {
   };
 }
 
-function status(over: Partial<CommandCloudStatus> = {}): CommandCloudStatus {
+function status(over: Partial<CommandNodeStatus> = {}): CommandNodeStatus {
   return { deviceId: "dev", updatedAt: 1, ...over };
 }
 
@@ -105,29 +103,18 @@ describe("enrichNodeWithLiveFc", () => {
 });
 
 describe("mergeFleetNodes", () => {
-  it("collapses a node seen on both transports to one row", () => {
-    const cloud: PairedDrone = {
-      _id: "cloud-id",
-      userId: "u",
-      deviceId: "dev",
-      name: "Cloud name",
-      apiKey: "ck",
-      pairedAt: 5,
-      fcConnected: true,
-    };
+  it("lets a paired node win over a demo roster entry with the same device id", () => {
     const local: LocalNode = {
       deviceId: "dev",
       name: "Local name",
-      hostname: "http://192.168.0.5:8080",
+      hostname: "http://192.168.1.50:8080",
       apiKey: "lk",
       profile: "drone",
       pairedAt: 6,
     };
-    const merged = mergeFleetNodes([cloud], [local]);
+    const merged = mergeFleetNodes([{ deviceId: "dev", name: "Demo name", pairedAt: 5 }], [local]);
     expect(merged).toHaveLength(1);
-    // Local identity wins (apiKey), but the cloud freshness field is preserved.
     expect(merged[0].apiKey).toBe("lk");
-    expect(merged[0].fcConnected).toBe(true);
     expect(merged[0].isLocal).toBe(true);
   });
 });
@@ -163,9 +150,8 @@ describe("adaptDirectFc", () => {
     expect(e.name).toBe("BTFL 25.12.5 (MSP API 1.47) (copter)");
     expect(e.isDirectFc).toBe(true);
     expect(e.profile).toBe("drone");
-    // No LAN / cloud identity for a direct connection.
+    // No LAN identity for a direct connection.
     expect(e.apiKey).toBe("");
-    expect(e.convexId).toBeUndefined();
     expect(e.isLocal).toBe(false);
     // FC flavor for the sidebar badge.
     expect(e.fcFirmware).toBe("betaflight");

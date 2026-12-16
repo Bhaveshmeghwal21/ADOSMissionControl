@@ -22,7 +22,6 @@ export function useParamMetadataMap(): Map<string, ParamMetadata> {
     loadParamMetadata({
       firmwareType: info.firmwareType,
       vehicleClass: info.vehicleClass,
-      firmwareVersion: info.firmwareVersionString,
       protocol: drone?.protocol,
     }).then((map) => {
       if (!cancelled) setMetadata(map);
@@ -33,7 +32,7 @@ export function useParamMetadataMap(): Map<string, ParamMetadata> {
     // available at the same moment as vehicleInfo and does not change
     // identity for the lifetime of a given ManagedDrone.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [drone?.vehicleInfo?.firmwareType, drone?.vehicleInfo?.firmwareVersionString, drone?.vehicleInfo?.vehicleClass]);
+  }, [drone?.vehicleInfo?.firmwareType, drone?.vehicleInfo?.vehicleClass]);
 
   return metadata;
 }

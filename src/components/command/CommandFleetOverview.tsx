@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { Activity, Cpu, Radio, Server, Video, WifiOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
-import { useCommandFleetStore, type CommandCloudStatus } from "@/stores/command-fleet-store";
+import { useCommandFleetStore, type CommandNodeStatus } from "@/stores/command-fleet-store";
 import { useClockTick } from "@/lib/agent/freshness";
 import { nodeLastSeen, livenessFromTimestamp } from "@/lib/nodes/presence";
 import { agentEffProfile } from "@/lib/nodes/node-profile";
@@ -31,7 +31,7 @@ interface CommandFleetOverviewProps {
 
 function canRunVideo(
   drone: FleetNodeEntry,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
   pausedIds: Set<string>,
 ): boolean {
   if (pausedIds.has(drone.deviceId)) return false;
@@ -47,25 +47,25 @@ export function CommandFleetOverview({
   onOpenPairing,
 }: CommandFleetOverviewProps) {
   const t = useTranslations("commandFleet");
-  const cloudStatuses = useCommandFleetStore((s) => s.cloudStatuses);
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
   const [pausedIds, setPausedIds] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<Filter>("all");
 
   // Shared 1Hz tick makes liveness and "last seen" labels age without
-  // waiting for a query or MQTT event. The feed-slot memo depends on it too:
+  // waiting for a status poll. The feed-slot memo depends on it too:
   // canRunVideo reads Date.now(), so a node that goes silent must release its
   // slot as the clock passes the stale threshold.
   const tick = useClockTick();
 
   const activeVideoIds = useMemo(() => {
     const candidates = fleetNodes
-      .filter((drone) => canRunVideo(drone, cloudStatuses[drone.deviceId], pausedIds))
+      .filter((drone) => canRunVideo(drone, nodeStatuses[drone.deviceId], pausedIds))
       .sort((a, b) => {
         const pinnedDelta = Number(pinnedIds.has(b.deviceId)) - Number(pinnedIds.has(a.deviceId));
         if (pinnedDelta !== 0) return pinnedDelta;
-        const aSeen = nodeLastSeen(a, cloudStatuses[a.deviceId]) ?? 0;
-        const bSeen = nodeLastSeen(b, cloudStatuses[b.deviceId]) ?? 0;
+        const aSeen = nodeLastSeen(a, nodeStatuses[a.deviceId]) ?? 0;
+        const bSeen = nodeLastSeen(b, nodeStatuses[b.deviceId]) ?? 0;
         return bSeen - aSeen || a.name.localeCompare(b.name);
       })
       .slice(0, MAX_ACTIVE_FEEDS)
@@ -73,7 +73,7 @@ export function CommandFleetOverview({
     return new Set(candidates);
     // canRunVideo reads Date.now(); the clock tick is what re-derives it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cloudStatuses, fleetNodes, pausedIds, pinnedIds, tick]);
+  }, [nodeStatuses, fleetNodes, pausedIds, pinnedIds, tick]);
 
   const agents = useCommandAgentFleet(fleetNodes, activeVideoIds, pausedIds);
 

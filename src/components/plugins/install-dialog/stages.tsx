@@ -12,44 +12,20 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  Upload,
-  AlertTriangle,
-  Cloud,
-  Wifi,
-} from "lucide-react";
+import { Upload, AlertTriangle, Wifi } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-import type { InstallTransport } from "../transports/types";
-
-export function TransportChrome({
-  targetName,
-  transport,
-  lanAvailable,
-}: {
-  targetName: string;
-  transport: InstallTransport;
-  lanAvailable: boolean;
-}) {
-  const icon =
-    transport === "lan" ? (
-      <Wifi className="h-3 w-3" />
-    ) : (
-      <Cloud className="h-3 w-3" />
-    );
-  const label =
-    transport === "lan"
-      ? `LAN direct to ${targetName}`
-      : `Cloud relay${lanAvailable ? " (forced)" : ""}`;
+/** The install's target line: a direct link to the drone when one exists. */
+export function TransportChrome({ targetName }: { targetName: string }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-border-default px-4 py-2 text-xs text-text-tertiary">
-      <Badge variant={transport === "lan" ? "success" : "info"} size="sm">
+      <Badge variant="success" size="sm">
         <span className="inline-flex items-center gap-1">
-          {icon}
-          {label}
+          <Wifi className="h-3 w-3" />
+          {`Direct to ${targetName}`}
         </span>
       </Badge>
     </div>

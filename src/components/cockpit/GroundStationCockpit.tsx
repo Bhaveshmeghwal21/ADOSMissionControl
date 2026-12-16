@@ -56,7 +56,7 @@ interface GroundStationCockpitProps {
 export function GroundStationCockpit({ groundDeviceId }: GroundStationCockpitProps) {
   const peerDeviceId = useCommandFleetStore((s) =>
     groundDeviceId
-      ? (extractLinkedPeers(s.cloudStatuses[groundDeviceId])[0]?.deviceId ?? null)
+      ? (extractLinkedPeers(s.nodeStatuses[groundDeviceId])[0]?.deviceId ?? null)
       : null,
   );
   const carriedNodeId = peerDeviceId ? nodeIdForDevice(peerDeviceId) : null;

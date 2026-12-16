@@ -2,7 +2,7 @@
  * AI analysis request logic for PID analysis store.
  *
  * Builds the condensed metrics payload and handles the API call
- * to /api/pid-analysis, including rate limiting and auth handling.
+ * to /api/pid-analysis.
  *
  * @license GPL-3.0-only
  */
@@ -18,12 +18,7 @@ import type {
 export interface AiRequestResult {
   recommendations: AiRecommendation[];
   summary: string;
-  remaining: number | null;
-  weeklyLimit: number | null;
   error: string | null;
-  rateLimited: boolean;
-  needsAuth: boolean;
-  notConfigured: boolean;
 }
 
 /**
@@ -89,44 +84,15 @@ export async function requestAiPidAnalysis(
     body: JSON.stringify(body),
   });
 
-  if (res.status === 401) {
-    return {
-      recommendations: [], summary: "", remaining: null, weeklyLimit: null,
-      error: null, rateLimited: false, needsAuth: true, notConfigured: false,
-    };
-  }
-
   if (res.status === 503) {
     return {
-      recommendations: [], summary: "", remaining: null, weeklyLimit: null,
+      recommendations: [],
+      summary: "",
       error: "AI analysis is not configured on this server. Set GROQ_API_KEY to enable it.",
-      rateLimited: false, needsAuth: false, notConfigured: true,
     };
   }
 
   const data: AiAnalysisResponse = await res.json();
-
-  if (res.status === 429) {
-    return {
-      recommendations: [], summary: "", remaining: 0, weeklyLimit: data.weeklyLimit ?? null,
-      error: "Weekly AI analysis limit reached. Resets Monday.",
-      rateLimited: true, needsAuth: false, notConfigured: false,
-    };
-  }
-
-  if (data.error) {
-    return {
-      recommendations: [], summary: "", remaining: data.remaining ?? null,
-      weeklyLimit: data.weeklyLimit ?? null,
-      error: data.error, rateLimited: false, needsAuth: false, notConfigured: false,
-    };
-  }
-
-  return {
-    recommendations: data.recommendations,
-    summary: data.summary,
-    remaining: data.remaining ?? null,
-    weeklyLimit: data.weeklyLimit ?? null,
-    error: null, rateLimited: false, needsAuth: false, notConfigured: false,
-  };
+  if (data.error) return { recommendations: [], summary: "", error: data.error };
+  return { recommendations: data.recommendations, summary: data.summary, error: null };
 }

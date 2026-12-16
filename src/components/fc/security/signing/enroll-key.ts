@@ -58,18 +58,17 @@ export async function enrollNewKey(opts: {
   client: Pick<AgentClient, "enrollSigningKey">;
   droneId: string;
   linkId: number;
-  userId: string | null;
   /** Also store the key on the node so the agent signs its own traffic. */
   agentHoldsKey?: boolean;
 }): Promise<EnrollOutcome> {
-  const { client, droneId, linkId, userId, agentHoldsKey = false } = opts;
+  const { client, droneId, linkId, agentHoldsKey = false } = opts;
   const rawBytes = generateRandomKey();
   const keyHex = keyBytesToHex(rawBytes);
 
   async function storeUnconfirmed(reason: string | null, nodeHoldsKey: boolean): Promise<EnrollOutcome> {
     try {
       const record = await importAndStore({
-        droneId, userId, keyBytes: rawBytes, linkId,
+        droneId, userId: null, keyBytes: rawBytes, linkId,
         enrollmentState: "unconfirmed", keepPrevious: true,
       });
       return {
@@ -110,7 +109,7 @@ export async function enrollNewKey(opts: {
   }
 
   try {
-    await importAndStore({ droneId, userId, keyBytes: rawBytes, linkId });
+    await importAndStore({ droneId, userId: null, keyBytes: rawBytes, linkId });
   } catch (storeErr) {
     zeroize(rawBytes);
     return {

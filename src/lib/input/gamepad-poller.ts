@@ -26,8 +26,6 @@
 import { useInputStore } from "@/stores/input-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
-import { selectedDroneMqttAuthority } from "@/hooks/use-mqtt-control-authority";
-import { canPublishFcFrames } from "@/lib/nodes/mqtt-control-authority";
 import { manualControlAllowed } from "./manual-control-gate";
 import {
   applyCal,
@@ -74,10 +72,6 @@ const MIN_HZ = 1;
  * than a frozen stick position the moment the reader stops.
  */
 const STALE_AXES_MS = 50;
-
-
-/** Why the stream sends nothing on a relay link that cannot publish. */
-const RELAY_WRITE_BLOCK = "the cloud relay holds no broker write grant for this drone";
 
 let pollAnimFrame: number | null = null;
 let manualControlTimer: ReturnType<typeof setTimeout> | null = null;
@@ -331,21 +325,13 @@ export function manualControlTick(): number {
   const { axes, axesAt, buttons, activeController, manualControlEnabled } = input;
   const { armState, flightMode } = useDroneStore.getState();
 
-  // A cloud-relayed link without a broker write grant has every stick frame
-  // discarded by the broker, silently, so nothing is sent and the reason is
-  // shown. A direct link, or no transport at all, is not the broker's call.
-  const relay = selectedDroneMqttAuthority(Date.now());
-  const relayBlocked = relay.reason !== "no-transport" && !canPublishFcFrames(relay);
-
   // Republish the link's own refusal whether or not the gate would let a frame
   // through, so an operator who has not armed yet still learns that arming
   // will not help.
-  const linkBlock =
-    protocol?.getManualControlBlockedReason?.() ?? (relayBlocked ? RELAY_WRITE_BLOCK : null);
+  const linkBlock = protocol?.getManualControlBlockedReason?.() ?? null;
   if (input.manualControlLinkBlock !== linkBlock) {
     input.setManualControlLinkBlock(linkBlock);
   }
-  if (relayBlocked) return GATE_RECHECK_MS;
 
   const allowed = manualControlAllowed({
     enabled: manualControlEnabled,

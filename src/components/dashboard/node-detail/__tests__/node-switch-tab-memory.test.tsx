@@ -63,9 +63,7 @@ vi.mock("@/hooks/use-forget-node", () => ({ useForgetNode: () => vi.fn() }));
 vi.mock("@/hooks/use-node-plugin-pages", () => ({
   useNodePluginPages: () => ({ agentPages: [], surfaces: [] }),
 }));
-vi.mock("@/hooks/use-node-control-authority", () => ({
-  useNodeControlAuthorityNotice: () => ({ show: false }),
-}));
+
 vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   isDemoMode: () => true,

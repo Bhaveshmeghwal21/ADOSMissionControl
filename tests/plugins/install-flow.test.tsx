@@ -1,7 +1,7 @@
 /**
  * The install dialog end to end against the agent's plugin routes: what the
- * operator is told once the install is over, which drones get no install at
- * all, and when a failed LAN install may fall over to the cloud.
+ * operator is told once the install is over, which installs are refused, and
+ * how a drone behind its ground station's relay is reached.
  *
  * @license GPL-3.0-only
  */
@@ -32,14 +32,6 @@ vi.hoisted(() => {
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true, writable: true });
 });
 
-vi.mock("convex/react", () => ({
-  useAction: () => vi.fn(),
-  useMutation: () => vi.fn(),
-  useQuery: () => undefined,
-  useConvex: () => undefined,
-}));
-vi.mock("@/hooks/use-convex-available", () => ({ useConvexAvailable: () => true }));
-
 const relay = vi.hoisted(() => ({ target: null as null | { url: string; apiKey: string; relay: true } }));
 vi.mock("@/components/plugins/transports/resolve-lan-url", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/components/plugins/transports/resolve-lan-url")>();
@@ -52,8 +44,6 @@ import {
   type UseInstallHandlerArgs,
 } from "@/components/plugins/install-dialog/use-install-handler";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
-import { useAuthStore } from "@/stores/auth-store";
 import type { InstallManifestSummary } from "@/components/plugins/install-dialog/types";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
@@ -80,7 +70,6 @@ function manifest(): InstallManifestSummary {
 
 beforeEach(() => {
   relay.target = null;
-  usePairingStore.setState({ pairedDrones: [] });
 });
 
 afterEach(() => {
@@ -126,24 +115,13 @@ describe("install dialog outcome", () => {
 describe("install routing", () => {
   function run(overrides: Partial<UseInstallHandlerArgs>) {
     const setError = vi.fn();
-    const createJob = vi.fn(async () => "job-cloud");
     const args: UseInstallHandlerArgs = {
       manifest: manifest(),
       source: { kind: "file", file: new File([new Uint8Array(8)], "hello.adosplug"), manifestHash: "hash" } as never,
       granted: new Set(["telemetry.subscribe"]),
-      transport: "cloud",
       lanTarget: null,
       targetDevice: DRONE,
-      convexAvailable: true,
-      generateUploadUrl: vi.fn(async () => "https://storage.example.com/u") as never,
-      verifyArchive: vi.fn(async () => "archive-1") as never,
-      createJob: createJob as never,
-      storeBundle: vi.fn(async () => "bundle-1"),
-      recordInstall: vi.fn(async () => "install-1"),
-      grantPermission: vi.fn(async () => undefined),
-      setInstallStatus: vi.fn(async () => undefined),
       manifestHash: "hash",
-      onJobStarted: vi.fn(),
       onDone: vi.fn(),
       setStage: vi.fn(),
       setError,
@@ -151,11 +129,10 @@ describe("install routing", () => {
       ...overrides,
     };
     const { result } = renderHook(() => useInstallHandler(args));
-    return { install: result.current, setError, createJob, args };
+    return { install: result.current, setError };
   }
 
-  it("refuses a signed-out file install of a Mission Control plugin it could not keep", async () => {
-    useAuthStore.setState({ isAuthenticated: false });
+  it("refuses a file install of a Mission Control plugin it could not keep", async () => {
     const onDone = vi.fn();
     const { install, setError } = run({
       manifest: { ...manifest(), halves: ["gcs"] },
@@ -165,7 +142,7 @@ describe("install routing", () => {
     await act(async () => {
       await install();
     });
-    expect(setError).toHaveBeenCalledWith(expect.stringMatching(/need a cloud sign-in/));
+    expect(setError).toHaveBeenCalledWith(expect.stringMatching(/nowhere to load from/));
     expect(onDone).not.toHaveBeenCalled();
   });
 
@@ -181,8 +158,7 @@ describe("install routing", () => {
 
   const registrySource = { kind: "registry", url: "https://example.com/hello.adosplug" } as never;
 
-  it("refuses a signed-out registry install of an unsigned Mission Control plugin without Developer mode", async () => {
-    useAuthStore.setState({ isAuthenticated: false });
+  it("refuses a registry install of an unsigned Mission Control plugin without Developer mode", async () => {
     useSettingsStore.setState({ pluginDeveloperMode: false });
     useLocalPluginInstallsStore.setState({ installs: [] });
     await registryArchive();
@@ -198,8 +174,7 @@ describe("install routing", () => {
     expect(useLocalPluginInstallsStore.getState().installs).toEqual([]);
   });
 
-  it("pins a node-enrolled signer's key on a signed-out registry install", async () => {
-    useAuthStore.setState({ isAuthenticated: false });
+  it("pins a node-enrolled signer's key on a registry install", async () => {
     useLocalPluginInstallsStore.setState({ installs: [] });
     const signer = await makeSigner("fleet-2026-A");
     await registryArchive(signer);
@@ -229,34 +204,37 @@ describe("install routing", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const onDone = vi.fn();
-    const { install, setError, createJob, args } = run({ onDone });
+    const { install, setError } = run({ onDone });
     await act(async () => {
       await install();
     });
     expect(setError.mock.calls.filter(([msg]) => msg !== null)).toEqual([]);
-    expect(createJob).not.toHaveBeenCalled();
     expect(String(fetchMock.mock.calls[0][0])).toMatch(new RegExp(`^${relayUrl}/api/plugins/install\\?`));
-    // The relay carries no WebSocket, so no progress job is started.
-    expect(args.onJobStarted).not.toHaveBeenCalled();
-    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ transport: "lan", enabledOnAgent: true }));
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ enabledOnAgent: true }));
   });
 
-  it("does not fall over to the cloud for a drone the cloud cannot reach", async () => {
-    // Only the drone's LAN install fails; a cloud upload would succeed, so
-    // a fallback would reach createJob.
-    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) =>
-      String(input).includes("/api/plugins/install")
-        ? new Response("down", { status: 503 })
-        : new Response(JSON.stringify({ storageId: "stor-1" }), { status: 200 }),
-    ));
-    const { install, setError, createJob } = run({
-      transport: "lan",
+  it("surfaces a failed install on a directly reached drone", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));
+    const onDone = vi.fn();
+    const { install, setError } = run({
       lanTarget: { url: "http://192.168.1.50:8080", apiKey: "k1" },
+      onDone,
     });
     await act(async () => {
       await install();
     });
-    expect(createJob).not.toHaveBeenCalled();
     expect(setError).toHaveBeenCalledWith(expect.stringMatching(/503/));
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("refuses a drone it has no way to reach", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const { install, setError } = run({});
+    await act(async () => {
+      await install();
+    });
+    expect(setError).toHaveBeenCalledWith(expect.stringMatching(/not reachable for an install/));
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

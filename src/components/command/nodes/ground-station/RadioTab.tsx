@@ -23,7 +23,7 @@ import { PageIntro } from "@/components/hardware/PageIntro";
 import { HintChip } from "@/components/hardware/HintChip";
 import { RadioPanel } from "@/components/hardware/radio/RadioPanel";
 import { VideoLinkPanel } from "@/components/hardware/VideoLinkPanel";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import {
   adapterRoleUpdate,
@@ -77,7 +77,7 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
         trailing={<HintChip>{t("topology.label")}</HintChip>}
       />
       {direct === null ? (
-        <CloudModeLimitedNotice feature="radio" />
+        <LinkUpPlaceholder variant="loading" />
       ) : (
         <>
           {absent ? (

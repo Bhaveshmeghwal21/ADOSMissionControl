@@ -15,7 +15,6 @@ import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 
 const entry: FleetNodeEntry = {
   _id: "node:n1",
-  userId: "u",
   deviceId: "n1",
   name: "Alpha",
   apiKey: "",

@@ -1,13 +1,12 @@
 /**
  * @module components/mcp/mcp-shared
- * @description Scope presets and the connect recipe for the MCP credential
- * console. A preset maps to the scope set minted into the credential; the gate
- * on the server (and the backend) still governs every call the AI client makes.
+ * @description The MCP tab's shared vocabulary (safety classes, scope presets)
+ * and the connect recipes for the MCP server, which runs on the operator's own
+ * machine and reaches drones over their network.
  * @license GPL-3.0-only
  */
 
 import type { McpRuntime } from "@/stores/mcp-tab-store";
-import type { ScopeContext } from "./mcp-scope-model";
 
 /**
  * The scope / safety-class vocabulary the whole MCP tab shares. `read`,
@@ -25,12 +24,12 @@ export const SAFETY_CLASSES = [
 
 export type SafetyClass = (typeof SAFETY_CLASSES)[number];
 
-/** The elevated classes — always default-off at mint, color-warned in the UI. */
+/** The elevated classes — default-off, color-warned in the UI. */
 export const ELEVATED_SCOPES: readonly SafetyClass[] = ["flight", "destructive", "secret_read"];
 
 /**
  * Tailwind badge classes per safety class. Single source of truth reused by the
- * tools catalog, plugin detail, and credential surfaces (extracted so a class's
+ * tools catalog, plugin detail and scopes reference (extracted so a class's
  * colour is defined once). Fall back to {@link SAFETY_CLASS_BADGE_FALLBACK}.
  */
 export const SAFETY_CLASS_BADGE: Record<string, string> = {
@@ -61,31 +60,7 @@ export function toolSafetyClassBadge(safetyClass: string | undefined): string {
   );
 }
 
-/** Lifecycle state of a minted MCP credential. Only `active` can call a tool. */
-export type McpCredentialStatus = "active" | "revoked" | "expired";
-
-/**
- * The one status check every MCP surface uses (list, overview, sidebar badge,
- * catalog picker, detail drawer): revoked wins, then an expiry at or before
- * `now`, else active.
- */
-export function credentialStatus(
-  row: { revokedAt: number | null; expiresAt: number | null },
-  now: number,
-): McpCredentialStatus {
-  if (row.revokedAt != null) return "revoked";
-  if (row.expiresAt != null && row.expiresAt <= now) return "expired";
-  return "active";
-}
-
-/**
- * The reach context every minted credential is evaluated in. A minted
- * credential only connects through the fleet relay (`--target fleet`), so
- * agent-mode-only tools are unreachable and flight enforcement is off.
- */
-export const MINTED_CREDENTIAL_REACH: ScopeContext = { flightEnforced: false, fleetMode: true };
-
-/** The scope set each preset mints. Read-only, Operate (the default), Full. */
+/** The scope set each role preset bundles. Read-only, Operate (the default), Full. */
 export const SCOPE_PRESETS: Record<string, string[]> = {
   read: ["read"],
   operate: ["read", "safe_write", "admin"],
@@ -93,10 +68,8 @@ export const SCOPE_PRESETS: Record<string, string[]> = {
 };
 
 /**
- * The presets offered in the picker. `full` (flight + destructive) is held back
- * until the flight plane lands, so the console never mints a flight-scoped
- * credential the server cannot yet honor. Re-add "full" here once flight tools
- * are registered and gated by their confirm flow.
+ * The presets the scopes reference describes. `full` (flight + destructive) is
+ * held back until flight tools are registered and gated by their confirm flow.
  */
 export const SCOPE_PRESET_ORDER = ["read", "operate"] as const;
 
@@ -161,46 +134,14 @@ export function cloneAndBuildRecipe(): string {
   return `git clone ${ADOS_MCP_REPO}\ncd ADOS-MCP\n./scripts/setup.sh`;
 }
 
-/**
- * The `claude mcp add` command that registers the server with the credential
- * in the client environment (`-e`, so it is not left in the shell).
- */
-export function connectRecipe(credential: string, runtime: McpRuntime = "source"): string {
-  return `claude mcp add ados -e ADOS_MCP_TOKEN=${credential} -- ${launchCmd(runtime, ["ADOS_MCP_TOKEN"])} --target fleet --gcs prod`;
-}
-
-/**
- * A project-scoped `.mcp.json` entry an operator commits to a project so Claude
- * Code (and other MCP clients that read `.mcp.json`) launch the server with the
- * credential set. An alternative to the `claude mcp add` command.
- */
-export function mcpJsonSnippet(credential: string, runtime: McpRuntime = "source"): string {
-  const launch = launchJson(runtime, ["ADOS_MCP_TOKEN"]);
-  return JSON.stringify(
-    {
-      mcpServers: {
-        ados: {
-          command: launch.command,
-          args: [...launch.args, "--target", "fleet", "--gcs", "prod"],
-          env: { ADOS_MCP_TOKEN: credential },
-        },
-      },
-    },
-    null,
-    2,
-  );
-}
-
-// --- LOCAL-FIRST (agent-mode) recipes (local-first) -----------------------------
+// --- Single-drone (agent-mode) recipes -----------------------------------------
 //
-// The LAN-direct path is the primary, default way to connect: the server runs on
-// the operator's own machine and reaches ONE drone directly over the LAN with the
-// drone's own pairing key — no Mission Control sign-in, no cloud, no minted
-// credential. `host` is the agent's reachable address (the LocalNode.hostname,
-// e.g. `http://drone.local:8080`); `apiKey` is that node's pairing key. The cloud
-// (`--target fleet`) recipes above are the opt-in "manage from anywhere" path.
+// The server runs on the operator's own machine and reaches ONE drone directly
+// with the drone's own pairing key. `host` is the agent's reachable address (the
+// LocalNode.hostname, e.g. `http://drone.local:8080`); `apiKey` is that node's
+// pairing key.
 
-/** The LAN-direct `claude mcp add` command for one drone (no login, no cloud). */
+/** The `claude mcp add` command for one drone. */
 export function localConnectRecipe(host: string, apiKey: string, runtime: McpRuntime = "source"): string {
   return `claude mcp add ados -e ADOS_MCP_AGENT_KEY=${apiKey} -- ${launchCmd(runtime, ["ADOS_MCP_AGENT_KEY"])} --target agent ${host}`;
 }
@@ -242,12 +183,11 @@ export function localVerifyRecipe(host: string, apiKey: string, runtime: McpRunt
   return `ADOS_MCP_AGENT_KEY=${apiKey} node ${CLONE_PATH_PLACEHOLDER}/dist/index.js --target agent ${host} --verify`;
 }
 
-// --- LOCAL-FIRST multi-drone fleet (local-first) --------------------------------
+// --- Multi-drone fleet ------------------------------------------------------------
 //
-// For a whole LAN fleet the operator exports an `ados-fleet.json` (every paired
+// For a whole fleet the operator exports an `ados-fleet.json` (every paired
 // drone's host + its own pairing key) from the wizard and points the server at it
-// with `--target local-fleet <path>`. No cloud, no login; the keys live in the
-// operator's own file. The default save location is under ~/.ados/mcp/.
+// with `--target local-fleet <path>`. The keys live in the operator's own file. The default save location is under ~/.ados/mcp/.
 
 /** The default local-fleet file path shown in the recipe. */
 export const DEFAULT_FLEET_PATH = "~/.ados/mcp/fleet.json";

@@ -45,7 +45,6 @@ const NOW = Date.now();
 function relayedDrone(over: Partial<FleetNodeEntry> = {}): FleetNodeEntry {
   return {
     _id: "node:drone-a",
-    userId: "relayed",
     deviceId: "drone-a",
     name: "Drone A",
     apiKey: "",
@@ -71,7 +70,6 @@ afterEach(() => {
   cleanup();
   useCommandFleetStore.getState().clear();
   useLocalNodesStore.setState({ nodes: [] });
-  usePairingStore.setState({ pairedDrones: [] });
 });
 
 describe("NodeBadgeSet — relayed badge", () => {
@@ -123,7 +121,7 @@ describe("NodeStatusHoverCard — WFB reach section", () => {
       ],
     });
     // The funneled status carries the WFB link RSSI the ground node heard.
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useCommandFleetStore.getState().upsertNodeStatuses([
       { deviceId: "drone-a", peerDeviceId: "gs-1", peerRssiDbm: -51, updatedAt: NOW },
     ]);
 

@@ -27,8 +27,6 @@ import { directClientForNode } from "@/lib/agent/config-access";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { deriveMavlinkLink, heartbeatAgeLabel } from "@/lib/agent/mavlink-link";
 import { useFreshness } from "@/lib/agent/freshness";
-import { resolveLocalAgentForDrone } from "@/lib/agent/resolve-agent";
-import { describeFcSourceReadOnly } from "./fc-source-availability";
 import type { FcSource } from "@/lib/agent/types";
 import type { MavlinkPort } from "@/lib/agent/agent-api.generated";
 import { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
@@ -69,8 +67,6 @@ export function FcSourcePicker({ nodeDeviceId }: FcSourcePickerProps) {
   const tq = useTranslations("command.fcSourcePicker");
   const storeClient = useAgentConnectionStore((s) => s.client);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
-  const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
-  const cloudDeviceId = useAgentConnectionStore((s) => s.cloudDeviceId);
   const status = useAgentSystemStore((s) => s.status);
   const statusUpdatedAt = useAgentSystemStore((s) => s.lastUpdatedAt);
   const freshness = useFreshness();
@@ -226,36 +222,6 @@ export function FcSourcePicker({ nodeDeviceId }: FcSourcePickerProps) {
       status?.fc_source === appliedChoice.source &&
       (appliedChoice.port === null || status?.fc_port === appliedChoice.port));
   const statusConfirmed = statusLive && reflectsApply;
-
-  // Cloud relay has no write path to the config surface, so the picker can only
-  // report here. The reason names what is true of THIS node rather than
-  // promising a LAN connection it may not have, and the reading is shown
-  // alongside it instead of standing in for the explanation.
-  if (cloudMode) {
-    return (
-      <div className="border border-border-default rounded-lg p-4 space-y-2">
-        <div className="flex items-center gap-2">
-          <Plug size={14} className="text-text-tertiary" />
-          <h3 className="text-sm font-medium text-text-primary">{tq("fcSource")}</h3>
-        </div>
-        {status?.fc_source && (
-          <p className="text-xs text-text-secondary">
-            Source: {status.fc_source}
-          </p>
-        )}
-        <p className="text-xs text-text-tertiary">
-          {describeFcSourceReadOnly({
-            lanPaired: cloudDeviceId
-              ? resolveLocalAgentForDrone(cloudDeviceId) !== null
-              : false,
-            originIsHttps:
-              typeof window !== "undefined" &&
-              window.location.protocol === "https:",
-          })}
-        </p>
-      </div>
-    );
-  }
 
   const portOptions: SelectOption[] =
     ports.length > 0

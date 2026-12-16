@@ -3,7 +3,7 @@
  * @description The gate an inline GCS module passes before it is imported
  * into the host page. An inline module runs in Mission Control's own realm
  * with no sandbox, so trust is established here from the plugin's signed
- * contents and never from a row field (the Convex `signerId` column, an
+ * contents and never from a row field (a stored `signerId`, an
  * agent detail, a registry entry).
  *
  * A module is admitted only when all of these hold:

@@ -19,14 +19,6 @@ vi.mock("@/lib/utils", async (orig) => {
   const actual = await orig<typeof import("@/lib/utils")>();
   return { ...actual, isDemoMode: () => demo.value };
 });
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: false }),
-}));
-vi.mock("@/hooks/use-convex-skip-query", () => ({ useConvexSkipQuery: () => undefined }));
-vi.mock("convex/react", () => {
-  const convex = { query: () => Promise.resolve(null) };
-  return { useConvex: () => convex };
-});
 
 import { applySweep, emptySweepCloud, parseSweep } from "@/lib/reconstruct/sweep-cloud";
 import { usePluginContributions } from "@/hooks/use-plugin-contributions";

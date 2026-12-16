@@ -17,7 +17,7 @@
  * negotiations, N-1 casualties.
  *
  * The fix is ownership rather than politeness: a session is identified by the
- * stream it carries ({@link whepSessionKey} / {@link mqttSessionKey}) and is
+ * stream it carries ({@link whepSessionKey}) and is
  * held by a *lease count*. Acquiring a stream that is already live returns the
  * same `MediaStream` and takes a lease. Acquiring one whose negotiation is
  * still in flight joins that negotiation. Only the last release tears the
@@ -38,11 +38,6 @@ import { abortable } from "../webrtc-helpers";
 /** Stream identity for a LAN-direct WHEP endpoint. */
 export function whepSessionKey(whepUrl: string): string {
   return `whep:${whepUrl}`;
-}
-
-/** Stream identity for an MQTT-signalled P2P session. */
-export function mqttSessionKey(deviceId: string): string {
-  return `mqtt:${deviceId}`;
 }
 
 /** The live shared receive session. */
@@ -179,7 +174,7 @@ function isReusable(candidate: VideoSession): boolean {
 /**
  * Negotiate `key` exactly once, however many callers ask for it.
  *
- * @param key      Stream identity from {@link whepSessionKey} / {@link mqttSessionKey}.
+ * @param key      Stream identity from {@link whepSessionKey}.
  * @param signal   The *caller's* cancellation. It abandons this caller's wait;
  *                 the negotiation is only aborted once no caller is left.
  * @param negotiate Performs the SDP exchange under the signal it is handed and

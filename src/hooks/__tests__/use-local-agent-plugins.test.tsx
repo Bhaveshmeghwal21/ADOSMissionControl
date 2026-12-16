@@ -16,18 +16,13 @@ import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { useSettingsStore } from "@/stores/settings-store";
 import { renderHook, waitFor } from "@testing-library/react";
 
-const { authState, nodesRef, installsRef, listImpl, getImpl } = vi.hoisted(() => ({
-  authState: { value: false },
+const { nodesRef, installsRef, listImpl, getImpl } = vi.hoisted(() => ({
   nodesRef: { value: [] as Array<Record<string, unknown>> },
   installsRef: { value: [] as Array<Record<string, unknown>> },
   listImpl: { value: (async () => ({ installs: [] })) as () => Promise<unknown> },
   getImpl: { value: (async () => ({})) as (id: string) => Promise<unknown> },
 }));
 
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: authState.value }),
-}));
 vi.mock("@/stores/local-nodes-store", () => ({
   useLocalNodesStore: (sel: (s: { nodes: unknown[] }) => unknown) =>
     sel({ nodes: nodesRef.value }),
@@ -122,7 +117,6 @@ describe("useLocalAgentPlugins", () => {
 
   beforeEach(() => {
     useSettingsStore.setState({ demoMode: false });
-    authState.value = false;
     nodesRef.value = [
       {
         deviceId: "drone-1",
@@ -143,12 +137,6 @@ describe("useLocalAgentPlugins", () => {
 
   afterAll(() => {
     useSettingsStore.setState({ demoMode: false });
-  });
-
-  it("is inert (null) when signed in — the cloud path owns the surface", () => {
-    authState.value = true;
-    const { result } = renderHook(() => useLocalAgentPlugins("drone-1"));
-    expect(result.current).toBeNull();
   });
 
   it("is inert (null) in demo mode", () => {
@@ -362,12 +350,6 @@ describe("useLocalAgentPlugins", () => {
   });
 
   describe("fleet (null device) branch", () => {
-    it("is inert (null) when signed in", () => {
-      authState.value = true;
-      const { result } = renderHook(() => useLocalAgentPlugins(null));
-      expect(result.current).toBeNull();
-    });
-
     it("is inert (null) in demo mode", () => {
       useSettingsStore.setState({ demoMode: true });
       const { result } = renderHook(() => useLocalAgentPlugins(null));

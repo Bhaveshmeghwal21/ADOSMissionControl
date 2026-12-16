@@ -7,20 +7,14 @@
  * token.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-
-const cloudMint = vi.fn<(args: { pluginInstallId: string; deviceId: string }) => Promise<{
-  token: string;
-  expiresAt: number;
-}>>();
-
-vi.mock("convex/react", () => ({ useAction: () => cloudMint }));
 
 import {
   __resetCapabilityTokenCacheForTests,
   useCapabilityToken,
 } from "../use-capability-token";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 function urlsafe(bytes: Uint8Array): string {
   let bin = "";
@@ -33,7 +27,7 @@ function tokenFor(agentId: string): string {
     agentId,
     expiresAt: Date.now() + 600_000,
     grantedCapabilities: ["command.send"],
-    iss: "cloud:user-1",
+    iss: `agent:${agentId}`,
     operatorId: "user-1",
     pluginId: "com.example.basic",
   };
@@ -41,46 +35,69 @@ function tokenFor(agentId: string): string {
   return `${urlsafe(blob)}.${urlsafe(new Uint8Array(32).fill(1))}`;
 }
 
+/** The agent mint for `deviceId`, resolved from the request URL. */
+const mint = vi.fn<(deviceId: string) => Promise<string>>();
+
+function node(deviceId: string, octet: number) {
+  return {
+    deviceId,
+    name: deviceId,
+    hostname: `http://192.168.1.${octet}:8080`,
+    apiKey: `key-${deviceId}`,
+    profile: "drone" as const,
+    pairedAt: 0,
+  };
+}
+
 beforeEach(() => {
   __resetCapabilityTokenCacheForTests();
-  cloudMint.mockReset();
+  mint.mockReset();
+  useLocalNodesStore.setState({ nodes: [node("drone-a", 51), node("drone-b", 52)] });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const deviceId = String(input).includes("192.168.1.51") ? "drone-a" : "drone-b";
+      return new Response(JSON.stringify({ token: await mint(deviceId) }), { status: 200 });
+    }),
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useLocalNodesStore.setState({ nodes: [] });
 });
 
 describe("useCapabilityToken across a key change", () => {
   it("never shows a token minted for the previous drone", async () => {
-    const mintA = Promise.withResolvers<{ token: string; expiresAt: number }>();
-    const mintB = Promise.withResolvers<{ token: string; expiresAt: number }>();
-    cloudMint.mockImplementation(({ deviceId }) =>
-      deviceId === "drone-a" ? mintA.promise : mintB.promise,
-    );
+    const mintA = Promise.withResolvers<string>();
+    const mintB = Promise.withResolvers<string>();
+    mint.mockImplementation((deviceId) => (deviceId === "drone-a" ? mintA.promise : mintB.promise));
 
     const { result, rerender } = renderHook(
       ({ deviceId }: { deviceId: string }) =>
-        useCapabilityToken("install-1", "com.example.basic", deviceId, "cloud"),
+        useCapabilityToken("com.example.basic", deviceId),
       { initialProps: { deviceId: "drone-a" } },
     );
 
     rerender({ deviceId: "drone-b" });
     await act(async () => {
-      mintB.resolve({ token: tokenFor("drone-b"), expiresAt: Date.now() + 600_000 });
+      mintB.resolve(tokenFor("drone-b"));
     });
     expect(result.current.claims?.agentId).toBe("drone-b");
 
     await act(async () => {
-      mintA.resolve({ token: tokenFor("drone-a"), expiresAt: Date.now() + 600_000 });
+      mintA.resolve(tokenFor("drone-a"));
     });
     expect(result.current.claims?.agentId).toBe("drone-b");
   });
 
   it("drops the previous drone's token while the new one is minting", async () => {
-    cloudMint.mockImplementation(async ({ deviceId }) =>
-      deviceId === "drone-a"
-        ? { token: tokenFor("drone-a"), expiresAt: Date.now() + 600_000 }
-        : Promise.withResolvers<{ token: string; expiresAt: number }>().promise,
+    mint.mockImplementation(async (deviceId) =>
+      deviceId === "drone-a" ? tokenFor("drone-a") : Promise.withResolvers<string>().promise,
     );
     const { result, rerender } = renderHook(
       ({ deviceId }: { deviceId: string }) =>
-        useCapabilityToken("install-1", "com.example.basic", deviceId, "cloud"),
+        useCapabilityToken("com.example.basic", deviceId),
       { initialProps: { deviceId: "drone-a" } },
     );
     await act(async () => {});

@@ -42,4 +42,22 @@ describe("resolveIpv4 — DNS-rebinding guard", () => {
     lookup.mockRejectedValue(new Error("ENOTFOUND"));
     await expect(resolveIpv4("missing.local")).resolves.toBeNull();
   });
+
+  it("returns a tailnet name's 100.64.0.0/10 answer", async () => {
+    lookup.mockResolvedValue({ address: "100.64.0.1", family: 4 });
+    await expect(
+      resolveIpv4("drone-1.example-tailnet.ts.net"),
+    ).resolves.toBe("100.64.0.1");
+  });
+
+  it("refuses a tailnet name that resolves outside 100.64.0.0/10", async () => {
+    lookup.mockResolvedValue({ address: "192.168.1.50", family: 4 });
+    await expect(
+      resolveIpv4("drone-1.example-tailnet.ts.net"),
+    ).resolves.toBeNull();
+    lookup.mockResolvedValue({ address: "8.8.8.8", family: 4 });
+    await expect(
+      resolveIpv4("drone-1.example-tailnet.ts.net"),
+    ).resolves.toBeNull();
+  });
 });

@@ -74,13 +74,12 @@ interface VideoCanvasProps {
  * republished, with materially higher latency) must be distinguishable from a
  * direct one, and a missing feed must say whose camera is missing.
  */
-type VideoSource = "manual" | "direct" | "relayed" | "cloud" | "none";
+type VideoSource = "manual" | "direct" | "relayed" | "none";
 
 const SOURCE_KEY: Record<VideoSource, string | null> = {
   manual: "video.source.manual",
   direct: "video.source.direct",
   relayed: "video.source.relayed",
-  cloud: "video.source.cloud",
   none: null,
 };
 
@@ -110,9 +109,8 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   // The stream switcher's active concurrent leg wins over the poller-owned
   // default agent URL so a leg selection survives status polls.
   const whepUrlOverride = useVideoStore((s) => s.whepUrlOverride);
-  const cloudDeviceId = useAgentConnectionStore((s) => s.cloudDeviceId);
   // A relayed-only drone (reached through a ground station's WFB link, no
-  // direct/cloud pairing) has an empty singleton store; the shared resolver
+  // direct pairing) has an empty singleton store; the shared resolver
   // falls back to the funnelled feed on the drone's fleet-status row, for
   // the URL and for the reported state the retry and stall gates read.
   const {
@@ -149,9 +147,7 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
   const videoSource: VideoSource = manualUrl
     ? "manual"
     : whepUrlOverride || singletonWhepUrl
-      ? agentConnected
-        ? "direct"
-        : "cloud"
+      ? "direct"
       : funneledWhepUrl
         ? "relayed"
         : "none";
@@ -183,7 +179,6 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
     retryDelaySec,
   } = useSingletonAgentVideo({
     whepUrl: effectiveWhepUrl,
-    cloudDeviceId,
     transportMode,
     videoEl,
     forceEnabled: Boolean(manualUrl),
@@ -208,11 +203,10 @@ export function VideoCanvas({ children, className, chrome = "panel", droneId }: 
     cameraUsbRecovery != null && CAMERA_RECOVERY_ACTIVE_STATES.has(cameraUsbRecovery.state);
   const airCameraMissing = liveCameraState === "missing";
 
-  // An agent is present when the drone's companion is connected LAN-direct,
-  // reachable over the cloud relay, or a ground station is funnelling its
-  // downlink. Then the video is the agent's job and the manual prompt never
+  // An agent is present when the drone's companion is connected directly or
+  // a ground station is funnelling its downlink. Then the video is the agent's job and the manual prompt never
   // appears; it is only for a drone with no agent at all (FC-only / SITL).
-  const agentPresent = agentConnected || Boolean(cloudDeviceId) || Boolean(funneledWhepUrl);
+  const agentPresent = agentConnected || Boolean(funneledWhepUrl);
   const offerManualConfig = Boolean(droneId) && !agentPresent && !effectiveWhepUrl;
 
   // Each branch names a distinct condition: a down radio link, a drone that

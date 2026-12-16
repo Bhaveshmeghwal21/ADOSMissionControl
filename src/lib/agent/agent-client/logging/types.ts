@@ -134,37 +134,6 @@ export interface ExportParams extends QueryParams {
   format?: ExportFormat;
 }
 
-/** Selector for an explicit, operator-triggered cloud export. These are the
- * only fields the agent's push route reads: an empty selector exports every
- * unsynced row of all four kinds. */
-export interface PushParams {
-  /** Restrict to one store session id (an integer on the wire). */
-  session?: string;
-  /** Lower time bound: ISO-8601, epoch microseconds, or relative (`-2h`). */
-  since?: string;
-  /** Tables to export; absent means all four. */
-  kinds?: LoggingKind[];
-}
-
-/** The agent's answer for one push request. */
-export interface PushResult {
-  /** The cloud service had not answered inside the agent's poll window. The
-   * request is on disk and may still complete; nothing is confirmed yet. */
-  pending: boolean;
-  /** Cloud record id for the stored window; null while pending. */
-  window_id: string | null;
-  /** Server-recomputed sha256 of the uploaded bytes, hex; null while pending. */
-  sha256: string | null;
-  /** Byte size of the uploaded window. */
-  bytes: number;
-  /** Row count in the window. */
-  rows: number;
-  /** True when the same content was already stored (no new copy made). */
-  deduped: boolean;
-  /** True when the on-device rows were marked as exported. */
-  synced: boolean;
-}
-
 export interface SessionListParams {
   from?: string;
   to?: string;

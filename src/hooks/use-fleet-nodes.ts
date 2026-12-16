@@ -1,47 +1,50 @@
 /**
  * @module useFleetNodes
- * @description THE single fleet-membership hook: the persistent paired
- * identities (Convex-backed cloud drones + browser-local LAN nodes) UNION the
- * live direct-connect flight controllers (USB / serial / TCP / BT / WS) that a
- * connection panel opened but that no agent represents. Local nodes shadow cloud
- * entries with the same deviceId so a re-pair via local doesn't double-render; a
- * direct FC has no pairing identity, so it appears only while its transport is
- * open (it is removed on disconnect). The sidebar, the grid, and the "N nodes"
- * count all read this one hook, so a directly-connected board shows up in the
- * fleet the same as a paired agent. The sidebar shape is PairedDrone; local
- * nodes and direct FCs are adapted to fit.
+ * @description THE single fleet-membership hook: the browser-local paired
+ * nodes (plus the simulated roster in demo mode) UNION the live direct-connect
+ * flight controllers (USB / serial / TCP / BT / WS) that a connection panel
+ * opened but that no agent represents. A direct FC has no pairing identity, so
+ * it appears only while its transport is open (it is removed on disconnect).
+ * The sidebar, the grid, and the "N nodes" count all read this one hook, so a
+ * directly-connected board shows up in the fleet the same as a paired agent.
  * @license GPL-3.0-only
  */
 
 import { useMemo } from "react";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
-import {
-  usePairingStore,
-  type PairedDrone,
-} from "@/stores/pairing-store";
+import { useDemoFleetStore, type DemoFleetAgent } from "@/stores/demo-fleet-store";
 import {
   useCommandFleetStore,
-  type CommandCloudStatus,
+  type CommandNodeStatus,
 } from "@/stores/command-fleet-store";
 import { useDroneManager, type ManagedDrone } from "@/stores/drone-manager";
 import { useNodeRegistryStore, type NodeEntry } from "@/stores/node-registry";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import type { NodeProfile } from "@/lib/nodes/node-profile";
 
-export interface FleetNodeEntry extends PairedDrone {
+export interface FleetNodeEntry {
+  /** Selection id: `node:<deviceId>` for a paired, demo or relayed node, the
+   * drone-manager id for a direct FC. */
+  _id: string;
+  deviceId: string;
+  name: string;
+  /** Pairing key for the node's agent ("" when none is stored). */
+  apiKey: string;
+  agentVersion?: string;
+  board?: string;
+  tier?: number;
+  os?: string;
+  mdnsHost?: string;
+  lastIp?: string;
+  lastSeen?: number;
+  fcConnected?: boolean;
+  pairedAt: number;
   /** Wire-contract profile of this node. */
   profile: NodeProfile;
   /** Ground-station role when applicable. */
   role?: "direct" | "relay" | "receiver" | null;
-  /** True when this entry is browser-local (LAN-paired). False when
-   * it was paired via Convex / cloud relay. */
+  /** True when this entry is browser-local (paired from this browser). */
   isLocal: boolean;
-  /** The Convex document id of the cloud-paired row, when this node has
-   * one. `_id` is now the canonical `node:<deviceId>` selection id shared
-   * across the local + cloud transports, so the original Convex `_id`
-   * (needed for the rename / unpair mutations) is preserved here. Undefined
-   * for a LAN-only node that was never cloud-paired. */
-  convexId?: string;
   /** FC protocol family the agent identified ("betaflight" / "inav" for an
    * MSP FC), sourced from the live command-fleet status. Lets the sidebar
    * read a reachable MSP FC as connected even though it never sets
@@ -82,7 +85,7 @@ export interface FleetNodeEntry extends PairedDrone {
  */
 export function enrichNodeWithLiveFc(
   node: FleetNodeEntry,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): FleetNodeEntry {
   if (!status) return node;
   return {
@@ -97,27 +100,16 @@ export function enrichNodeWithLiveFc(
   };
 }
 
-function adaptLocal(n: LocalNode, cloudShadow?: PairedDrone): FleetNodeEntry {
-  // When a local node shadows a cloud-paired entry with the same
-  // deviceId, keep the cloud fields the operator depends on for the
-  // sidebar freshness signal (lastSeen, fcConnected, lastIp, tier,
-  // os). Identity fields (apiKey, hostname via mdnsHost) come from
-  // the local entry so connect() uses the LAN credentials.
+function adaptLocal(n: LocalNode): FleetNodeEntry {
   return {
     _id: nodeIdForDevice(n.deviceId),
-    convexId: cloudShadow?._id,
-    userId: "local",
     deviceId: n.deviceId,
     name: n.name,
     apiKey: n.apiKey,
     agentVersion: n.version,
-    board: n.board ?? cloudShadow?.board,
-    tier: cloudShadow?.tier,
-    os: cloudShadow?.os,
+    board: n.board,
     mdnsHost: n.mdnsHost,
-    lastIp: cloudShadow?.lastIp,
-    lastSeen: n.lastSeenAt ?? cloudShadow?.lastSeen,
-    fcConnected: cloudShadow?.fcConnected,
+    lastSeen: n.lastSeenAt,
     pairedAt: n.pairedAt,
     profile: n.profile,
     role: n.role,
@@ -125,45 +117,26 @@ function adaptLocal(n: LocalNode, cloudShadow?: PairedDrone): FleetNodeEntry {
   };
 }
 
-function adaptCloud(d: PairedDrone): FleetNodeEntry {
+function adaptDemo(d: DemoFleetAgent): FleetNodeEntry {
   return {
     ...d,
-    // The canonical selection id is `node:<deviceId>` — the same string a LAN
-    // observation of this node mints — so a node seen both ways collapses to
-    // one row + one selection id. The original Convex doc id is kept on
-    // `convexId` for the rename / unpair mutations.
     _id: nodeIdForDevice(d.deviceId),
-    convexId: d._id,
-    // Convex pushStatus syncs profile + role onto cmd_drones from the
-    // agent's heartbeat. A row with no heartbeat yet has no profile and
-    // reads as unknown, never as a guessed drone.
+    apiKey: "demo",
     profile: d.profile ?? "unknown",
-    role: d.role,
     isLocal: false,
   };
 }
 
-/** Pure merge function exposed for unit tests. Local nodes shadow
- * cloud entries with the same deviceId, but the cloud heartbeat
- * fields (lastSeen, fcConnected, lastIp, tier, os) are preserved
- * through the shadow so the sidebar freshness signal is not lost.
- * The result is sorted by pairedAt ascending.
- */
+/** Pure merge function exposed for unit tests: the demo roster (empty in a
+ * real session) and the local nodes, a local node winning a shared deviceId.
+ * The result is sorted by pairedAt ascending. */
 export function mergeFleetNodes(
-  cloudPaired: readonly PairedDrone[],
+  demoAgents: readonly DemoFleetAgent[],
   localNodes: readonly LocalNode[],
 ): FleetNodeEntry[] {
-  const cloudByDeviceId = new Map(cloudPaired.map((d) => [d.deviceId, d]));
-  const localById = new Map(localNodes.map((n) => [n.deviceId, n]));
-  const cloudAdapted = cloudPaired
-    .filter((d) => !localById.has(d.deviceId))
-    .map(adaptCloud);
-  const localAdapted = localNodes.map((n) =>
-    adaptLocal(n, cloudByDeviceId.get(n.deviceId)),
-  );
-  return [...cloudAdapted, ...localAdapted].sort(
-    (a, b) => a.pairedAt - b.pairedAt,
-  );
+  const localById = new Set(localNodes.map((n) => n.deviceId));
+  const demo = demoAgents.filter((d) => !localById.has(d.deviceId)).map(adaptDemo);
+  return [...demo, ...localNodes.map(adaptLocal)].sort((a, b) => a.pairedAt - b.pairedAt);
 }
 
 /**
@@ -171,9 +144,9 @@ export function mergeFleetNodes(
  * serial / TCP / BT / WS connection with no agent identity) into the sidebar
  * FleetNodeEntry shape. Its `_id` IS its drone-manager id (== the
  * `selectedDroneId`), so selection highlight + click reconcile with no id
- * translation. It carries no LAN credentials (apiKey / mdnsHost / convexId), and
+ * translation. It carries no LAN credentials (apiKey / mdnsHost), and
  * `deviceId` is set to the same id so personalization / search / grid keys stay
- * unique (there is no cloud status keyed by it). `isDirectFc` marks it
+ * unique (there is no status keyed by it). `isDirectFc` marks it
  * live-by-presence. Pure; exported for unit tests.
  */
 export function adaptDirectFc(d: ManagedDrone): FleetNodeEntry {
@@ -181,8 +154,6 @@ export function adaptDirectFc(d: ManagedDrone): FleetNodeEntry {
   const fw = d.vehicleInfo.firmwareType;
   return {
     _id: d.id,
-    convexId: undefined,
-    userId: "local",
     deviceId: d.id,
     name: d.name,
     apiKey: "",
@@ -239,8 +210,6 @@ export function adaptRelayed(entry: NodeEntry): FleetNodeEntry {
   const { deviceId, name, reachedVia, lastHeartbeat, profile } = entry.presence;
   return {
     _id: nodeIdForDevice(deviceId),
-    convexId: undefined,
-    userId: "relayed",
     deviceId,
     name: name || `Agent ${deviceId.slice(0, 8)}`,
     apiKey: "",
@@ -311,12 +280,12 @@ export function mergeRelayedNodes(
  */
 const enrichCache = new WeakMap<
   FleetNodeEntry,
-  { status: CommandCloudStatus | undefined; out: FleetNodeEntry }
+  { status: CommandNodeStatus | undefined; out: FleetNodeEntry }
 >();
 
 function enrichStable(
   node: FleetNodeEntry,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): FleetNodeEntry {
   const hit = enrichCache.get(node);
   if (hit && hit.status === status) return hit.out;
@@ -342,20 +311,20 @@ export function relayedSignature(registryNodes: Record<string, NodeEntry>): stri
 }
 
 export function useFleetNodes(): FleetNodeEntry[] {
-  const cloudPaired = usePairingStore((s) => s.pairedDrones);
+  const demoAgents = useDemoFleetStore((s) => s.agents);
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const cloudStatuses = useCommandFleetStore((s) => s.cloudStatuses);
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
   const managed = useDroneManager((s) => s.drones);
   const relayedKey = useNodeRegistryStore((s) => relayedSignature(s.nodes));
 
   const merged = useMemo(
-    () => mergeFleetNodes(cloudPaired, localNodes),
-    [cloudPaired, localNodes],
+    () => mergeFleetNodes(demoAgents, localNodes),
+    [demoAgents, localNodes],
   );
 
   const paired = useMemo(
-    () => merged.map((n) => enrichStable(n, cloudStatuses[n.deviceId])),
-    [merged, cloudStatuses],
+    () => merged.map((n) => enrichStable(n, nodeStatuses[n.deviceId])),
+    [merged, nodeStatuses],
   );
 
   const withDirect = useMemo(
@@ -370,7 +339,7 @@ export function useFleetNodes(): FleetNodeEntry[] {
   return useMemo(() => {
     if (relayedKey === "") return withDirect;
     return mergeRelayedNodes(withDirect, useNodeRegistryStore.getState().nodes).map((n) =>
-      n.isRelayed ? enrichStable(n, cloudStatuses[n.deviceId]) : n,
+      n.isRelayed ? enrichStable(n, nodeStatuses[n.deviceId]) : n,
     );
-  }, [withDirect, relayedKey, cloudStatuses]);
+  }, [withDirect, relayedKey, nodeStatuses]);
 }

@@ -30,7 +30,6 @@ vi.hoisted(() => {
 import { describeNodeReach } from "@/lib/nodes/node-reach";
 import { matchesReachFilter } from "@/components/command/nodes-view/NodesHeader";
 import { joinNodeRows, nodeMatchesQuery } from "@/lib/nodes/node-rows";
-import type { CloudCommandEnqueuer } from "@/lib/nodes/command-sink";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { CommandAgentSummary } from "@/hooks/use-command-agent-fleet";
@@ -48,8 +47,6 @@ function lanNode(deviceId: string): LocalNode {
   } as LocalNode;
 }
 
-const enqueue: CloudCommandEnqueuer = async () => ({ commandId: "cmd-1" });
-
 beforeEach(() => {
   useLocalNodesStore.setState({ nodes: [] });
 });
@@ -59,8 +56,8 @@ describe("describeNodeReach", () => {
     useLocalNodesStore.setState({ nodes: [lanNode(DEVICE_ID)] });
 
     const reach = describeNodeReach(
-      { deviceId: DEVICE_ID, convexId: "row-alpha" },
-      { enqueueCloudCommand: enqueue, originIsHttps: false },
+      { deviceId: DEVICE_ID },
+      { originIsHttps: false },
     );
 
     expect(reach.kind).toBe("lan");
@@ -69,22 +66,10 @@ describe("describeNodeReach", () => {
     expect(reach.sink).not.toBeNull();
   });
 
-  it("falls back to the queue and says a result is only a receipt", () => {
-    const reach = describeNodeReach(
-      { deviceId: DEVICE_ID, convexId: "row-alpha" },
-      { enqueueCloudCommand: enqueue, originIsHttps: false },
-    );
-
-    expect(reach.kind).toBe("cloud");
-    expect(reach.commandable).toBe(true);
-    // The queue accepts the command; the vehicle has not seen it yet.
-    expect(reach.reportsVehicleAck).toBe(false);
-  });
-
   it("keeps a directly connected board as its own kind, not a blanket failure", () => {
     const reach = describeNodeReach(
       { deviceId: "fc:123", isDirectFc: true },
-      { enqueueCloudCommand: enqueue, originIsHttps: false },
+      { originIsHttps: false },
     );
 
     // It is plugged into this browser, so "unreachable" would be a lie — but it
@@ -100,7 +85,7 @@ describe("describeNodeReach", () => {
 
     const reach = describeNodeReach(
       { deviceId: DEVICE_ID },
-      { enqueueCloudCommand: enqueue, originIsHttps: true },
+      { originIsHttps: true },
     );
 
     expect(reach.kind).toBe("none");
@@ -123,7 +108,6 @@ describe("describeNodeReach", () => {
 function node(deviceId: string, name: string): FleetNodeEntry {
   return {
     _id: `node:${deviceId}`,
-    userId: "local",
     deviceId,
     name,
     apiKey: "",
@@ -205,14 +189,14 @@ describe("nodeMatchesQuery", () => {
 
 describe("matchesReachFilter", () => {
   it("passes every kind through the all filter", () => {
-    for (const kind of ["lan", "cloud", "direct-fc", "none"] as const) {
+    for (const kind of ["lan", "tailnet", "direct-fc", "none"] as const) {
       expect(matchesReachFilter("all", kind)).toBe(true);
     }
   });
 
   it("passes only its own kind otherwise", () => {
     expect(matchesReachFilter("lan", "lan")).toBe(true);
-    expect(matchesReachFilter("lan", "cloud")).toBe(false);
+    expect(matchesReachFilter("lan", "tailnet")).toBe(false);
     expect(matchesReachFilter("none", "none")).toBe(true);
     expect(matchesReachFilter("none", "lan")).toBe(false);
   });

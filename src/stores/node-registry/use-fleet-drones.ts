@@ -33,7 +33,7 @@ const projectFleet = createFleetDronesProjector();
 export function getFleetDrones(now: number = Date.now()): FleetDrone[] {
   return projectFleet({
     nodes: useNodeRegistryStore.getState().nodes,
-    cloudStatuses: useCommandFleetStore.getState().cloudStatuses,
+    nodeStatuses: useCommandFleetStore.getState().nodeStatuses,
     now,
   });
 }

@@ -28,7 +28,6 @@ import { useCallback, useMemo, useState } from "react";
 
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import { isDemoMode } from "@/lib/utils";
 import {
   directClientForNode,
@@ -190,7 +189,6 @@ export function useFleetConfigWrite(): FleetConfigWriter {
   const client = useAgentConnectionStore((s) => s.client);
   const focusedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
   const [pending, setPending] = useState(false);
   const demo = isDemoMode();
 
@@ -198,9 +196,9 @@ export function useFleetConfigWrite(): FleetConfigWriter {
     () => ({
       client,
       focusedDeviceId,
-      records: { localNodes, pairedDrones },
+      records: { localNodes },
     }),
-    [client, focusedDeviceId, localNodes, pairedDrones],
+    [client, focusedDeviceId, localNodes],
   );
 
   const reachable = useCallback(

@@ -69,7 +69,7 @@ export function useNodeDirectAgent(
     nodeDeviceId ? s.nodes[nodeIdForDevice(nodeDeviceId)] : undefined,
   );
   const statusAt = useCommandFleetStore((s) =>
-    nodeDeviceId ? s.cloudStatuses[nodeDeviceId]?.updatedAt ?? 0 : 0,
+    nodeDeviceId ? s.nodeStatuses[nodeDeviceId]?.updatedAt ?? 0 : 0,
   );
   // The freshest of the three liveness signals the fleet list also reads:
   // presence, the FC heartbeat, and the node's status row.

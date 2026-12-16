@@ -20,7 +20,7 @@
  *    says nothing about an aircraft the GCS can no longer hear;
  *  - a cloud presence tick never writes the FC sub-state, so it can never
  *    overwrite live flight state;
- *  - `cloudDeviceId` and `healthScore` are carried only when a source actually
+ *  - `directDeviceId` and `healthScore` are carried only when a source actually
  *    supplied them. Neither is synthesized from the deviceId or from liveness,
  *    so a node reached only through a relay advertises no agent identity and a
  *    node nothing measured advertises no health;
@@ -31,7 +31,7 @@
  */
 
 import type { ArmState, FleetDrone, FlightMode } from "@/lib/types/drone";
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import { livenessFromTimestamp } from "@/lib/nodes/presence";
 import { TELEMETRY_STALE_MS } from "@/lib/telemetry/freshness";
 import type { NodeEntry } from "./types";
@@ -41,7 +41,7 @@ export interface SelectFleetDronesInput {
   /** Every known node, keyed by stable nodeId. */
   nodes: Record<string, NodeEntry>;
   /** Cloud / LAN command-fleet display status, keyed by deviceId. */
-  cloudStatuses: Record<string, CommandCloudStatus>;
+  nodeStatuses: Record<string, CommandNodeStatus>;
   /** Reference "now" in epoch ms (passed so callers tick on the shared clock). */
   now: number;
 }
@@ -62,7 +62,7 @@ function asCameraState(s: string | null | undefined): string | null {
  */
 export function freshestHeartbeat(
   entry: NodeEntry,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): number {
   return Math.max(
     entry.presence.lastHeartbeat,
@@ -93,7 +93,7 @@ function isFcLinkLost(entry: NodeEntry, now: number): boolean {
  */
 export function nodeEntryToFleetDrone(
   entry: NodeEntry,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
   now: number,
 ): FleetDrone {
   const { presence, connection, fc } = entry;
@@ -166,11 +166,11 @@ export function nodeEntryToFleetDrone(
     // reach the UX shows; this only names the WFB hop.
     reachedVia: presence.reachedVia,
     // Only the transports that actually hold an agent identity for this node
-    // (the LAN pair, the cloud pair) publish cloudDeviceId. A node seen ONLY
+    // (the LAN pair, the cloud pair) publish directDeviceId. A node seen ONLY
     // through another node's radio relay has no such identity, so it stays
     // undefined here — falling back to the bare deviceId would mint a reach the
     // GCS does not have and every consumer downstream would act on it.
-    cloudDeviceId: presence.cloudDeviceId,
+    directDeviceId: presence.directDeviceId,
     cloudPosture: presence.cloudPosture,
     agentIdentityKnown: presence.agentIdentityKnown,
     profile,
@@ -208,10 +208,10 @@ export function nodeEntryToFleetDrone(
  * nodeId), sorted by name for a stable list order.
  */
 export function selectFleetDrones(input: SelectFleetDronesInput): FleetDrone[] {
-  const { nodes, cloudStatuses, now } = input;
+  const { nodes, nodeStatuses, now } = input;
   const rows = Object.values(nodes).map((entry) => {
     const status = entry.presence.deviceId
-      ? cloudStatuses[entry.presence.deviceId]
+      ? nodeStatuses[entry.presence.deviceId]
       : undefined;
     return nodeEntryToFleetDrone(entry, status, now);
   });
@@ -223,7 +223,7 @@ interface CachedRow {
   /** The entry `rev` this row was projected from. */
   rev: number;
   /** The cloud status object identity this row was projected from. */
-  status: CommandCloudStatus | undefined;
+  status: CommandNodeStatus | undefined;
   /** Whether the row read as online at projection time. */
   online: boolean;
   /** Whether the row's FC link read as lost at projection time. */
@@ -261,7 +261,7 @@ export function createFleetDronesProjector(): FleetDronesProjector {
   let lastResult: FleetDrone[] = [];
 
   return (input) => {
-    const { nodes, cloudStatuses, now } = input;
+    const { nodes, nodeStatuses, now } = input;
     const nextCache: Record<string, CachedRow> = {};
     const rows: FleetDrone[] = [];
     let changed = false;
@@ -270,7 +270,7 @@ export function createFleetDronesProjector(): FleetDronesProjector {
     for (const nodeId in nodes) {
       const entry = nodes[nodeId];
       const status = entry.presence.deviceId
-        ? cloudStatuses[entry.presence.deviceId]
+        ? nodeStatuses[entry.presence.deviceId]
         : undefined;
       const cached = cache[nodeId];
       // `online` and the FC link verdict flip purely on elapsed time, so a
@@ -312,7 +312,7 @@ export function createFleetDronesProjector(): FleetDronesProjector {
  */
 function isOnline(
   entry: NodeEntry,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
   now: number,
 ): boolean {
   return livenessFromTimestamp(freshestHeartbeat(entry, status), now) !== "offline";

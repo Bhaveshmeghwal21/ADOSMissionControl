@@ -199,7 +199,7 @@ export async function getWfbReceiverCombined(
 // All four routes are role-agnostic: the agent infers `drone` vs `gs`
 // from its own profile and runs the matching half of the bind
 // protocol. Direct REST against the agent's own listener (LAN, USB
-// tether, or Cloudflare tunnel) — no Convex hop needed.
+// tether, tailnet or Cloudflare tunnel).
 
 /** The agent holds the local-bind request open for up to 300 s before it
  *  cancels the rendezvous and answers with the terminal session; the client

@@ -26,7 +26,7 @@ import { NodeNotAttachedNotice } from "./NodeNotAttachedNotice";
 import { useNodeDirectAgent } from "../settings/use-node-direct-agent";
 import { OverviewGrid, OverviewTile } from "./OverviewGrid";
 import { useNodeSensors } from "../nodes/visor/use-node-sensors";
-import { CloudModeLimitedNotice } from "../shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import {
   BatteryCard,
   ClockCard,
@@ -103,7 +103,7 @@ export function VisorOverview({ name, nodeDeviceId }: VisorOverviewProps) {
       <StaleBanner />
       {/* Cloud-only reach: the sensor routes are LAN-only, so say so instead
           of leaving every reading card at "Not read yet". */}
-      {!reachable && readings === null ? <CloudModeLimitedNotice feature="sensors" /> : null}
+      {!reachable && readings === null ? <LinkUpPlaceholder variant="loading" /> : null}
       <OverviewGrid>
         <OverviewTile span="half" rowSpan={2}>
           <AgentStatusCard status={status} profile="visor" />

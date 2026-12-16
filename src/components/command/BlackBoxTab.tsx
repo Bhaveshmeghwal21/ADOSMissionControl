@@ -7,14 +7,12 @@
  * the rendered node's on-device store through its `client.logging` — a
  * session picker, a keyset-paged filtered log table, time-aligned telemetry
  * charts, a health/sync badge, and a streamed export. Degrades gracefully on
- * a node whose Black Box store is off (the default) and in cloud mode (LAN
- * store not reachable).
+ * a node whose Black Box store is off (the default) or that no reader reaches.
  * @license GPL-3.0-only
  */
 
 import { useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useAction } from "convex/react";
 import {
   Database,
   Download,
@@ -22,7 +20,6 @@ import {
   CircleCheck,
   CircleAlert,
   ChevronDown,
-  CloudUpload,
 } from "lucide-react";
 import { cn, isDemoMode } from "@/lib/utils";
 import { AgentClient } from "@/lib/agent/client";
@@ -32,19 +29,10 @@ import { useNodeLastSeen } from "@/hooks/use-node-last-seen";
 import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useToast } from "@/components/ui/toast";
 import { Select } from "@/components/ui/select";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
-import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useBlackBoxStore } from "@/stores/blackbox-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import { useNodeDirectAgent } from "./settings/use-node-direct-agent";
 import { formatLogTime } from "./shared/LogViewer";
 import { HistoryChart } from "./blackbox/HistoryChart";
-import { PushedWindowsList } from "./blackbox/PushedWindowsList";
-import {
-  getLogdWindowsRef,
-  getLogdWindowRef,
-  type LogdWindow,
-} from "@/lib/community-api-logd";
 import type { LogLevel } from "@/lib/agent/agent-client/logging";
 import { downloadBlob } from "@/lib/download";
 
@@ -85,7 +73,6 @@ export function BlackBoxTab({
   const t = useTranslations("blackbox");
   const tAgent = useTranslations("agent");
   const { toast } = useToast();
-  const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
   // The rendered node's own connection; null until focus reaches it.
   const direct = useNodeDirectAgent(nodeDeviceId);
   // With no direct connection, a relayed drone's store is read through its
@@ -111,12 +98,6 @@ export function BlackBoxTab({
   // heard from, rather than waiting on a connection that is not answering.
   const offline =
     !isDemoMode() && !unreachable && !relayClient && freshness.state === "offline";
-  // The node's cloud identity is its cloud pairing row, whichever transport
-  // the session currently uses.
-  const cloudPaired = usePairingStore((s) =>
-    nodeDeviceId ? s.pairedDrones.some((d) => d.deviceId === nodeDeviceId) : false,
-  );
-  const deviceId = cloudPaired ? nodeDeviceId : null;
   const attachedClient = useBlackBoxStore((s) => s.client);
 
   const sessions = useBlackBoxStore((s) => s.sessions);
@@ -133,25 +114,14 @@ export function BlackBoxTab({
   const loadingRows = useBlackBoxStore((s) => s.loadingRows);
   const loadingMore = useBlackBoxStore((s) => s.loadingMore);
   const exporting = useBlackBoxStore((s) => s.exporting);
-  const pushState = useBlackBoxStore((s) => s.pushState);
 
   const setSelectedSession = useBlackBoxStore((s) => s.setSelectedSession);
   const setFilters = useBlackBoxStore((s) => s.setFilters);
   const fetchMore = useBlackBoxStore((s) => s.fetchMore);
   const refresh = useBlackBoxStore((s) => s.refresh);
   const exportWindow = useBlackBoxStore((s) => s.exportWindow);
-  const pushWindow = useBlackBoxStore((s) => s.pushWindow);
   const attach = useBlackBoxStore((s) => s.attach);
   const clear = useBlackBoxStore((s) => s.clear);
-
-  // Cloud-read of windows the operator has already exported. Owner-gated
-  // server-side and skipped unless this drone has a cloud device id; degrades
-  // to undefined (then an empty list) when Convex or the function is absent.
-  const pushedWindows = useConvexSkipQuery(getLogdWindowsRef, {
-    args: { deviceId: deviceId ?? "" },
-    enabled: !!deviceId,
-  });
-  const getWindowUrl = useAction(getLogdWindowRef);
 
   // Load the rendered node's store whenever its client changes; clear on
   // unmount so a freshly-focused agent never shows the previous one's data.
@@ -199,55 +169,14 @@ export function BlackBoxTab({
     toast(t("exportStarted"), "success");
   }
 
-  async function handlePush() {
-    const result = await pushWindow();
-    if (!result) {
-      const err = useBlackBoxStore.getState().pushError;
-      toast(`${t("pushFailed")}${err ? `: ${err}` : ""}`, "warning");
-      return;
-    }
-    toast(
-      result.pending
-        ? t("pushPending")
-        : result.deduped
-          ? t("pushAlreadyStored")
-          : t("pushStarted"),
-      result.pending ? "info" : "success",
-    );
-  }
-
-  async function handleDownloadPushed(
-    id: LogdWindow["_id"],
-  ): Promise<string | null> {
-    try {
-      const res = await getWindowUrl({ id });
-      return res?.url ?? null;
-    } catch {
-      toast(t("pushedDownloadFailed"), "warning");
-      return null;
-    }
-  }
-
   const healthy = health?.ok && health.writer_alive && health.integrity;
   const sourceLabel = health?.source ?? null;
-
-  // Push is explicit + account-gated. It needs a cloud device id (the agent
-  // must be cloud-paired) and a reachable LAN store. A LAN-only / local-mode
-  // drone with no cloud id is the correct default, not an error — the button
-  // stays visible but disabled with a "pair to push" tooltip.
-  const canPush = !!deviceId && !!client && available;
-  const pushTooltip = !deviceId
-    ? t("pushNeedsPairing")
-    : !client
-      ? t("pushNeedsLocal")
-      : t("push");
-  const windows = pushedWindows ?? [];
 
   // Not yet attached to this node: a connecting state, never the previous
   // node's data or a verdict about this one's store. Only while a connection
   // is actually coming; an unreachable node says so instead.
   const connecting = !unreachable && ((!direct && !relayClient) || attachedClient !== client);
-  // Cloud mode + no LAN reader, a node whose Black Box store is off, or a
+  // No reader for this node, a node whose Black Box store is off, or a
   // store that did not answer: say which instead of an inert blank surface.
   const showUnavailable = unreachable || (!connecting && !available && !loadingRows);
 
@@ -311,15 +240,6 @@ export function BlackBoxTab({
           <Download size={11} />
           {exporting ? t("exporting") : t("export")}
         </button>
-        <button
-          onClick={() => void handlePush()}
-          disabled={!canPush || pushState === "pushing"}
-          title={pushTooltip}
-          className="flex items-center gap-1 px-2 py-1 text-[10px] text-text-secondary hover:text-text-primary cursor-pointer disabled:opacity-40 disabled:cursor-default"
-        >
-          <CloudUpload size={11} />
-          {pushState === "pushing" ? t("pushing") : t("push")}
-        </button>
       </div>
 
       {/* Selectors */}
@@ -367,13 +287,13 @@ export function BlackBoxTab({
             <span className="text-sm text-text-secondary">
               {unreachable
                 ? t("unreachable")
-                : !client || cloudMode
+                : !client
                   ? t("cloudUnavailable")
                   : storeOff
                     ? t("storeOff")
                     : t("noAnswer")}
             </span>
-            {!unreachable && client && !cloudMode && storeOff && (
+            {!unreachable && client && storeOff && (
               <span className="text-xs text-text-tertiary max-w-md">
                 {t("storeOffHint")}
               </span>
@@ -452,15 +372,6 @@ export function BlackBoxTab({
               </div>
             </div>
           </>
-        )}
-
-        {/* Windows already exported to the paired cloud account: a cloud
-            read, listed whether or not the LAN store is reachable. */}
-        {deviceId && windows.length > 0 && (
-          <PushedWindowsList
-            windows={windows}
-            onDownload={handleDownloadPushed}
-          />
         )}
       </div>
     </div>

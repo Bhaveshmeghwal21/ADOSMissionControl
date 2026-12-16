@@ -1,5 +1,6 @@
 /**
- * Full archive backup — exports the operator's IndexedDB stores to a ZIP file.
+ * Full archive backup — exports the operator's IndexedDB stores to a ZIP file,
+ * optionally with telemetry recordings and with this browser's paired nodes.
  *
  * @module backup/exporter
  * @license GPL-3.0-only
@@ -7,6 +8,7 @@
 
 import { get as idbGet, keys as idbKeys } from "idb-keyval";
 import { downloadBlob } from "@/lib/download";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 /**
  * Every IndexedDB key a backup carries, and the only keys a restore writes:
@@ -33,18 +35,28 @@ export const BACKUP_STORE_KEYS = [
   "altcmd:drone-metadata",
 ] as const;
 
+/** Archive path of the paired-nodes entry. It holds each node's access key,
+ * so it is written only when the operator asks for it. */
+export const LOCAL_NODES_ENTRY = "local-nodes.json";
+
 const RECORDINGS_INDEX_KEY = "altcmd:recordings-index";
 
-/**
- * Export all IDB stores to a ZIP file and trigger a download.
- * Optionally includes telemetry recordings (large — off by default).
- */
-export async function exportBackup(includeRecordings = false): Promise<void> {
+export interface BackupOptions {
+  /** Telemetry recordings (large). */
+  includeRecordings?: boolean;
+  /** Paired nodes, access keys included. */
+  includeNodes?: boolean;
+}
+
+/** Build the backup archive. */
+export async function buildBackup({
+  includeRecordings = false,
+  includeNodes = false,
+}: BackupOptions = {}): Promise<Blob> {
   // jszip is loaded on first use so it stays out of every route's first-load bundle.
   const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
 
-  // Metadata
   zip.file(
     "manifest.json",
     JSON.stringify({
@@ -52,10 +64,10 @@ export async function exportBackup(includeRecordings = false): Promise<void> {
       exportedAt: new Date().toISOString(),
       app: "ADOS Mission Control",
       includesRecordings: includeRecordings,
+      includesNodes: includeNodes,
     }, null, 2),
   );
 
-  // Named stores
   for (const key of BACKUP_STORE_KEYS) {
     if (key === RECORDINGS_INDEX_KEY && !includeRecordings) continue;
     try {
@@ -69,7 +81,13 @@ export async function exportBackup(includeRecordings = false): Promise<void> {
     }
   }
 
-  // Optionally include telemetry recordings (can be very large)
+  if (includeNodes) {
+    zip.file(
+      `stores/${LOCAL_NODES_ENTRY}`,
+      JSON.stringify(useLocalNodesStore.getState().nodes, null, 2),
+    );
+  }
+
   if (includeRecordings) {
     const allKeys = await idbKeys();
     const recordingKeys = allKeys.filter(
@@ -88,7 +106,11 @@ export async function exportBackup(includeRecordings = false): Promise<void> {
     }
   }
 
-  // Generate and download
-  const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+  return zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+}
+
+/** Build the backup archive and download it. */
+export async function exportBackup(options: BackupOptions = {}): Promise<void> {
+  const blob = await buildBackup(options);
   downloadBlob(blob, `ados-backup-${new Date().toISOString().slice(0, 10)}.zip`);
 }

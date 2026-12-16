@@ -14,7 +14,7 @@ import {
   safeJson,
   shouldUseProxy,
 } from "./transport";
-import { loopbackInit } from "@/lib/nodes/loopback";
+import { nodeFetchInit } from "@/lib/nodes/target-reach";
 import { pairFailureFromResponse } from "./failure-copy";
 
 /** POST ``/api/pairing/unpair`` with the stored API key in the header.
@@ -40,7 +40,7 @@ export async function unpairLocal(
         })
       : await fetch(
           `${host}/api/pairing/unpair`,
-          loopbackInit(`${host}/api/pairing/unpair`, {
+          nodeFetchInit(`${host}/api/pairing/unpair`, {
             method: "POST",
             headers: {
               // The agent's auth middleware reads X-ADOS-Key; every other

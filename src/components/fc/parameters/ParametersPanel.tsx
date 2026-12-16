@@ -32,8 +32,6 @@ import { useUiStore } from "@/stores/ui-store";
 import { resolveParamDocContext, type ParamDocContext } from "@/lib/protocol/param-docs";
 import { useArmedLock } from "@/hooks/use-armed-lock";
 import { useUnsavedGuard } from "@/hooks/use-unsaved-guard";
-import { useMqttControlAuthority } from "@/hooks/use-mqtt-control-authority";
-import { useControlAuthorityNotice } from "@/hooks/use-node-control-authority";
 import { PanelHeader } from "../shared/PanelHeader";
 import { ArmedWarningBanner } from "@/components/indicators/ArmedWarningBanner";
 import { cn } from "@/lib/utils";
@@ -103,10 +101,6 @@ export function ParametersPanel() {
   // are used below.
   const { isHardBlocked, hardBlockMessage } = useArmedLock();
   useUnsavedGuard(modified.size > 0);
-  // On a cloud relay with no write grant, a parameter write is published into a
-  // broker that discards it and nothing fails. The panel says so before the
-  // operator stages forty edits.
-  const authority = useControlAuthorityNotice(useMqttControlAuthority());
 
   const docContext = useMemo((): ParamDocContext | null => {
     if (!vehicleInfo) return null;
@@ -200,13 +194,6 @@ export function ParametersPanel() {
             <Badge variant="warning" size="sm">{t("modifiedCount", { count: modified.size })}</Badge>
           )}
         </PanelHeader>
-        {/* A write that cannot leave this browser must be said before the
-            operator stages a batch, not after it silently lands nowhere. */}
-        {authority.show && (
-          <p role="alert" className="mt-2 text-[11px] leading-snug text-status-warning">
-            {authority.detail}
-          </p>
-        )}
       </div>
 
       <ParameterSearchFilter filter={filter} onFilterChange={changeFilter}

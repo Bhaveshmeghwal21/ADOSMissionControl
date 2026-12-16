@@ -30,7 +30,7 @@ import { DropdownMenu } from "@/components/ui/dropdown-menu";
 export const REACH_FILTERS = [
   "all",
   "lan",
-  "cloud",
+  "tailnet",
   "relay-proxy",
   "direct-fc",
   "none",

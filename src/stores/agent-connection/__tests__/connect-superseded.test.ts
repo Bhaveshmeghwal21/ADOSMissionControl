@@ -104,14 +104,12 @@ describe("connect() superseded by a later action", () => {
   });
 });
 
-
 describe("agent-system fetches across a node switch", () => {
   it("drops a resources reading that lands after the client changed", async () => {
     const { promise, resolve } = Promise.withResolvers<{ cpu_percent: number; memory_percent: number }>();
     useAgentSystemStore.getState().clear();
     useAgentConnectionStore.setState({
       client: { getSystemResources: () => promise } as Partial<AgentClient> as AgentClient,
-      cloudMode: false,
     });
     const pending = useAgentSystemStore.getState().fetchResources();
 

@@ -12,7 +12,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import type { LocalNode } from "@/stores/local-nodes-store";
-import type { PairedDrone } from "@/stores/pairing-store";
 import type { AgentConfigClient } from "@/lib/agent/config-access";
 import type { ConfigWriteResult } from "@/lib/agent/config-write";
 import {
@@ -53,9 +52,8 @@ function transportWith(
   client: AgentConfigClient | null,
   focusedDeviceId: string | null,
   localNodes: LocalNode[],
-  pairedDrones: PairedDrone[] = [],
 ): FleetConfigTransport {
-  return { client, focusedDeviceId, records: { localNodes, pairedDrones } };
+  return { client, focusedDeviceId, records: { localNodes } };
 }
 
 describe("resolveFleetConfigAccess", () => {

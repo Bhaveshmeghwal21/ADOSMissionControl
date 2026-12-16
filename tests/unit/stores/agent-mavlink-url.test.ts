@@ -8,9 +8,9 @@ import { describe, it, expect } from "vitest";
 import { agentMavlinkWsUrl } from "@/stores/agent-connection/client-manager/mavlink-url";
 
 describe("agentMavlinkWsUrl", () => {
-  it("derives the MAVLink socket from an HTTP agent", () => {
+  it("derives the router port for http and the same-origin path for https", () => {
     expect(agentMavlinkWsUrl("http://drone.local:8080")).toBe("ws://drone.local:8765/");
-    expect(agentMavlinkWsUrl("https://10.0.0.5")).toBe("ws://10.0.0.5:8765/");
+    expect(agentMavlinkWsUrl("https://10.0.0.5")).toBe("wss://10.0.0.5/api/mavlink/ws");
   });
 
   it("has none for the demo agent", () => {

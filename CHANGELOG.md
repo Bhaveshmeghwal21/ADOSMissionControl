@@ -6,6 +6,32 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Mission Control is now local-first: no accounts, no backend, and no cloud
+relay. Your nodes, history and settings stay on your own devices, and remote
+reach goes through your own Tailscale network.
+
+### Added
+
+- **Remote access with Tailscale.** A node's Remote access page installs Tailscale on the node, logs it in (open, copy or scan the login link, or use an auth key) and publishes it over HTTPS on your tailnet with one click. The page shows each step's state, including when HTTPS certificates are off in the tailnet or an admin still has to approve the node. The Cloudflare tunnel section stays below it.
+- **Connect over Tailscale.** A node can hold a Tailscale address (`https://<node>.<tailnet>.ts.net`) beside its LAN address. Mission Control tries the LAN first and falls back to the tailnet; the connection chip and the Nodes view say which is live. Telemetry, MAVLink and video run over the one HTTPS address.
+- **Add a node, three ways.** On this network (discovered nodes or a host/IP), Tailscale (paste the node's address), and This computer.
+- **Share node.** A link and QR code that add a paired node to another device. The link carries the node's access key, and the dialog says so.
+- **Backups can include nodes.** Settings → Data export has an option to include paired nodes and their access keys; off by default.
+- **What's new.** A read-only update feed in the header with an unread dot.
+
+### Changed
+
+- Pairing links accept `?host=`, `?url=` (a Tailscale address) and `#import=` (a shared node).
+- Flight history, flight logs, aircraft, batteries, signing keys and extension installs are kept locally only.
+- The extension registry is read from `https://registry.altnautica.com` (override with `NEXT_PUBLIC_ADOS_REGISTRY_URL`).
+- An extension's model and service status is read from the node's own install list.
+
+### Removed
+
+- Sign-in, accounts, cloud mode, cloud sync, the cloud relay and cloud video, MQTT, pairing codes, and community comments, roadmap and contact pages.
+- The full-stack self-host deployer and its broker and video-relay tools. Running your own copy is now one server; see `SELFHOSTING.md`.
+- The stored "P2P over MQTT" video setting becomes Auto on upgrade.
+
 ## [0.68.0] - 2026-12-09
 
 This release covers 5 commits from 2026-12-01 to 2026-12-09, since 0.67.0.

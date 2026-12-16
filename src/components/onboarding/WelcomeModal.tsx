@@ -16,7 +16,7 @@ import { useState, useEffect, useRef } from "react";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { useTranslations } from "next-intl";
 import { useSettingsStore } from "@/stores/settings-store";
-import { usePairingStore } from "@/stores/pairing-store";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useToast } from "@/components/ui/toast";
 import { pushThemeToAllAgents } from "@/lib/agent/theme-sync";
 import { isElectron } from "@/lib/utils";
@@ -62,7 +62,7 @@ export function WelcomeModal() {
   const setAccentColor = useSettingsStore((s) => s.setAccentColor);
   const accentColor = useSettingsStore((s) => s.accentColor);
   const pushThemeToAgents = useSettingsStore((s) => s.pushThemeToAgents);
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
+  const pairedNodes = useLocalNodesStore((s) => s.nodes);
   const requestPermission = useGcsLocationStore((s) => s.requestPermission);
   const checkPermission = useGcsLocationStore((s) => s.checkPermission);
   const isSupported = useGcsLocationStore((s) => s.isSupported);
@@ -191,9 +191,9 @@ export function WelcomeModal() {
     if (
       pushThemeToAgents
       && (themeMode === "dark" || themeMode === "light")
-      && pairedDrones.length > 0
+      && pairedNodes.length > 0
     ) {
-      pushThemeToAllAgents(pairedDrones, themeMode)
+      pushThemeToAllAgents(pairedNodes, themeMode)
         .then((result) => {
           if (result.attempted === 0) return;
           if (result.succeeded > 0) {

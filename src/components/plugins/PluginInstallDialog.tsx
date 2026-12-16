@@ -7,61 +7,37 @@
  * kickoff. Two install sources flow through the same orchestrator:
  *
  *   - `kind: "file"` — operator drag-dropped a `.adosplug` archive. The
- *     dialog parses it client-side and the cloud-relay path uploads
- *     it via Convex storage. LAN-direct uses the multipart
- *     `/api/plugins/install` endpoint.
+ *     dialog parses it client-side and posts it multipart to the agent's
+ *     `/api/plugins/install`.
  *   - `kind: "registry"` — operator clicked Install on a registry
  *     card. The parent grid pre-resolves the manifest and hands a URL
  *     + SHA-256 pin to this dialog. Install kickoff calls the agent's
- *     `POST /api/plugins/install_from_url` endpoint over the LAN; no
- *     Convex hop is needed, so the operator does not have to be
- *     signed in to the cloud.
+ *     `POST /api/plugins/install_from_url`.
  *
- * Transport policy:
- *   - `resolveLanTarget()` returns the LAN URL + pairing key for the
- *     target drone, or null when HTTPS / unpaired / unreachable.
- *   - For the file path, `installLanDirect()` posts multipart to
- *     `/api/plugins/install`; `installCloudRelay()` walks the
- *     `generateUploadUrl → verifyArchive → createJob` chain on
- *     failover.
- *   - For the registry path, `installLanDirectFromUrl()` posts JSON to
- *     `/api/plugins/install_from_url`. Cloud-relay-from-URL falls back
- *     to a clear "LAN unavailable" error since the URL install does
- *     not need cloud storage.
+ * `resolveLanTarget()` returns the agent URL + pairing key for the target
+ * drone, or null when it is not reachable directly; a drone reached only
+ * through its ground station installs through the relay.
  *
  * @license GPL-3.0-only
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAction, useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
 
 import { Modal } from "@/components/ui/modal";
-import { useConvexAvailable } from "@/hooks/use-convex-available";
-import { communityApi } from "@/lib/community-api";
 import { UNSIGNED_REFUSAL } from "@/lib/plugins/archive-signature";
 import { useSettingsStore } from "@/stores/settings-store";
 
 import { inspectArchive, parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { toInstallSummary } from "./transports/manifest-summary";
 import { resolveLanTarget } from "./transports/resolve-lan-url";
-import type {
-  CreateJobMutation,
-  GenerateUploadUrlAction,
-  VerifyArchiveAction,
-} from "./transports/cloud-relay";
-import type {
-  InstallKickoffResult,
-  InstallTransport,
-} from "./transports/types";
+import type { InstallKickoffResult } from "./transports/types";
 import { ErrorStage, PickStage, TransportChrome } from "./install-dialog/stages";
 import { ReviewStage } from "./install-dialog/sections/ReviewStage";
 import { checkCompatibility } from "./install-dialog/check-compatibility";
 import { useInstallTargetHost } from "./install-dialog/use-install-target-host";
-import { useInstallHandler, type ActiveInstallJob } from "./install-dialog/use-install-handler";
+import { useInstallHandler } from "./install-dialog/use-install-handler";
 import { useInstallSignerResolver } from "./install-dialog/use-install-signers";
-import { PluginInstallProgress } from "./PluginInstallProgress";
-import type { RecordInstallArgs } from "./transports/finalize-gcs-install";
 import type {
   InstallManifestSummary,
   InstallSource,
@@ -102,36 +78,6 @@ export function PluginInstallDialog({
   onKickedOff,
 }: PluginInstallDialogProps) {
   const t = useTranslations("pluginInstall.dialog");
-  const convexAvailable = useConvexAvailable();
-  const generateUploadUrl = useAction(
-    communityApi.pluginArchives.generateUploadUrl,
-  ) as unknown as GenerateUploadUrlAction;
-  const verifyArchive = useAction(
-    communityApi.pluginArchives.verifyArchive,
-  ) as unknown as VerifyArchiveAction;
-  const createJob = useMutation(
-    communityApi.pluginInstallJobs.createJob,
-  ) as unknown as CreateJobMutation;
-  // GCS-side install finalizers: store the iframe bundle, record the install
-  // row, grant the approved permissions, and enable the plugin so its GCS
-  // half mounts.
-  const storeBundle = useAction(communityApi.plugins.storeBundle);
-  const recordInstall = useMutation(
-    communityApi.plugins.recordInstall,
-  ) as unknown as (args: RecordInstallArgs) => Promise<string>;
-  const grantPermission = useMutation(
-    communityApi.plugins.grantPermission,
-  ) as unknown as (args: {
-    installId: string;
-    permissionId: string;
-  }) => Promise<unknown>;
-  const setInstallStatus = useMutation(
-    communityApi.plugins.setStatus,
-  ) as unknown as (args: {
-    installId: string;
-    status: string;
-  }) => Promise<unknown>;
-
   // The install target's own board facts drive the compatibility check,
   // never the node the connection store happens to be attached to.
   const targetHost = useInstallTargetHost(targetDevice?.deviceId);
@@ -161,7 +107,6 @@ export function PluginInstallDialog({
     return new Set();
   });
   const [dragActive, setDragActive] = useState(false);
-  const [activeJob, setActiveJob] = useState<ActiveInstallJob | null>(null);
   const [doneResult, setDoneResult] = useState<InstallKickoffResult | null>(null);
 
   const lanTarget = useMemo(
@@ -169,7 +114,6 @@ export function PluginInstallDialog({
       open && targetDevice ? resolveLanTarget(targetDevice.deviceId) : null,
     [open, targetDevice],
   );
-  const transport: InstallTransport = lanTarget ? "lan" : "cloud";
 
   // Display label for the install target. A no-drone (GCS-level) install
   // reads "Mission Control"; a drone install reads the drone name.
@@ -183,7 +127,6 @@ export function PluginInstallDialog({
     setManifestHash("");
     setGranted(new Set());
     setDragActive(false);
-    setActiveJob(null);
     setDoneResult(null);
   }, []);
 
@@ -327,20 +270,10 @@ export function PluginInstallDialog({
     manifest,
     source,
     granted,
-    transport,
     lanTarget,
     targetDevice,
-    convexAvailable,
-    generateUploadUrl,
-    verifyArchive,
-    createJob,
-    storeBundle,
-    recordInstall,
-    grantPermission,
-    setInstallStatus,
     manifestHash,
     onKickedOff,
-    onJobStarted: setActiveJob,
     onDone: (result) => {
       setDoneResult(result);
       setStage("done");
@@ -379,13 +312,7 @@ export function PluginInstallDialog({
       closeBlocked={stage === "installing"}
       noBodyPadding={stage === "review"}
     >
-      {stage !== "review" && (
-        <TransportChrome
-          targetName={targetName}
-          transport={transport}
-          lanAvailable={!!lanTarget}
-        />
-      )}
+      {stage !== "review" && lanTarget && <TransportChrome targetName={targetName} />}
 
       {stage === "pick" && (
         <PickStage
@@ -420,30 +347,11 @@ export function PluginInstallDialog({
       {stage === "installing" && (
         <div className="px-4 py-6 text-center">
           <p className="text-sm text-text-secondary">
-            {t("installingVia", {
-              drone: targetName,
-              transport:
-                transport === "lan"
-                  ? t("transport.lan")
-                  : t("transport.cloud"),
-            })}
+            {t("installingOn", { drone: targetName })}
           </p>
           <p className="mt-2 text-xs text-text-tertiary">
             {t("closingDisabled")}
           </p>
-          {activeJob?.transport === "lan" && (
-            <div className="mt-4 text-left">
-              <PluginInstallProgress
-                jobId={activeJob.jobId}
-                transport="lan"
-                agentLanUrl={activeJob.agentLanUrl}
-                pairingKey={activeJob.pairingKey}
-                pluginName={manifest?.name}
-                pluginVersion={manifest?.version}
-                deviceLabel={targetName}
-              />
-            </div>
-          )}
         </div>
       )}
 
@@ -452,11 +360,9 @@ export function PluginInstallDialog({
           <p className="text-sm text-text-primary">
             {!manifest?.halves.includes("agent")
               ? t("done.gcsOnly")
-              : doneResult.transport === "cloud"
-                ? t("done.queued", { drone: targetName })
-                : doneResult.enabledOnAgent
-                  ? t("done.enabled", { drone: targetName })
-                  : t("done.installed", { drone: targetName })}
+              : doneResult.enabledOnAgent
+                ? t("done.enabled", { drone: targetName })
+                : t("done.installed", { drone: targetName })}
           </p>
           {doneResult.notice && (
             <div
@@ -465,15 +371,6 @@ export function PluginInstallDialog({
             >
               {doneResult.notice}
             </div>
-          )}
-          {doneResult.transport === "cloud" && manifest?.halves.includes("agent") && (
-            <PluginInstallProgress
-              jobId={doneResult.jobId}
-              transport="cloud"
-              pluginName={doneResult.pluginName}
-              pluginVersion={manifest.version}
-              deviceLabel={targetName}
-            />
           )}
           <div className="flex justify-end">
             <button

@@ -1,34 +1,26 @@
 /**
  * @module LocalStorageBanner
  * @description Dismissible warning banner that alerts users their data is
- * browser-only. Appears after the 3rd mission save when not signed in.
- * Re-shows after 30 days if still not signed in. Dismiss state persists
- * in IndexedDB via settings-store.
+ * browser-only. Appears after the 3rd mission save and offers a backup.
+ * Re-shows 30 days after a dismiss. Dismiss state persists in IndexedDB via
+ * settings-store.
  * @license GPL-3.0-only
  */
 "use client";
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, X, Cloud } from "lucide-react";
-import { useAuthStore } from "@/stores/auth-store";
+import Link from "next/link";
+import { AlertTriangle, X, Download } from "lucide-react";
 import { useSettingsStore } from "@/stores/settings-store";
 
-interface LocalStorageBannerProps {
-  onSignIn: () => void;
-}
-
-export function LocalStorageBanner({ onSignIn }: LocalStorageBannerProps) {
+export function LocalStorageBanner() {
   const t = useTranslations("common");
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const saveCount = useSettingsStore((s) => s.saveCount);
   const bannerDismissed = useSettingsStore((s) => s.bannerDismissed);
   const bannerDismissedAt = useSettingsStore((s) => s.bannerDismissedAt);
   const dismissBanner = useSettingsStore((s) => s.dismissBanner);
   const [localDismissed, setLocalDismissed] = useState(false);
-
-  // Don't show if authenticated
-  if (isAuthenticated) return null;
 
   // Don't show until 3rd save
   if (saveCount < 3) return null;
@@ -54,14 +46,13 @@ export function LocalStorageBanner({ onSignIn }: LocalStorageBannerProps) {
         </p>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={onSignIn}
+        <Link
+          href="/config/data"
           className="flex items-center gap-1 text-xs text-accent-primary hover:underline focus-ring"
         >
-          <Cloud size={12} />
-          {t("localStorageBanner.signInToBackup")}
-        </button>
+          <Download size={12} />
+          {t("localStorageBanner.backUpNow")}
+        </Link>
         <button
           type="button"
           onClick={handleDismiss}

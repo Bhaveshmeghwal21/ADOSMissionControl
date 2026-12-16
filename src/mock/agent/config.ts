@@ -141,11 +141,6 @@ function buildConfig(profile: NodeProfile): ConfigObject {
         video_whep_url: "",
       },
     },
-    server: {
-      mode: "self_hosted",
-      cloud: { url: "https://convex.example.com" },
-      self_hosted: { url: "https://convex.example.com" },
-    },
     api: {
       mission_control_url: "https://command.altnautica.com",
       rest: { host: "0.0.0.0", port: 8080 },

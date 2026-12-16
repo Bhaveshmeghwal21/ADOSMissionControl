@@ -57,6 +57,27 @@ describe("normaliseAndCheckHost — private-address allowlist", () => {
     expect(classify("127.0.0.1")).toEqual({ host: "127.0.0.1" });
   });
 
+  it("accepts a Tailscale .ts.net name and keeps an https base on 443", () => {
+    const r = normaliseAndCheckHost("https://drone-1.example-tailnet.ts.net");
+    if ("error" in r) throw new Error(r.message);
+    expect(r.host).toBe("drone-1.example-tailnet.ts.net");
+    expect(r.url).toBe("https://drone-1.example-tailnet.ts.net");
+    expect(r.port).toBe(443);
+    expect(classify("drone-1.example-tailnet.ts.net")).toEqual({
+      host: "drone-1.example-tailnet.ts.net",
+    });
+  });
+
+  it("rejects public names and the bare ts.net apex", () => {
+    expect(classify("https://example.com")).toEqual({
+      rejected: "host_not_private",
+    });
+    expect(classify("ts.net")).toEqual({ rejected: "host_not_private" });
+    expect(classify("drone.ts.net.example.com")).toEqual({
+      rejected: "host_not_private",
+    });
+  });
+
   it("preserves full-URL parsing and honours an explicit port", () => {
     const r = normaliseAndCheckHost("http://192.168.1.50:9000/whatever?x=1");
     expect("error" in r).toBe(false);

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Ratchet the size of every .ts/.tsx source under src/, electron/ and convex/.
+// Ratchet the size of every .ts/.tsx source under src/ and electron/.
 //
 // - A file at or under LIMIT lines passes.
 // - A file over LIMIT must be listed in .file-size-baseline and may not grow
 //   past its recorded count. Shrinking is always fine; --update lowers the
 //   recorded counts and drops files that fell under the limit.
-// - Generated directories (convex/_generated) and generated files
+// - Generated directories (_generated) and generated files
 //   (`*.generated.ts`) are exempt: their generator owns their size.
 //
 //   node scripts/check-file-size.mjs            # check, exit 1 on a violation
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BASELINE = join(REPO, ".file-size-baseline");
-const ROOTS = ["src", "electron", "convex"];
+const ROOTS = ["src", "electron"];
 const LIMIT = 500;
 const SKIP_DIRS = new Set(["node_modules", "_generated", ".next", "dist", "out"]);
 const EXTS = [".ts", ".tsx"];

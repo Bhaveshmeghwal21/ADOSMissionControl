@@ -14,7 +14,6 @@ import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import { useFreshness } from "@/lib/agent/freshness";
 import { isDemoMode } from "@/lib/utils";
 import { isFcReachable } from "@/lib/agent/mavlink-link";
@@ -90,15 +89,13 @@ export function useSurfaceGate(
   const fcCount = useDroneManager((s) => s.drones.size);
 
   const connected = useAgentConnectionStore((s) => s.connected);
-  const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
-  const cloudDeviceId = useAgentConnectionStore((s) => s.cloudDeviceId);
+  const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
 
   const localNodeCount = useLocalNodesStore((s) => s.nodes.length);
-  const pairedCount = usePairingStore((s) => s.pairedDrones.length);
 
-  const resolvedDeviceId = deviceId ?? cloudDeviceId ?? null;
+  const resolvedDeviceId = deviceId ?? nodeDeviceId ?? null;
   const cloudStatus = useCommandFleetStore((s) =>
-    resolvedDeviceId ? s.cloudStatuses[resolvedDeviceId] : undefined,
+    resolvedDeviceId ? s.nodeStatuses[resolvedDeviceId] : undefined,
   );
 
   const capsLoaded = useAgentCapabilitiesStore((s) => s.loaded);
@@ -116,7 +113,7 @@ export function useSurfaceGate(
   if (isDemoMode()) return OK(requirement);
 
   const anyAgent =
-    connected || cloudMode || localNodeCount > 0 || pairedCount > 0;
+    connected || localNodeCount > 0;
 
   if (requirement === "fc") {
     // Direct flight-controller surface (drone detail tabs).

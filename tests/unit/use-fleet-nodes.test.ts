@@ -1,6 +1,6 @@
 /**
  * Verifies the useFleetNodes merge + dedup logic. Local-paired nodes
- * shadow cloud entries with the same deviceId, profile + role pass
+ * shadow demo roster entries with the same deviceId, profile + role pass
  * through unchanged, and the merged list sorts by pairedAt ascending.
  *
  * Tests the pure `mergeFleetNodes` function — the hook itself just
@@ -11,16 +11,13 @@
 
 import { describe, it, expect } from "vitest";
 import { mergeFleetNodes } from "@/hooks/use-fleet-nodes";
-import type { PairedDrone } from "@/stores/pairing-store";
+import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
 import type { LocalNode } from "@/stores/local-nodes-store";
 
-function cloudDrone(overrides: Partial<PairedDrone>): PairedDrone {
+function demoAgent(overrides: Partial<DemoFleetAgent>): DemoFleetAgent {
   return {
-    _id: "convex_default",
-    userId: "u",
     deviceId: "default",
     name: "Default",
-    apiKey: "k",
     pairedAt: 0,
     ...overrides,
   };
@@ -43,9 +40,9 @@ describe("mergeFleetNodes", () => {
     expect(mergeFleetNodes([], [])).toEqual([]);
   });
 
-  it("renders cloud-only entries with adaptCloud defaults", () => {
+  it("renders demo-only entries with unknown profile when none is reported", () => {
     const out = mergeFleetNodes(
-      [cloudDrone({ deviceId: "alpha", name: "Alpha", pairedAt: 100 })],
+      [demoAgent({ deviceId: "alpha", name: "Alpha", pairedAt: 100 })],
       [],
     );
     expect(out).toHaveLength(1);
@@ -56,11 +53,10 @@ describe("mergeFleetNodes", () => {
     });
   });
 
-  it("propagates cloud profile + role through adaptCloud", () => {
+  it("propagates demo profile + role", () => {
     const out = mergeFleetNodes(
       [
-        cloudDrone({
-          _id: "convex_gs",
+        demoAgent({
           deviceId: "gs1",
           name: "GS1",
           pairedAt: 100,
@@ -83,35 +79,15 @@ describe("mergeFleetNodes", () => {
     expect(out[0]).toMatchObject({
       deviceId: "beta",
       isLocal: true,
-      _id: "node:beta",
     });
   });
 
-  it("keys cloud entries by the canonical node: id and preserves the Convex id on convexId", () => {
+  it("locally-paired nodes shadow demo entries with the same deviceId", () => {
     const out = mergeFleetNodes(
       [
-        cloudDrone({
-          _id: "convex_alpha",
-          deviceId: "alpha",
-          name: "Alpha",
-          pairedAt: 100,
-        }),
-      ],
-      [],
-    );
-    expect(out).toHaveLength(1);
-    expect(out[0]._id).toBe("node:alpha");
-    expect(out[0].convexId).toBe("convex_alpha");
-  });
-
-  it("locally-paired nodes shadow cloud entries with the same deviceId", () => {
-    const out = mergeFleetNodes(
-      [
-        cloudDrone({
-          _id: "convex_gamma",
+        demoAgent({
           deviceId: "gamma",
-          name: "Gamma cloud",
-          apiKey: "cloud_key",
+          name: "Gamma demo",
           pairedAt: 100,
         }),
       ],
@@ -136,8 +112,7 @@ describe("mergeFleetNodes", () => {
   it("sorts the merged list by pairedAt ascending", () => {
     const out = mergeFleetNodes(
       [
-        cloudDrone({
-          _id: "c2",
+        demoAgent({
           deviceId: "c-late",
           name: "C late",
           pairedAt: 300,
@@ -185,11 +160,10 @@ describe("mergeFleetNodes", () => {
     expect(out[0].role).toBe("receiver");
   });
 
-  it("cloud entry without a reported profile reads unknown, not drone", () => {
+  it("demo entry without a reported profile reads unknown, not drone", () => {
     const out = mergeFleetNodes(
       [
-        cloudDrone({
-          _id: "unreported",
+        demoAgent({
           deviceId: "unreported",
           name: "Unreported",
           pairedAt: 100,

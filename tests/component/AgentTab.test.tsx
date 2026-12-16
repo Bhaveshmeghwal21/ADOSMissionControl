@@ -51,7 +51,7 @@ vi.hoisted(() => {
 });
 
 // The live companion surfaces, each reduced to one identifiable line. They pull
-// 3D viewers, video pipelines and Convex queries that have nothing to do with
+// 3D viewers, video pipelines and agent queries that have nothing to do with
 // the sidebar under test.
 vi.mock("@/components/command/SystemTab", () => ({
   SystemTab: () => <div>agent-health-body</div>,
@@ -129,10 +129,8 @@ const currentLabel = (container: HTMLElement) =>
 
 beforeEach(() => {
   useLocalNodesStore.setState({ nodes: [] });
-  usePairingStore.setState({ pairedDrones: [] });
   useAgentConnectionStore.setState({
     client: null,
-    cloudMode: true,
     nodeDeviceId: "dev-1",
   });
   useUiPrefsStore.setState({ lastAgentPanelByNode: {} });
@@ -150,7 +148,7 @@ describe("the Agent page has one sidebar", () => {
 
     // Opening a page that used to live behind the third sidebar must not
     // introduce a second nav — that regression IS the bug being fixed.
-    fireEvent.click(screen.getByText("Cloud relay"));
+    fireEvent.click(screen.getByRole("button", { name: "Remote access" }));
     expect(container.querySelectorAll("nav")).toHaveLength(1);
     fireEvent.click(screen.getByText("Security"));
     expect(container.querySelectorAll("nav")).toHaveLength(1);
@@ -168,7 +166,7 @@ describe("the Agent page has one sidebar", () => {
       "Node",
       "Radio & link",
       "Networking",
-      "Cloud & remote",
+      "Remote access",
       "System & safety",
       "Software",
     ]);
@@ -198,7 +196,7 @@ describe("the Agent page has one sidebar", () => {
       "Networking",
       "Fleet",
       "Video & vision",
-      "Cloud & remote",
+      "Remote access",
       "System & safety",
       "Software",
     ]);
@@ -228,7 +226,6 @@ describe("the Agent page has one sidebar", () => {
       "MAVLink",
       "Cameras",
       "Perception",
-      "Cloud relay",
       "Operating region",
       "Self-heal",
       "Security",
@@ -236,6 +233,8 @@ describe("the Agent page has one sidebar", () => {
     ]) {
       expect(screen.getByText(label)).toBeTruthy();
     }
+    // The page shares its label with its section header, so find its row.
+    expect(screen.getByRole("button", { name: "Remote access" })).toBeTruthy();
   });
 });
 
@@ -249,7 +248,7 @@ describe("the config banners follow the pages that read the config", () => {
     expect(screen.queryByText(NO_PATH)).toBeNull();
     expect(screen.queryByText(CONFIG_SUBTITLE)).toBeNull();
 
-    fireEvent.click(screen.getByText("Cloud relay"));
+    fireEvent.click(screen.getByRole("button", { name: "Remote access" }));
     expect(screen.getByText(NO_PATH)).toBeTruthy();
     expect(screen.getByText(CONFIG_SUBTITLE)).toBeTruthy();
 
@@ -278,7 +277,7 @@ describe("the config banners follow the pages that read the config", () => {
         })}
       />,
     );
-    fireEvent.click(screen.getByText("Cloud relay"));
+    fireEvent.click(screen.getByRole("button", { name: "Remote access" }));
     expect(screen.getByText(CONFIG_SUBTITLE_RELAYED)).toBeTruthy();
     expect(screen.queryByText(CONFIG_SUBTITLE)).toBeNull();
   });

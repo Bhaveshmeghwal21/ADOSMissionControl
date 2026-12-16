@@ -22,7 +22,6 @@ import { StatusTextLogBridge } from "./StatusTextLogBridge";
 import { AudioSettingsBridge } from "@/components/config/AudioSettingsBridge";
 import { AgentMavlinkBridge } from "@/components/command/AgentMavlinkBridge";
 import { AgentBridges } from "@/components/command/AgentBridges";
-import { CloudDroneBridge } from "@/components/dashboard/CloudDroneBridge";
 import { LocalDroneBridge } from "@/components/dashboard/LocalDroneBridge";
 import { RelayedDroneBridge } from "@/components/dashboard/RelayedDroneBridge";
 import { RelayedMavlinkBridge } from "@/components/dashboard/RelayedMavlinkBridge";
@@ -53,13 +52,12 @@ export function ShellBridges() {
       {/* Every drone's STATUSTEXT, kept whether or not the Logs rail is open. */}
       <StatusTextLogBridge />
       <AudioSettingsBridge />
-      {/* The presence bridges WRITE the node registry (local + cloud
-          presence, plus relayed presence for a WFB-linked drone reached
+      {/* The presence bridges WRITE the node registry (local presence,
+          plus relayed presence for a WFB-linked drone reached
           through a directly-paired ground node); the fleet projection
           (`useFleetDrones`) reads the registry, so a node seen on any
           transport renders once and an FC-less node never shows fabricated
           telemetry. */}
-      <CloudDroneBridge />
       <LocalDroneBridge />
       <RelayedDroneBridge />
       {/* Opens the actual MAVLink session for a relay-only drone against its

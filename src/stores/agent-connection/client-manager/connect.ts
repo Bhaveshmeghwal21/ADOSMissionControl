@@ -4,12 +4,11 @@ import type { AgentStatus, LanStatusFull } from "@/lib/agent/types";
 import { inferCapabilities } from "@/lib/agent/infer-capabilities";
 import { useAgentSystemStore } from "../../agent-system-store";
 import { useAgentPeripheralsStore } from "../../agent-peripherals-store";
-import { useAgentPluginInventoryStore } from "../../agent-plugin-inventory-store";
 import { useFleetNetworkStore } from "../../fleet-network-store";
 import { useVideoStore } from "../../video-store";
 import { resolveAgentWhepUrl } from "@/lib/video/rewrite-whep-host";
 import { useAgentCapabilitiesStore } from "../../agent-capabilities";
-import { useLocalNodesStore } from "../../local-nodes-store";
+import { useLiveBaseStore, useLocalNodesStore } from "../../local-nodes-store";
 import { usePairingStore } from "../../pairing-store";
 import { useCommandFleetStore } from "../../command-fleet-store";
 import { probeAgent } from "@/lib/agent/local-pair-client";
@@ -24,6 +23,11 @@ import type {
 import { buildIpv4Fallback } from "./ipv4-fallback";
 import { isCurrent, nextGeneration } from "./generation";
 import { agentMavlinkWsUrl } from "./mavlink-url";
+import {
+  connectionCandidates,
+  isPageSecure,
+  SECURE_PAGE_LAN_MESSAGE,
+} from "@/lib/nodes/target-reach";
 
 type Slice = AgentConnectionSliceCreator<ClientManagerSlice>;
 export type SliceSet = Parameters<Slice>[0];
@@ -141,7 +145,7 @@ export async function connectAgent(
             }
             // Drop the status row keyed by the old id so the overview tile
             // re-keys under the live id on the next poll.
-            useCommandFleetStore.getState().removeCloudStatuses([deviceId]);
+            useCommandFleetStore.getState().removeNodeStatuses([deviceId]);
           }
           connectId = answeredId;
         }
@@ -157,6 +161,10 @@ export async function connectAgent(
       }
       const nodeDeviceId = connectId ?? get().nodeDeviceId;
       set({ nodeDeviceId });
+      const liveId = connectId;
+      if (!opts?.relay && liveId && attemptUrl !== "mock://demo") {
+        useLiveBaseStore.setState((s) => ({ base: { ...s.base, [liveId]: attemptUrl } }));
+      }
       useAgentSystemStore.getState().setStatus(status);
       useAgentSystemStore.getState().fetchServices();
       useAgentSystemStore.getState().fetchResources();
@@ -259,6 +267,46 @@ export async function connectAgent(
     set({ ...base, stalePairing: stale });
   }
 
+  // Flow C: a secure page tries only the bases it can reach (the node's
+  // Tailscale HTTPS address, an https hostname, then a loopback / Local
+  // Network Access hostname); a plain page or the desktop app runs the LAN
+  // cascade first and falls back to the tailnet URL when it fails.
+  const isRealAgent = url !== "mock://demo" && !opts?.relay;
+  const tailnetUrl = isRealAgent
+    ? useLocalNodesStore
+        .getState()
+        .nodes.find((n) => n.hostname === url || (deviceId && n.deviceId === deviceId))?.tailnetUrl
+    : undefined;
+  if (isRealAgent && isPageSecure()) {
+    const bases = connectionCandidates({ hostname: url, tailnetUrl });
+    if (bases.length === 0) {
+      await surfaceFailure(SECURE_PAGE_LAN_MESSAGE);
+      return;
+    }
+    const errors: string[] = [];
+    for (const base of bases) {
+      const err = await attempt(base);
+      if (err === null) return;
+      errors.push(`${base}: ${err}`);
+    }
+    await surfaceFailure(errors.join("; "));
+    return;
+  }
+
+  const lanError = await lanCascade();
+  if (lanError === null || superseded()) return;
+  if (tailnetUrl && tailnetUrl !== url) {
+    const tailnetError = await attempt(tailnetUrl);
+    if (tailnetError === null) return;
+    await surfaceFailure(`${lanError} (also tried ${tailnetUrl}: ${tailnetError})`);
+    return;
+  }
+  await surfaceFailure(lanError);
+
+  /** The LAN cascade: IPv4-first, then the `.local` URL, then a server-side
+   * mDNS backfill. Resolves null when finished (connected or superseded),
+   * else the error to surface. */
+  async function lanCascade(): Promise<string | null> {
   // Prefer a known IPv4 for a `.local` agent host. Resolving `.local` in the
   // browser tries AAAA/IPv6 first and hangs ~5s on a box with no usable IPv6,
   // which also poisons the browser-direct video (WHEP) + MAVLink-WS dials that
@@ -273,16 +321,15 @@ export async function connectAgent(
   })();
 
   const firstError = await attempt(ipv4First ?? url);
-  if (firstError === null) return; // success
+  if (firstError === null) return null; // success
 
   if (ipv4First) {
     // IPv4 failed (e.g. a stale lease after DHCP moved the box, or it now
     // answers for a different drone). Fall back to the `.local` URL, which
     // re-resolves via mDNS.
     const lanError = await attempt(url);
-    if (lanError === null) return;
-    await surfaceFailure(`${firstError} (also tried ${url}: ${lanError})`);
-    return;
+    if (lanError === null) return null;
+    return `${firstError} (also tried ${url}: ${lanError})`;
   }
 
   // No known IPv4 — the first attempt WAS the `.local` URL. If this URL
@@ -329,12 +376,12 @@ export async function connectAgent(
         }
       }
     } catch { /* discover failed; surface firstError below */ }
-    if (superseded()) return;
+    if (superseded()) return null;
   }
 
   if (fallbackUrl) {
     const secondError = await attempt(fallbackUrl);
-    if (superseded()) return;
+    if (superseded()) return null;
     if (secondError === null) {
       // Persist the working URL back to the store so future clicks
       // hit it directly without paying the failed-mDNS round-trip.
@@ -343,16 +390,14 @@ export async function connectAgent(
         hostname: fallbackUrl,
         lastSeenAt: Date.now(),
       });
-      return;
+      return null;
     }
     // Both attempts failed. Surface the second (more informative)
     // error, which describes the IPv4 attempt.
-    await surfaceFailure(
-      `${firstError} (also tried ${fallbackUrl}: ${secondError})`,
-    );
-    return;
+    return `${firstError} (also tried ${fallbackUrl}: ${secondError})`;
   }
 
   // No fallback available — surface the original error.
-  await surfaceFailure(firstError);
+  return firstError;
+  }
 }

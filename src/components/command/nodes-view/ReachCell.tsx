@@ -7,9 +7,9 @@
  *
  * The chip is the honest answer to "how does this node get here, and if I press
  * something in this row, what carries it?" — a LAN lane is direct and returns
- * the vehicle's own acknowledgement, a cloud lane only confirms the command was
- * queued, a directly-connected board has no agent lane at all, and a drone the
- * GCS never paired with is still carried over a ground node's WFB relay rather
+ * the vehicle's own acknowledgement, a tailnet lane is the node's own agent over
+ * the operator's Tailscale network, a directly-connected board has no agent
+ * lane at all, and a drone the GCS never paired with is still carried over a ground node's WFB relay rather
  * than being called unreachable. A node reached more than one way shows its
  * primary path plus a muted secondary-bearer chip.
  *
@@ -24,10 +24,9 @@
 import { useTranslations } from "next-intl";
 import {
   CircuitBoard,
-  Cloud,
+  Globe,
   CornerDownRight,
   Radio,
-  ShieldOff,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -42,7 +41,6 @@ import {
   type NodeBearerKind,
 } from "@/lib/nodes/node-bearer";
 import { useReachedViaName } from "@/lib/nodes/reach-provenance";
-import { useNodeControlAuthorityNotice } from "@/hooks/use-node-control-authority";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { cn } from "@/lib/utils";
 import { Chip, NEUTRAL_CHIP, staleClass } from "./cell-primitives";
@@ -50,15 +48,15 @@ import { Chip, NEUTRAL_CHIP, staleClass } from "./cell-primitives";
 const KIND_ICON: Record<NodeBearerKind, typeof Wifi> = {
   lan: Wifi,
   wfb: Radio,
-  cloud: Cloud,
+  tailnet: Globe,
   "direct-fc": CircuitBoard,
   none: WifiOff,
 };
 
-/** Fixed chip colour for a capability bearer (LAN / cloud / direct-fc / none). */
+/** Fixed chip colour for a capability bearer (LAN / tailnet / direct-fc / none). */
 const KIND_CLASS: Record<Exclude<NodeBearerKind, "wfb">, string> = {
   lan: "border-status-success/40 bg-status-success/10 text-status-success",
-  cloud: "border-accent-primary/40 bg-accent-primary/10 text-accent-primary",
+  tailnet: "border-accent-primary/40 bg-accent-primary/10 text-accent-primary",
   "direct-fc": NEUTRAL_CHIP,
   none: "border-border-default bg-bg-tertiary text-text-tertiary",
 };
@@ -123,10 +121,8 @@ function primaryTitle(
       ? t(`blocked.${reach.blockedReason}`)
       : t("bearer.down");
   }
-  // A working LAN / cloud lane says what its result is worth.
-  return reach.reportsVehicleAck
-    ? t("reach.acknowledged")
-    : t("reach.queuedOnly");
+  // A working LAN / tailnet lane returns the vehicle's own answer.
+  return t("reach.acknowledged");
 }
 
 export function ReachCell({
@@ -144,14 +140,13 @@ export function ReachCell({
   // side signal the ground node heard it at). A directly-paired drone carries no
   // such row, so its secondary WFB chip stays unverified by construction.
   const wfbRssiDbm = useCommandFleetStore(
-    (s) => s.cloudStatuses[node.deviceId]?.peerRssiDbm ?? null,
+    (s) => s.nodeStatuses[node.deviceId]?.peerRssiDbm ?? null,
   );
   // The bearer chips above answer the AGENT lane — service restart, config,
   // update — which the broker's write policy cannot affect. Publishing FC
   // frames is a different lane with a different answer, so it gets its own chip
   // rather than recolouring the bearer. Neither subsumes the other; a row that
   // showed one as if it were the other would over- or under-state the outage.
-  const authority = useNodeControlAuthorityNotice(node._id);
 
   const { primary, secondary } = deriveNodeBearers({
     reachKind: reach.kind,
@@ -208,20 +203,6 @@ export function ReachCell({
           <CornerDownRight size={9} className="opacity-70" />+
           {chipLabel(secondary, t)}
           <span className="sr-only">{secondaryTitleText}</span>
-        </Chip>
-      )}
-      {authority.show && (
-        <Chip
-          className={
-            authority.level === "warning"
-              ? "border-status-warning/40 bg-status-warning/10 text-status-warning"
-              : NEUTRAL_CHIP
-          }
-          title={authority.detail}
-        >
-          <ShieldOff size={10} />
-          {authority.label}
-          <span className="sr-only">{authority.detail}</span>
         </Chip>
       )}
     </span>

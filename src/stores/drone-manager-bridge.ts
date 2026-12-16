@@ -372,7 +372,7 @@ export function bridgeTelemetry(
     }),
 
     // Link-loss decay. On a link that goes silent while the transport stays
-    // open (UDP-listen, an MQTT relay, the agent's WS proxy with a dead FC
+    // open (UDP-listen, the agent's WS proxy with a dead FC
     // serial link, an SiK radio whose USB port stays enumerated) the last
     // heartbeat's ARMED / CONNECTED would otherwise persist forever. The arm
     // state becomes "unknown", never "disarmed": an aircraft that stops

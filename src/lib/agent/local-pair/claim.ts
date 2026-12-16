@@ -17,7 +17,7 @@ import {
   safeJson,
   shouldUseProxy,
 } from "./transport";
-import { loopbackInit } from "@/lib/nodes/loopback";
+import { nodeFetchInit } from "@/lib/nodes/target-reach";
 import { pairFailureFromResponse } from "./failure-copy";
 
 /** POST ``/api/pairing/claim`` with the browser-local UUID as ``user_id``.
@@ -44,7 +44,7 @@ export async function pairLocally(
         })
       : await fetch(
           `${host}/api/pairing/claim`,
-          loopbackInit(`${host}/api/pairing/claim`, {
+          nodeFetchInit(`${host}/api/pairing/claim`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

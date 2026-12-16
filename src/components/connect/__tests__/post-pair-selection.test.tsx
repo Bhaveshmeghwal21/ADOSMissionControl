@@ -97,9 +97,8 @@ beforeEach(() => {
       },
     ],
   });
-  usePairingStore.setState({ pairedDrones: [] });
   useDroneManager.setState({ selectedDroneId: null });
-  usePairDialogStore.getState().openDialog("add");
+  usePairDialogStore.getState().openDialog();
 });
 
 afterEach(() => {

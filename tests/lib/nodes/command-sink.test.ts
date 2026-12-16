@@ -27,27 +27,16 @@ vi.hoisted(() => {
   });
 });
 
-import type { ReactMutation } from "convex/react";
 import {
   resolveNodeCommandReach,
   resolveNodeCommandSink,
-  type CloudCommandEnqueuer,
   type CommandTargetNode,
 } from "@/lib/nodes/command-sink";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
-import { api } from "../../../convex/_generated/api";
-
-/**
- * Compile-time proof that the cloud queue mutation satisfies the enqueuer the
- * sink asks for, so a caller can hand its mutation straight in.
- */
-const _enqueuerAcceptsTheQueueMutation: CloudCommandEnqueuer =
-  null as unknown as ReactMutation<typeof api.cmdDroneCommands.enqueueCommand>;
-void _enqueuerAcceptsTheQueueMutation;
 
 const DEVICE_ID = "device-alpha";
 
-const NODE: CommandTargetNode = { deviceId: DEVICE_ID, convexId: "row-alpha" };
+const NODE: CommandTargetNode = { deviceId: DEVICE_ID };
 
 function lanNode(deviceId: string): LocalNode {
   return {
@@ -102,41 +91,15 @@ describe("transport selection", () => {
     expect(sink?.reportsVehicleAck).toBe(true);
   });
 
-  it("uses the cloud queue when the node is only reachable there", () => {
-    const enqueue = vi.fn(async () => ({ commandId: "cmd-1" }));
-
-    const sink = resolveNodeCommandSink(NODE, {
-      originIsHttps: false,
-      enqueueCloudCommand: enqueue,
+  it("names the tailnet transport for a node paired by its Tailscale address", () => {
+    useLocalNodesStore.setState({
+      nodes: [{ ...lanNode(DEVICE_ID), hostname: "https://drone-1.example-tailnet.ts.net" }],
     });
 
-    expect(sink?.transport).toBe("cloud");
-    // A queued command has not reached the vehicle, so it carries no answer.
-    expect(sink?.reportsVehicleAck).toBe(false);
-  });
+    const sink = resolveNodeCommandSink(NODE, { originIsHttps: false });
 
-  it("prefers the LAN transport when both are available", () => {
-    useLocalNodesStore.setState({ nodes: [lanNode(DEVICE_ID)] });
-    const enqueue = vi.fn(async () => ({ commandId: "cmd-1" }));
-
-    const sink = resolveNodeCommandSink(NODE, {
-      originIsHttps: false,
-      enqueueCloudCommand: enqueue,
-    });
-
-    expect(sink?.transport).toBe("lan");
-  });
-
-  it("falls back to the cloud queue when the origin blocks the LAN request", () => {
-    useLocalNodesStore.setState({ nodes: [lanNode(DEVICE_ID)] });
-    const enqueue = vi.fn(async () => ({ commandId: "cmd-1" }));
-
-    const sink = resolveNodeCommandSink(NODE, {
-      originIsHttps: true,
-      enqueueCloudCommand: enqueue,
-    });
-
-    expect(sink?.transport).toBe("cloud");
+    expect(sink?.transport).toBe("tailnet");
+    expect(sink?.reportsVehicleAck).toBe(true);
   });
 
   it("keys LAN credentials on the device id, not another node's", () => {
@@ -152,7 +115,7 @@ describe("transport selection", () => {
 });
 
 describe("unreachable nodes", () => {
-  it("yields no surface for a node with no pairing of either kind", () => {
+  it("yields no surface for a node with no pairing", () => {
     const reach = resolveNodeCommandReach(
       { deviceId: DEVICE_ID },
       { originIsHttps: false },
@@ -171,13 +134,6 @@ describe("unreachable nodes", () => {
     expect(reach.blockedReason).toBe("lan-blocked-by-https");
   });
 
-  it("names the missing queue when the node is only cloud-paired", () => {
-    const reach = resolveNodeCommandReach(NODE, { originIsHttps: false });
-
-    expect(reach.sink).toBeNull();
-    expect(reach.blockedReason).toBe("no-cloud-queue");
-  });
-
   it("yields no surface for a directly-connected flight controller", () => {
     useLocalNodesStore.setState({ nodes: [lanNode(DEVICE_ID)] });
 
@@ -191,8 +147,8 @@ describe("unreachable nodes", () => {
   });
 
   it("names the WFB relay, not an unpaired node, for a relayed-only drone", () => {
-    // A relayed-only drone holds no LAN credentials and no cloud row, so it would
-    // otherwise read "not-paired". The relay cause is the honest one.
+    // A relayed-only drone holds no LAN credentials, so it would otherwise read
+    // "not-paired". The relay cause is the honest one.
     const reach = resolveNodeCommandReach(
       { deviceId: DEVICE_ID, isRelayed: true },
       { originIsHttps: false },
@@ -276,45 +232,6 @@ describe("LAN dispatch", () => {
 
     expect(result.success).toBe(false);
     expect(result.message).toContain("FC not connected");
-  });
-});
-
-describe("cloud dispatch", () => {
-  it("queues the command for the node's own device id", async () => {
-    const enqueue = vi.fn(async () => ({ commandId: "cmd-7" }));
-
-    const sink = resolveNodeCommandSink(NODE, {
-      originIsHttps: false,
-      enqueueCloudCommand: enqueue,
-    });
-    const result = await sink!.returnToLaunch();
-
-    expect(enqueue).toHaveBeenCalledWith({
-      deviceId: DEVICE_ID,
-      command: "send_command",
-      args: { cmd: "rtl", args: [] },
-      // A flight command carries a delivery window so it cannot run late.
-      ttlMs: 10_000,
-    });
-    // Accepted onto the queue — and the message says only that.
-    expect(result.success).toBe(true);
-    expect(result.message).toContain("cmd-7");
-    expect(result.message).toMatch(/has not acknowledged/i);
-  });
-
-  it("reports a queue write that failed", async () => {
-    const enqueue = vi.fn(async () => {
-      throw new Error("not authorised for this drone");
-    });
-
-    const sink = resolveNodeCommandSink(NODE, {
-      originIsHttps: false,
-      enqueueCloudCommand: enqueue,
-    });
-    const result = await sink!.disarm();
-
-    expect(result.success).toBe(false);
-    expect(result.message).toContain("not authorised");
   });
 });
 

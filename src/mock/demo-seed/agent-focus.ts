@@ -7,7 +7,7 @@
 
 import { DEMO_AGENTS } from "./fleet";
 import { useDroneManager } from "@/stores/drone-manager";
-import type { PairedDrone } from "@/stores/pairing-store";
+import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { DEMO_DRONES, DEMO_WORKSTATION } from "@/mock/drones";
 import {
@@ -50,7 +50,7 @@ const OFFLOAD_DEMO_DRONE = "charlie-3";
  * header shows its SIM chip. */
 const SIM_DEMO_DRONE = "delta-4";
 
-function demoPerceptionFor(agent: PairedDrone): MockPerceptionOverride | null {
+function demoPerceptionFor(agent: DemoFleetAgent): MockPerceptionOverride | null {
   // A companion drone has an onboard computer (board set); an FC-only drone or a
   // non-drone node has no perception surface to describe.
   if ((agent.profile ?? "drone") !== "drone" || !agent.board) return null;

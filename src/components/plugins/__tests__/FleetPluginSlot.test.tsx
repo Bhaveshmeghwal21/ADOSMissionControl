@@ -24,7 +24,7 @@ vi.mock("@/hooks/use-fleet-plugin-contributions", () => ({
     contributionsRef.value.filter((c) => (slot ? c.slot === slot : true)),
 }));
 
-// The real PluginSlot pulls in the Convex availability context + the iframe
+// The real PluginSlot pulls in the token validator + the iframe
 // host; stub it to a marker that echoes the slot name + how many contributions
 // it received, so the host test stays focused on the provider+slot wiring.
 vi.mock("@/components/plugins/PluginSlot", () => ({

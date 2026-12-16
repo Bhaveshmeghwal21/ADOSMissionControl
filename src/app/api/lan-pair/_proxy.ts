@@ -177,9 +177,16 @@ export async function readFormEnvelope(
   }
 }
 
-/** Validate the caller's host: private address class and an agent port. */
+/** Validate the caller's host: private address class and an agent port. An
+ * `https:` target is refused with `use_direct`: the browser reaches it
+ * itself, and forwarding it here would pin the resolved IP while the
+ * certificate names the host. */
 export function checkAgentHost(raw: unknown): { target: AgentTarget } | Refusal {
-  const target = normaliseAndCheckHost(typeof raw === "string" ? raw : "");
+  const input = typeof raw === "string" ? raw : "";
+  if (/^\s*https:\/\//i.test(input)) {
+    return refuse(400, "use_direct", "Reach an https node directly from the browser");
+  }
+  const target = normaliseAndCheckHost(input);
   if ("error" in target) {
     return refuse(400, target.error ?? "bad_host", target.message ?? "");
   }

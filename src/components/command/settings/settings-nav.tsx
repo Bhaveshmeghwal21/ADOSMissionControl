@@ -19,7 +19,6 @@ import type { ReactNode } from "react";
 import {
   BatteryMedium,
   CircleUser,
-  Cloud,
   Fingerprint,
   Globe,
   HeartPulse,
@@ -42,7 +41,8 @@ import type { NodeProfile } from "@/lib/nodes/node-profile";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import type { HostKind } from "./use-node-host";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
-import { ProfilePage, CloudPage, AdvancedPage } from "./CorePages";
+import { ProfilePage, AdvancedPage } from "./CorePages";
+import { RemoteAccessPage } from "./remote-access/RemoteAccessPage";
 import { VideoSection } from "./VideoSection";
 import { RadioSection } from "./RadioSection";
 import { VisionPerceptionSection } from "./VisionPerceptionSection";
@@ -345,12 +345,12 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     ),
   },
   {
-    id: "cloud",
-    labelKey: "nodeSettings.cloud.title",
-    icon: <Cloud size={14} />,
+    id: "remote-access",
+    labelKey: "remoteAccess.title",
+    icon: <Globe size={14} />,
     readsConfig: true,
     render: (ctx) => (
-      <CloudPage
+      <RemoteAccessPage
         nodeDeviceId={ctx.nodeDeviceId}
         config={ctx.config}
         readOnly={ctx.readOnly}

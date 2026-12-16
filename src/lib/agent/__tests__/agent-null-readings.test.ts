@@ -108,32 +108,15 @@ describe("getPairingInfo with the full identity body", () => {
     fc_baud: null,
   };
 
-  it("parses an unpaired node (owner and pair time null)", async () => {
-    serve({
-      ...BASE,
-      paired: false,
-      pairing_code: "K3J9QZ",
-      owner_id: null,
-      paired_at: null,
-    });
-    const info = await getPairingInfo(CTX);
-    expect(info.paired).toBe(false);
-    expect(info.pairing_code).toBe("K3J9QZ");
-    expect(info.owner_id).toBeNull();
-    expect(info.paired_at).toBeNull();
-  });
-
-  it("parses a paired node (pairing code null)", async () => {
+  it("parses a paired node", async () => {
     serve({
       ...BASE,
       paired: true,
-      pairing_code: null,
       owner_id: "user-1",
       paired_at: 1_750_000_000.5,
     });
     const info = await getPairingInfo(CTX);
     expect(info.paired).toBe(true);
-    expect(info.pairing_code).toBeNull();
     expect(info.owner_id).toBe("user-1");
     expect(info.paired_at).toBe(1_750_000_000.5);
   });

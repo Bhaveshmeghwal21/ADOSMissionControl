@@ -97,7 +97,6 @@ describe("first-run screen (zero nodes)", () => {
           name: "Testnode",
           board: "Raspberry Pi 5",
           version: "1.0.0",
-          pairingCode: "9TW85C",
           mdnsHost: "testnode.local",
           localIp: "192.168.1.50",
         },
@@ -114,7 +113,6 @@ describe("first-run screen (zero nodes)", () => {
     fireEvent.click(screen.getByText("Testnode"));
     const dialog = usePairDialogStore.getState();
     expect(dialog.open).toBe(true);
-    expect(dialog.initialTab).toBe("add");
     // The address handed over is the one that PROVED reachable (the
     // proxy-resolved IP), not the name the agent reports for itself.
     expect(dialog.prefillHost).toBe("192.168.1.50");

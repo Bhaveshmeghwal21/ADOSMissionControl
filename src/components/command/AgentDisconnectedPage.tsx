@@ -4,16 +4,12 @@
  * @module AgentDisconnectedPage
  * @description Pairing-first page shown when no agent is selected.
  * Local-first by design: the Add-a-Node card lets the operator
- * pair any agent on the LAN without signing in. The cloud
- * pairing-code card is available behind the "Sign in for remote
- * access" branch but is never a gate.
+ * pair any agent on the LAN; remote reach is the operator's own
+ * network (Tailscale), explained in the strip below it.
  * @license GPL-3.0-only
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useConvexAvailable } from "@/hooks/use-convex-available";
-import { SignInModal } from "@/components/auth/SignInModal";
 import { AddNodeForm } from "./disconnected/AddNodeForm";
 import { InstallAgentStrip } from "./disconnected/InstallAgentStrip";
 import { RemoteAccessStrip } from "./disconnected/RemoteAccessStrip";
@@ -32,8 +28,6 @@ export function AgentDisconnectedPage({
   onPaired,
 }: AgentDisconnectedPageProps) {
   const t = useTranslations("disconnectedPage");
-  const convexAvailable = useConvexAvailable();
-  const [signInOpen, setSignInOpen] = useState(false);
 
   function handlePaired(deviceId: string) {
     // ProbeResultCard already tore down the previous session and connected
@@ -57,9 +51,8 @@ export function AgentDisconnectedPage({
           </p>
         </div>
 
-        {/* Primary entry: one smart input that accepts either a
-            hostname or a 6-character pair code. Both flows converge
-            on ProbeResultCard + pairLocally below the surface. */}
+        {/* Primary entry: a host or address input that converges on
+            ProbeResultCard + pairLocally below the surface. */}
         <div className="max-w-md mx-auto">
           <AddNodeForm onPaired={handlePaired} />
         </div>
@@ -68,19 +61,13 @@ export function AgentDisconnectedPage({
             pair input stays the dominant surface. */}
         <div className="max-w-md mx-auto space-y-3">
           <InstallAgentStrip />
-          {convexAvailable && (
-            <RemoteAccessStrip onSignIn={() => setSignInOpen(true)} />
-          )}
+          <RemoteAccessStrip />
         </div>
 
         <FeatureGrid />
 
         <RequirementsFooter />
       </div>
-      <SignInModal
-        open={signInOpen}
-        onClose={() => setSignInOpen(false)}
-      />
     </div>
   );
 }

@@ -49,9 +49,6 @@ export type RuntimeMode = "native" | "hybrid" | "packaged";
  */
 export type AgentRole = "direct" | "relay" | "receiver" | "unset" | null;
 
-/** Current pairing/uplink failover state. */
-export type WfbFailoverState = "local" | "cloud_relay" | "failed";
-
 export interface AgentCapabilitiesState {
   /** Board tier, or undefined when nothing reported one. Never 0-as-unknown. */
   tier?: number;
@@ -143,23 +140,12 @@ export interface AgentCapabilitiesState {
   /** Pipeline restarts since the last healthy interval. Undefined until a
    * node reports it (no agent build measures it yet). */
   videoRestartAttempts: number | undefined;
-  /** Agent-authoritative pairing-code expiry (epoch seconds). Null
-   * when the agent has no pending code or hasn't reported one. */
-  pairingCodeExpiresAt: number | null;
-  /** The auto-pair loop's failover verdict. "local" means the rig binds
-   * over its own radio; "cloud_relay" means its local attempts kept failing
-   * and it points the operator at the cloud relay. Undefined while the node
-   * does not report a current verdict (the loop is not running). */
-  wfbFailoverState: WfbFailoverState | undefined;
   /** LAN-routable manual-connection URLs the agent advertises so
    * the operator can dial directly from a workstation on the same
    * network. Each field independently null when the agent can't
    * compute a usable URL (no MAVLink TCP listener, no video
    * pipeline, etc.). Null until reported. */
   manualConnectionUrls: ManualConnectionUrls | null;
-  /** Cloud relay backend the agent is paired to (Convex deployment),
-   * or null when unpaired. Distinct from Cloudflare tunnel state. */
-  cloudRelayUrl: string | null;
   /** Cloudflare tunnel ingress URL when the inbound tunnel is up,
    * or null when disabled. Distinct from cloud relay state. */
   cloudflareUrl: string | null;

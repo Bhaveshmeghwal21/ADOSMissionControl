@@ -14,7 +14,6 @@ interface DiscoveredAgent {
   deviceId: string;
   name: string;
   board: string;
-  pairingCode: string;
   mdnsHost?: string;
   localIp?: string;
 }

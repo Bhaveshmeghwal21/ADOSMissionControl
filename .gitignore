@@ -52,18 +52,6 @@ next-env.d.ts
 # vector basemap fonts, sprites and MapLibre worker (scripts/fetch-basemap-assets.mjs)
 /public/basemap-assets
 
-# rust deployer (tools/deploy) build artifacts + cached bootstrap binary
-/tools/deploy/target
-/tools/deploy/ados-deploy
-/tools/deploy/ados-deploy.exe
-
-# self-host deployer: generated secrets + local state (NEVER commit)
-# (.env is already covered above; these are the additional generated artifacts)
-/tools/selfhost/passwd
-/tools/selfhost/acl.conf
-/tools/selfhost/.deploy-state
-/tools/selfhost/docker-compose.override.yml
-
 # Local omp agent tooling directory (not part of the project)
 .omp/
 

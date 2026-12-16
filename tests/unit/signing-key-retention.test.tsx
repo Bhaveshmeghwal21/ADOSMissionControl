@@ -32,9 +32,6 @@ vi.mock("idb-keyval", () => ({
   keys: async (store: symbol) => Array.from(storeById.get(store)?.keys() ?? []),
 }));
 
-vi.mock("convex/react", () => ({ useConvex: () => undefined }));
-vi.mock("@/lib/api/signing-events", () => ({ emitSigningEvent: vi.fn(async () => {}) }));
-
 import { useSigningActions } from "@/components/fc/security/signing/use-signing-actions";
 import { ExportKeyModal } from "@/components/fc/security/ExportKeyModal";
 import { getRecord, getSigner, importAndStore } from "@/lib/protocol/signing-keystore";

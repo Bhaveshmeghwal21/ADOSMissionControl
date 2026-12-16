@@ -1,5 +1,5 @@
 /**
- * The shell's own modals (welcome, disclaimer, What's New) never open over a
+ * The shell's own modals (welcome, disclaimer) never open over a
  * mounted flight screen or while a vehicle is armed; they wait, then open.
  * The seeded demo fleet does not hold them, and a vehicle whose link drops
  * while armed keeps holding them for the link-lost window.
@@ -35,14 +35,12 @@ vi.mock("next/dynamic", async () => {
   };
 });
 vi.mock("@/components/shared/command-palette", () => ({ CommandPalette: () => <div data-testid="palette" /> }));
-vi.mock("@/components/auth/SignInModal", () => ({ SignInModal: () => null }));
 vi.mock("@/components/connect/ConnectDialog", () => ({ ConnectDialog: () => null }));
 vi.mock("@/components/onboarding/WelcomeModal", () => ({ WelcomeModal: () => <div data-testid="welcome" /> }));
 vi.mock("@/components/onboarding/DisclaimerGate", () => ({ DisclaimerGate: () => <div data-testid="disclaimer" /> }));
 vi.mock("next/link", () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
-vi.mock("@convex-dev/auth/react", () => ({ useAuthActions: () => ({ signOut: vi.fn() }) }));
-vi.mock("@/hooks/use-convex-available", () => ({ useConvexAvailable: () => false }));
 vi.mock("@/hooks/use-gcs-location", () => ({ useGcsLocation: () => undefined }));
+vi.mock("@/components/whats-new/WhatsNewButton", () => ({ WhatsNewButton: () => null }));
 vi.mock("@/hooks/use-skill-input", () => ({ useSkillInput: () => undefined }));
 vi.mock("@/hooks/use-skill-toast-bridge", () => ({ useSkillToastBridge: () => undefined }));
 vi.mock("@/lib/skills", () => ({ registerBuiltins: vi.fn(), initSkillSubscriptions: vi.fn() }));
@@ -51,13 +49,11 @@ vi.mock("@/components/layout/RightRail", stub("RightRail"));
 vi.mock("@/components/layout/ShellBridges", stub("ShellBridges"));
 vi.mock("@/components/layout/DesktopUpdateBanner", stub("DesktopUpdateBanner"));
 vi.mock("@/components/flight/FailsafeAlertBanner", stub("FailsafeAlertBanner"));
-vi.mock("@/components/plugins/PluginCrashBanner", stub("PluginCrashBanner"));
 vi.mock("@/components/shared/SlcanModeBanner", stub("SlcanModeBanner"));
 vi.mock("@/components/shared/AircraftSetupBanner", stub("AircraftSetupBanner"));
 vi.mock("@/components/ui/local-storage-banner", stub("LocalStorageBanner"));
 vi.mock("@/components/fc/shared/DisconnectGuard", stub("DisconnectGuard"));
 vi.mock("@/components/indicators/ArmedWriteConfirmDialog", stub("ArmedWriteConfirmDialog"));
-vi.mock("@/components/changelog/ChangelogBadge", stub("ChangelogBadge"));
 vi.mock("@/components/command/MeshToastBridge", stub("MeshToastBridge"));
 vi.mock("@/components/command/Px4EventsBridge", stub("Px4EventsBridge"));
 vi.mock("@/components/command/RoleBadge", stub("RoleBadge"));
@@ -69,22 +65,6 @@ vi.mock("@/components/plugins/PluginNotifierHost", stub("PluginNotifierHost"));
 vi.mock("@/components/plugins/FleetNotificationChannelHost", stub("FleetNotificationChannelHost"));
 vi.mock("@/components/mcp/watch/McpActivityFeed", stub("McpActivityFeed"));
 vi.mock("@/components/mcp/watch/McpAutoNavBridge", stub("McpAutoNavBridge"));
-// What's New: opens 1.5 s after it mounts with unseen entries, like the real hook.
-vi.mock("@/components/changelog/ChangelogNotificationGate", async () => {
-  // vi.mock factories are hoisted above the imports, so React loads here.
-  const { useEffect, useState } = await import("react");
-  return {
-    ChangelogNotificationGate: () => {
-      const [open, setOpen] = useState(false);
-      useEffect(() => {
-        const t = setTimeout(() => setOpen(true), 1500);
-        return () => clearTimeout(t);
-      }, []);
-      return open ? <div data-testid="whats-new" /> : null;
-    },
-  };
-});
-
 // Load the lazily imported (mocked) modules up front, so a later dynamic
 // import of each resolves within the test's act scope.
 import "@/components/shared/command-palette";
@@ -144,27 +124,21 @@ describe("shell modals over a flight screen", () => {
     clearDemoVehicles();
   });
 
-  it("holds What's New while armed on the flight screen, then opens it after disarm and leaving", () => {
+  it("holds Welcome while armed on the flight screen, then opens it after disarm and leaving", async () => {
+    settings("first-run");
     setArmed(true);
     useFlightScreenStore.setState({ mounted: 1 });
     render(<CommandShell>body</CommandShell>);
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.queryByTestId("whats-new")).toBeNull();
+    await settle();
+    expect(screen.queryByTestId("welcome")).toBeNull();
 
     act(() => setArmed(false));
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.queryByTestId("whats-new")).toBeNull();
+    await settle();
+    expect(screen.queryByTestId("welcome")).toBeNull();
 
     act(() => useFlightScreenStore.setState({ mounted: 0 }));
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.getByTestId("whats-new")).toBeTruthy();
-  });
-
-  it("holds it while any vehicle is armed even off the flight screen", () => {
-    setArmed(true);
-    render(<CommandShell>body</CommandShell>);
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.queryByTestId("whats-new")).toBeNull();
+    await settle();
+    expect(screen.getByTestId("welcome")).toBeTruthy();
   });
 
   it("leaves Ctrl+K to the cockpit palette while the flight screen is open", async () => {
@@ -218,7 +192,7 @@ describe("shell modals over a flight screen", () => {
     expect(screen.getByTestId("welcome")).toBeTruthy();
   });
 
-  it("does not let the seeded demo fleet hold Welcome or What's New", async () => {
+  it("does not let the seeded demo fleet hold Welcome", async () => {
     settings("first-run");
     seedDemoNodes(Date.now());
     const armed = Object.values(useNodeRegistryStore.getState().nodes).filter((n) => n.fc.armState === "armed");
@@ -227,7 +201,6 @@ describe("shell modals over a flight screen", () => {
     await settle();
     act(() => void vi.advanceTimersByTime(2000));
     expect(screen.getByTestId("welcome")).toBeTruthy();
-    expect(screen.getByTestId("whats-new")).toBeTruthy();
   });
 
   it("still holds them for a demo vehicle while its flight screen is open", async () => {
@@ -238,28 +211,29 @@ describe("shell modals over a flight screen", () => {
     await settle();
     act(() => void vi.advanceTimersByTime(2000));
     expect(screen.queryByTestId("welcome")).toBeNull();
-    expect(screen.queryByTestId("whats-new")).toBeNull();
   });
 
-  it("keeps holding What's New when an armed vehicle's link drops, until the link-lost window ends", async () => {
+  it("keeps holding Welcome when an armed vehicle's link drops, until the link-lost window ends", async () => {
+    settings("first-run");
     const at = Date.now();
     setArmState("armed", at);
     render(<CommandShell>body</CommandShell>);
     // Link loss: the registry writes "unknown" and keeps the last heartbeat.
     act(() => setArmState("unknown", at));
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.queryByTestId("whats-new")).toBeNull();
+    await settle();
+    expect(screen.queryByTestId("welcome")).toBeNull();
 
-    act(() => void vi.advanceTimersByTime(ARMED_LINK_LOST_HOLD_MS));
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.getByTestId("whats-new")).toBeTruthy();
+    act(() => void vi.advanceTimersByTime(ARMED_LINK_LOST_HOLD_MS + 1000));
+    await settle();
+    expect(screen.getByTestId("welcome")).toBeTruthy();
   });
 
-  it("does not hold for an unknown arm state never seen armed", () => {
+  it("does not hold for an unknown arm state never seen armed", async () => {
+    settings("first-run");
     setArmState("unknown", Date.now());
     render(<CommandShell>body</CommandShell>);
-    act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.getByTestId("whats-new")).toBeTruthy();
+    await settle();
+    expect(screen.getByTestId("welcome")).toBeTruthy();
   });
 
   it("makes the real shell inert around a flight screen, including a banner that mounts later", async () => {

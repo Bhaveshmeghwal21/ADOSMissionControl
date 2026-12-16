@@ -35,7 +35,6 @@ import {
   selectDeviceCapabilities,
 } from "@/stores/agent-capabilities";
 import { inferCapabilities } from "@/lib/agent/infer-capabilities";
-import { buildHeartbeatExtras } from "@/components/command/bridges/status-mapper";
 import type { AgentStatus, LanStatusFull } from "@/lib/agent/types";
 
 const HOST = "http://192.168.1.50:8080";
@@ -139,32 +138,5 @@ describe("LAN status: declared compute", () => {
     expect(caps?.compute.npu_available).toBe(false);
     expect(caps?.compute.npu_runtime).toBeNull();
     expect(caps?.perceptionTier).toBe("none");
-  });
-});
-
-describe("cloud heartbeat: declared compute", () => {
-  it("takes NPU throughput from the heartbeat, not from a SoC name", () => {
-    // An NPU board whose SoC string no lookup table would recognise.
-    const extras = buildHeartbeatExtras({ npuTops: 3, hasAccelerator: true });
-    const caps = inferCapabilities(
-      boardStatus("Allwinner A733"),
-      [],
-      extras.inferOverrides,
-    );
-    expect(caps?.compute.npu_tops).toBe(3);
-    expect(caps?.compute.npu_available).toBe(true);
-    expect(caps?.hasAccelerator).toBe(true);
-  });
-
-  it("does not invent an NPU for a SoC the agent declares without one", () => {
-    const extras = buildHeartbeatExtras({ npuTops: 0, hasAccelerator: false });
-    const caps = inferCapabilities(
-      boardStatus("RK3588"),
-      [],
-      extras.inferOverrides,
-    );
-    expect(caps?.compute.npu_tops).toBe(0);
-    expect(caps?.compute.npu_available).toBe(false);
-    expect(caps?.hasAccelerator).toBe(false);
   });
 });

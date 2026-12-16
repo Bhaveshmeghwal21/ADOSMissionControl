@@ -32,12 +32,9 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, AlertTriangle, Check, Clipboard, Loader2 } from "lucide-react";
 
-import { useConvex } from "convex/react";
 
 import type { AgentClient } from "@/lib/agent/client";
 import { useSigningStore } from "@/stores/signing-store";
-import { useAuthStore } from "@/stores/auth-store";
-import { emitSigningEvent } from "@/lib/api/signing-events";
 import { enrollNewKey } from "./signing/enroll-key";
 
 interface Props {
@@ -72,9 +69,6 @@ export function ExportKeyModal({ client, droneId, linkId, open, onClose }: Props
   const pendingHexRef = useRef<string | null>(null);
 
   const setBrowserKey = useSigningStore((s) => s.setBrowserKey);
-  const stateForAudit = useSigningStore((s) => s.drones[droneId]);
-  const convexClient = useConvex();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   // Reset state when opened fresh.
   useEffect(() => {
@@ -136,8 +130,7 @@ export function ExportKeyModal({ client, droneId, linkId, open, onClose }: Props
     if (phrase !== "EXPORT") return;
     setState("rotating");
     setErrorMsg("");
-    const userId = isAuthenticated ? (useAuthStore.getState().user?.id ?? null) : null;
-    const outcome = await enrollNewKey({ client, droneId, linkId, userId });
+    const outcome = await enrollNewKey({ client, droneId, linkId });
     if (outcome.kind === "failed") {
       setErrorMsg(outcome.error);
       setState("error");
@@ -149,12 +142,6 @@ export function ExportKeyModal({ client, droneId, linkId, open, onClose }: Props
       enrolledAt: outcome.enrolledAt,
       enrollmentState: outcome.kind === "enrolled" ? "enrolled" : "unconfirmed",
       previousKeyId: outcome.kind === "unconfirmed" ? outcome.previousKeyId : null,
-    });
-    void emitSigningEvent(convexClient, isAuthenticated, {
-      droneId,
-      eventType: "export",
-      keyIdOld: stateForAudit?.keyId ?? undefined,
-      keyIdNew: outcome.keyId,
     });
     pendingHexRef.current = outcome.keyHex;
     await copyPendingKey();

@@ -49,8 +49,8 @@ export function FirmwareApPeriphSection({
   const [transport, setTransport] = useState<"slcan" | "can-forward">("slcan");
 
   // SLCAN gating: the radio is only enabled when the selected drone is
-  // connected over a WebSerial-capable transport (direct USB). Cloud /
-  // MQTT / WebSocket links can't drive SLCAN because they don't own the
+  // connected over a WebSerial-capable transport (direct USB). WebSocket
+  // and TCP links can't drive SLCAN because they don't own the
   // FC's USB byte stream.
   const selectedDrone = useDroneManager((s) => s.getSelectedDrone());
   const slcanCapable =

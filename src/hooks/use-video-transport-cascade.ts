@@ -4,18 +4,12 @@
  *
  * Decides which transport to use for the active video stream based on user
  * preference (auto / pinned mode / off) and tries each one with per-mode
- * timeout. In Auto mode, cascades through LAN Direct → P2P MQTT. In pinned
- * mode, tries only the chosen transport and surfaces the error if it fails
- * (no fallback).
+ * timeout. Auto mode tries LAN Direct WHEP. A pinned mode tries only the
+ * chosen transport and surfaces the error if it fails.
  *
  * Replaces the inline transport-selection logic that previously lived in
  * VideoFeedCard's useEffect. Extracted so it can be unit-tested in
  * isolation and reused by every video surface.
- *
- * The cascade is LAN Direct → P2P MQTT and stops there. There is no cloud
- * rung: `cloud-whep` / `cloud-mse` used to exist as transport VALUES with no
- * implementation behind them, and have been removed from `VideoTransport`
- * rather than left as labels the switcher could display but never select.
  *
  * ## Holding the shared stream
  *
@@ -44,23 +38,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  startStream,
-  startStreamViaMqttSignaling,
-  stopStream,
-} from "@/lib/video/webrtc-client";
+import { startStream, stopStream } from "@/lib/video/webrtc-client";
 import { useVideoStore, type VideoTransport } from "@/stores/video-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { whepKeyFor } from "@/lib/video/webrtc/whep-auth";
 import { acquireHeroProfile } from "@/lib/video/hero-profile-hold";
 import { streamQualityFor, useStreamQualityStore } from "@/lib/cockpit/stream-quality";
 import { useDroneManager } from "@/stores/drone-manager";
+import { targetRoute } from "@/lib/nodes/target-reach";
 
-type TransportMode = "auto" | "lan-whep" | "p2p-mqtt" | "off";
+type TransportMode = "auto" | "lan-whep" | "off";
 
 interface CascadeOpts {
   agentWhepUrl: string | null;     // from heartbeat / poll
-  cloudDeviceId: string | null;    // from agent connection store
   transportMode: TransportMode;    // user preference
   videoEl: HTMLVideoElement | null;
   retryKey: number;                // bump to force re-cascade
@@ -70,10 +60,6 @@ interface CascadeOpts {
    *  remount or a status gap must not release the hold, because the release
    *  drops the drone to thumbnail and the next hold respawns the encoder. */
   holdHero: boolean;
-  // No broker credential is threaded here. The signalling flow reads the
-  // operator's own minted write grant from the process-wide singleton at
-  // connect time, so an override parameter would only be a second way to say
-  // the same thing, and it had no caller.
 }
 
 export interface CascadeResult {
@@ -82,22 +68,13 @@ export interface CascadeResult {
   error: string | null;
 }
 
-// Per-mode timeout (ms). LAN should fail fast — loopback / RFC1918 either
-// responds in a couple seconds or won't respond at all. P2P MQTT gets more
-// time because cellular ICE punching is slow.
-// Bumped from 4s: WHEP POST + WebRTC answer + ICE connect + first
-// video frame can take 5-8s on real hardware even on the same LAN.
+// LAN timeout (ms). WHEP POST + WebRTC answer + ICE connect + first video
+// frame can take 5-8s on real hardware even on the same LAN.
 const LAN_TIMEOUT_MS = 10_000;
-// Must exceed the cumulative internal timeouts in startStreamViaMqttSignaling:
-// MQTT connect (8s) + answer (12s) + ontrack (8s) = 28s worst case.
-// Previous value of 10s caused premature abort ("Cancelled") before
-// signaling could complete.
-const P2P_TIMEOUT_MS = 35_000;
 
 export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
   const {
     agentWhepUrl,
-    cloudDeviceId,
     transportMode,
     videoEl,
     retryKey,
@@ -118,13 +95,17 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
   // The operator's Stream quality for the focused drone: Auto takes no hold.
   const selectedDroneId = useDroneManager((s) => s.selectedDroneId);
   const quality = useStreamQualityStore((s) => streamQualityFor(s.byDrone, selectedDroneId));
+  // The hero profile rides the agent's own WHEP front, so it holds only when
+  // this page reaches that base directly (any base from a plain page; an
+  // https Tailscale, loopback or Local Network Access base from a secure one).
   const heroEligible =
     quality === "high" &&
     holdHero &&
     whepApiKey !== null &&
     (transportMode === "auto" || transportMode === "lan-whep") &&
     typeof window !== "undefined" &&
-    window.location.protocol !== "https:";
+    !!agentUrl &&
+    targetRoute(agentUrl) !== "blocked";
 
   useEffect(() => {
     if (!heroEligible || !agentUrl || !agentClient) return;
@@ -190,35 +171,22 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
     setState("connecting");
     setError(null);
 
-    // Build the cascade list based on mode. In cloud mode (HTTPS), skip LAN
-    // WHEP entirely — the agent's private LAN IP is unreachable from the
-    // internet and mixed content policy blocks HTTP fetches from HTTPS pages.
-    // Going straight to P2P MQTT saves 4s of wasted timeout.
-    const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
     const cascade: VideoTransport[] =
       transportMode === "auto"
-        ? isHttps
-          ? cloudDeviceId
-            ? ["p2p-mqtt"]               // HTTPS: skip LAN, P2P only
-            : []                         // HTTPS but no cloud device
-          : agentWhepUrl
-            ? cloudDeviceId
-              ? ["lan-whep", "p2p-mqtt"] // HTTP: same LAN + cloud fallback
-              : ["lan-whep"]             // HTTP: local only, no cloud
-            : cloudDeviceId
-              ? ["p2p-mqtt"]             // HTTP: no LAN URL, cloud only
-              : []                       // nothing available
+        ? agentWhepUrl
+          ? ["lan-whep"]
+          : []
         : [transportMode];
 
     // Per-mode timeout handle so we can clear it on success/abort
     let modeTimeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
     async function tryMode(mode: VideoTransport): Promise<MediaStream | null> {
-      const timeoutMs = mode === "lan-whep" ? LAN_TIMEOUT_MS : P2P_TIMEOUT_MS;
-      const label = mode === "lan-whep" ? "LAN Direct" : "P2P MQTT";
+      const timeoutMs = LAN_TIMEOUT_MS;
+      const label = "LAN Direct";
 
       // Per-mode AbortController so timing out one mode doesn't abort the
-      // whole cascade. Cascading from LAN → P2P uses fresh signals.
+      // whole cascade.
       const modeController = new AbortController();
       // Forward the cascade-level abort to the per-mode controller.
       const onCascadeAbort = () => modeController.abort();
@@ -234,15 +202,6 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
             throw new Error("LAN Direct unavailable: no agent WHEP URL");
           }
           return await startStream(agentWhepUrl, modeController.signal, whepApiKey);
-        }
-        if (mode === "p2p-mqtt") {
-          if (!cloudDeviceId) {
-            throw new Error("P2P MQTT unavailable: agent not paired");
-          }
-          return await startStreamViaMqttSignaling(
-            cloudDeviceId,
-            modeController.signal,
-          );
         }
         return null;
       } catch (err) {
@@ -355,7 +314,6 @@ export function useVideoTransportCascade(opts: CascadeOpts): CascadeResult {
   }, [
     agentWhepUrl,
     whepApiKey,
-    cloudDeviceId,
     transportMode,
     videoEl,
     retryKey,

@@ -4,7 +4,7 @@
  * @module RegistryPluginGrid
  * @description Inline registry catalog rendered on the per-drone Plugins
  * tab below the installed list. Surfaces every published first-party
- * plugin via Convex `pluginRegistry.listPlugins`, applies client-side
+ * plugin from the registry's public `GET /v1/plugins`, applies client-side
  * search + category filtering, and on Install click reads the version
  * row's manifest YAML, parses it for the dialog preview, and opens
  * `<PluginInstallDialog>` directly at the `review` stage. The dialog
@@ -12,8 +12,8 @@
  * `POST /api/plugins/install_from_url` endpoint so the archive is never
  * pulled through the browser.
  *
- * Already-installed plugins (read from `cmdPlugins:listForDevice`)
- * render with an Installed pill and a disabled Install button. The
+ * Already-installed plugins (the node's own install list and the local
+ * record of GCS-only installs) render with an Installed pill and a disabled Install button. The
  * compat hook gates Install on each card against the connected drone's
  * agent version + board.
  *
@@ -22,12 +22,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 
-import { api } from "../../../../convex/_generated/api";
-import { useConvexAvailable } from "@/hooks/use-convex-available";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
+import { useRegistryJson } from "@/lib/plugins/registry-client";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
 import { useNodePluginList } from "@/hooks/use-node-plugin-list";
 import { isDemoMode } from "@/lib/utils";
@@ -62,6 +59,14 @@ interface ListPluginsResult {
   total: number;
 }
 
+/** The registry's version row fields the install preview reads. */
+interface RegistryVersionRow {
+  manifest_yaml: string;
+  download_url: string;
+  archive_sha256: string;
+  vendor_attribution?: ReadonlyArray<Record<string, unknown>>;
+}
+
 type CardState = "loading" | { error: string } | undefined;
 
 interface PendingInstall {
@@ -92,29 +97,18 @@ export function RegistryPluginGrid({
   preselectPluginId = null,
 }: RegistryPluginGridProps) {
   const t = useTranslations("pluginRegistry.browse");
-  const convexAvailable = useConvexAvailable();
 
   const deviceId = target?.deviceId ?? null;
 
-  const catalog = useQuery(
-    api.pluginRegistry.listPlugins,
-    convexAvailable && !isDemoMode() ? {} : "skip",
-  ) as ListPluginsResult | undefined;
+  const catalog = useRegistryJson<ListPluginsResult>(isDemoMode() ? null : "/v1/plugins");
 
-  // Already-installed plugin ids so we can mark cards. The Convex
-  // per-device query returns an empty list for unauthenticated callers
-  // (correct for LAN-only mode); a LAN-paired node's own install list
-  // covers what is on it however it got there, and the local-first record
-  // covers a GCS-only plugin installed with no cloud session.
-  const installs = useConvexSkipQuery(api.cmdPlugins.listForDevice, {
-    args: { deviceId: deviceId ?? "" },
-    enabled: !isDemoMode() && deviceId !== null,
-  });
+  // Already-installed plugin ids so we can mark cards: the node's own install
+  // list covers what is on it however it got there, and the local record
+  // covers a GCS-only plugin.
   const nodeInstalls = useNodePluginList(deviceId);
   const localInstalls = useLocalPluginInstallsStore((s) => s.installs);
   const installedIds = useMemo(() => {
     const ids = new Set<string>();
-    if (installs) for (const row of installs) ids.add(row.pluginId);
     if (nodeInstalls) for (const row of nodeInstalls) ids.add(row.plugin_id);
     // Local records for this scope (a specific drone, or the fleet/GCS
     // bucket when there is no drone).
@@ -122,7 +116,7 @@ export function RegistryPluginGrid({
       if (i.deviceId === deviceId) ids.add(i.pluginId);
     }
     return ids;
-  }, [installs, nodeInstalls, localInstalls, deviceId]);
+  }, [nodeInstalls, localInstalls, deviceId]);
 
   const [cardState, setCardState] = useState<Record<string, CardState>>({});
   const [pending, setPending] = useState<PendingInstall | null>(null);
@@ -132,13 +126,11 @@ export function RegistryPluginGrid({
   } | null>(null);
 
   // Drive the version lookup reactively so the install handler can
-  // wait for the result without an action hop. Convex deduplicates
-  // overlapping subscriptions across cards that share an id.
-  const versionRow = useQuery(
-    api.pluginRegistry.getVersion,
-    pendingFetch && convexAvailable
-      ? { pluginId: pendingFetch.pluginId, version: pendingFetch.version }
-      : "skip",
+  // wait for the result.
+  const versionRow = useRegistryJson<RegistryVersionRow>(
+    pendingFetch
+      ? `/v1/plugins/${encodeURIComponent(pendingFetch.pluginId)}/${encodeURIComponent(pendingFetch.version)}`
+      : null,
   );
 
   const installTarget = target;
@@ -171,8 +163,7 @@ export function RegistryPluginGrid({
         // The browser holds no archive bytes at preview time (the row carries
         // manifest YAML and a URL), and the row's `signer_key_id` is a stored
         // claim, not a verification result — so the preview asserts no trust.
-        // `finalizeGcsInstall` fetches the archive it is about to execute and
-        // verifies the signature there before anything is recorded.
+        // The archive is verified when it is fetched for the install.
         const summary = toInstallSummary(parsed, manifestHash, {
           signatureState: "unverified",
           vendorAttribution: versionRow.vendor_attribution
@@ -210,13 +201,13 @@ export function RegistryPluginGrid({
     setPendingFetch({ pluginId: key, version: plugin.latest_version });
   }, []);
 
-  // Demo mode: the live registry is Convex-backed and unreachable, so render a
+  // Demo mode: the live registry is not contacted, so render a
   // fixture catalog that opens the same install / detail pop-up (demo mode works offline).
   if (isDemoMode()) {
     return <DemoRegistryGrid target={target} />;
   }
 
-  if (!convexAvailable) {
+  if (catalog === null) {
     return (
       <section className="space-y-2">
         <RegistrySectionHeader />

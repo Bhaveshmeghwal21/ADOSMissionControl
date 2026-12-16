@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { chipHomeDistance } from "@/lib/cockpit/home-distance";
-import { useCommandFleetStore, type CommandCloudStatus } from "@/stores/command-fleet-store";
+import { useCommandFleetStore, type CommandNodeStatus } from "@/stores/command-fleet-store";
 
 const NOW = 1_000_000;
 const DEVICE = "home-dist-dev";
@@ -17,13 +17,13 @@ const DRONE = `node:${DEVICE}`;
 
 function setStatus(telemetry: Record<string, unknown>, updatedAt: number) {
   useCommandFleetStore.setState({
-    cloudStatuses: { [DEVICE]: { deviceId: DEVICE, updatedAt, telemetry } as unknown as CommandCloudStatus },
+    nodeStatuses: { [DEVICE]: { deviceId: DEVICE, updatedAt, telemetry } as unknown as CommandNodeStatus },
     telemetryByDeviceId: {},
   });
 }
 
 afterEach(() => {
-  useCommandFleetStore.setState({ cloudStatuses: {}, telemetryByDeviceId: {} });
+  useCommandFleetStore.setState({ nodeStatuses: {}, telemetryByDeviceId: {} });
 });
 
 describe("chip home distance", () => {

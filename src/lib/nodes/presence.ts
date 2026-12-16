@@ -4,7 +4,7 @@
  * it.
  *
  * Two maps carry a node's telemetry. The heartbeat row
- * (`cloudStatuses[deviceId].telemetry`) is filled by the LAN status poll; the
+ * (`nodeStatuses[deviceId].telemetry`) is filled by the LAN status poll; the
  * live stream (`telemetryByDeviceId`) is filled by the demo engine's
  * simulated nodes. So a consumer that reads only the heartbeat row would miss
  * streamed readings. `telemetryValue` is the single merge
@@ -29,7 +29,7 @@ import {
 } from "@/lib/agent/freshness";
 import { TELEMETRY_STALE_MS } from "@/lib/telemetry/freshness";
 import type {
-  CommandCloudStatus,
+  CommandNodeStatus,
   CommandTelemetrySnapshot,
   StreamedTelemetry,
 } from "@/stores/command-fleet-store";
@@ -65,7 +65,7 @@ export function livenessFromTimestamp(
 /** The newest moment this node was heard from, across both presence sources. */
 export function nodeLastSeen(
   node: NodePresence,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): number | null {
   const candidates = [node.lastSeen, status?.updatedAt].filter(
     (v): v is number => typeof v === "number" && Number.isFinite(v),
@@ -79,7 +79,7 @@ export function nodeLastSeen(
  */
 export function nodeLiveness(
   node: NodePresence,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): CommandAgentLiveness {
   if (node.isDirectFc === true) return "live";
   return livenessFromTimestamp(nodeLastSeen(node, status));
@@ -94,7 +94,7 @@ export function nodeLiveness(
  */
 export function telemetryValue(
   stream: StreamedTelemetry | undefined,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
   now: number = Date.now(),
 ): CommandTelemetrySnapshot | undefined {
   const heartbeat = status?.telemetry;

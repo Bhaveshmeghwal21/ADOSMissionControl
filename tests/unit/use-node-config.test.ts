@@ -68,7 +68,6 @@ const initialConnectionState = useAgentConnectionStore.getState();
 
 beforeEach(() => {
   useLocalNodesStore.setState({ nodes: [] });
-  usePairingStore.setState({ pairedDrones: [] });
 });
 
 afterEach(() => {
@@ -83,7 +82,6 @@ describe("useNodeConfig in cloud mode with a stored LAN pairing", () => {
     // record is what resolves the proxy path.
     useAgentConnectionStore.setState({
       client: null,
-      cloudMode: true,
       nodeDeviceId: "dev-1",
     });
     useLocalNodesStore.setState({ nodes: [node({ deviceId: "dev-1" })] });
@@ -147,7 +145,6 @@ describe("useNodeConfig in cloud mode with a stored LAN pairing", () => {
   it("surfaces the agent's rejection from behind the proxy", async () => {
     useAgentConnectionStore.setState({
       client: null,
-      cloudMode: true,
       nodeDeviceId: "dev-1",
     });
     useLocalNodesStore.setState({ nodes: [node({ deviceId: "dev-1" })] });
@@ -178,7 +175,6 @@ describe("useNodeConfig with no path to the node", () => {
   it("resolves read-only with the no-path reason and a rejecting writer", async () => {
     useAgentConnectionStore.setState({
       client: null,
-      cloudMode: true,
       nodeDeviceId: "dev-unpaired",
     });
     const fetchMock = vi.fn();
@@ -203,7 +199,6 @@ describe("useNodeConfig honours the agent's persisted flag", () => {
   function wirePersistFailingAgent(persistError?: string) {
     useAgentConnectionStore.setState({
       client: null,
-      cloudMode: true,
       nodeDeviceId: "dev-1",
     });
     useLocalNodesStore.setState({ nodes: [node({ deviceId: "dev-1" })] });
@@ -259,7 +254,6 @@ describe("useNodeConfig honours the agent's persisted flag", () => {
   it("accepts a write the node persisted", async () => {
     useAgentConnectionStore.setState({
       client: null,
-      cloudMode: true,
       nodeDeviceId: "dev-1",
     });
     useLocalNodesStore.setState({ nodes: [node({ deviceId: "dev-1" })] });
@@ -301,7 +295,6 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
     };
     useAgentConnectionStore.setState({
       client: nodeAClient as unknown as never,
-      cloudMode: false,
       nodeDeviceId: "node-a",
     });
     // Node B has no pairing record of its own, so with the client correctly
@@ -332,7 +325,6 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
     };
     useAgentConnectionStore.setState({
       client: client as unknown as never,
-      cloudMode: false,
       nodeDeviceId: "node-a",
     });
 
@@ -351,7 +343,6 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
     };
     useAgentConnectionStore.setState({
       client: client as unknown as never,
-      cloudMode: false,
       nodeDeviceId: "node-a",
     });
     useLocalNodesStore.setState({ nodes: [] });
@@ -374,7 +365,6 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
     // held open until the test releases it, so A's answer can land last.
     useAgentConnectionStore.setState({
       client: null,
-      cloudMode: true,
       nodeDeviceId: null,
     });
     useLocalNodesStore.setState({
@@ -432,7 +422,6 @@ describe("useNodeConfig transport belongs to the rendered node", () => {
   it("keeps node B's read when node A's write read-back starts after it", async () => {
     useAgentConnectionStore.setState({
       client: null,
-      cloudMode: true,
       nodeDeviceId: null,
     });
     useLocalNodesStore.setState({

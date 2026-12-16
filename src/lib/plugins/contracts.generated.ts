@@ -18,7 +18,6 @@ export const CONTRACT_VERSIONS = {
   "radio.caps": 1,
   "state.v1": 1,
   "ws_ticket": 1,
-  "cloud-publish": 1,
   "sensor.v1": 1,
   "plugin.events": 1,
   "pilot.v1": 6,
@@ -30,18 +29,17 @@ export const CONTRACT_VERSIONS = {
 } as const;
 
 export const SIDECAR_VERSIONS = {
-  "cloud-link": 1,
   "offload-link": 1,
   "wfb-stats": 3,
   "hop-supervisor": 1,
   "peer-presence": 1,
   "channel-survey": 1,
+  "tailscale-status": 1,
   "air-relay": 1,
   "mgmt-link": 1,
   "mgmt-failover": 1,
   "usb-rehome": 1,
   "wifi-powersave": 1,
-  "wfb_failover": 1,
   "wfb-pair-proof": 1,
   "bind-state": 1,
   "wfb-adapters": 1,
@@ -72,8 +70,6 @@ export const SIDECAR_VERSIONS = {
   "plugin-loopback-guard": 1,
   "plugin-state": 1,
   "ap-guard": 1,
-  "logd-push-request": 1,
-  "logd-push-result": 1,
   "lcd-latency": 1,
   "lcd-fb-stats": 1,
   "lcd-state": 1,
@@ -215,13 +211,6 @@ export const CONTRACT_CATALOG: Record<string, ContractMeta> = {
     status: "metadata",
     description: "String-tagged (v2) single-use HMAC-SHA256 WebSocket auth ticket; the version is a string tag, not a wire integer.",
   },
-  "cloud-publish": {
-    version: 1,
-    wire: "msgpack",
-    transport: "unix-stream",
-    status: "active",
-    description: "Plugin data leaving the node through the cloud relay: the plugin host forwards a gated stream message (QoS 0 broker publish) or keyed JSON record (cloud record upsert) to ados-cloud over a root-only socket, one length-prefixed msgpack request and reply per exchange.",
-  },
   "sensor.v1": {
     version: 1,
     wire: "msgpack",
@@ -281,13 +270,6 @@ export const CONTRACT_CATALOG: Record<string, ContractMeta> = {
 };
 
 export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
-  "cloud-link": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/cloud-link.json",
-    status: "sidecar",
-    description: "Cloud relay link state: broker session confirmed up, and the outcome of the last agent status POST.",
-  },
   "offload-link": {
     version: 1,
     wire: "json",
@@ -323,6 +305,13 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     status: "sidecar",
     description: "Channel activity a survey-role adapter measured on the userspace radio driver, one entry per surveyed channel (CCA busy events, false alarms and frames per second, and the busy score the hop target ranks by, lower is quieter). Rewritten after every pass over the channels.",
   },
+  "tailscale-status": {
+    version: 1,
+    wire: "json",
+    transport: "/run/ados/tailscale.json",
+    status: "sidecar",
+    description: "Tailscale state on this node: installed and version, backend state, pending login URL, MagicDNS name and tailnet, tailnet IPs, whether the tailnet issues HTTPS certificates, the HTTPS publish (serve) state and mode, and the install job. Rewritten every ten seconds and right after every remote-access action.",
+  },
   "air-relay": {
     version: 1,
     wire: "json",
@@ -357,13 +346,6 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     transport: "/run/ados/wifi-powersave.json",
     status: "sidecar",
     description: "WiFi power-save runtime reconciler state per station interface.",
-  },
-  "wfb_failover": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/wfb_failover.json",
-    status: "sidecar",
-    description: "Local-bind to cloud-relay failover state.",
   },
   "wfb-pair-proof": {
     version: 1,
@@ -574,20 +556,6 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     transport: "/run/ados/ap-guard.json",
     status: "sidecar",
     description: "The setup access-point guard's last decision and the interface it resolved.",
-  },
-  "logd-push-request": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/logd-push-request.json",
-    status: "sidecar",
-    description: "An operator's log-push request for the cloud service to consume: the window selector and a request id.",
-  },
-  "logd-push-result": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/logd-push-result.json",
-    status: "sidecar",
-    description: "The cloud service's outcome for the last log-push request, keyed by its request id.",
   },
   "lcd-latency": {
     version: 1,

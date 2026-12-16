@@ -162,12 +162,6 @@ export function seedGroundStationStore(): void {
       health: "ok",
       failover_log: [],
       data_cap: null,
-      cloud_relay: {
-        mqtt_connected: true,
-        throttle_state: "ok",
-        forwarding_video: true,
-        forwarding_telemetry: true,
-      },
       routeApplied: true,
       shareUplinkApplied: null,
       shareUplinkAppliedReason: null,

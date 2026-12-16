@@ -6,14 +6,14 @@
  * id (or `node:<deviceId>` id) — used by the transitive-reach provenance UX to
  * name the ground node a drone is "linked via WFB through", and to name the
  * drone a ground node is relaying. The name matches what the node's own row
- * shows: a personalization label if the operator set one, else the paired /
- * LAN name. Returns null when the node is not (or no longer) known, so a
+ * shows: a personalization label if the operator set one, else the paired
+ * (or demo) name. Returns null when the node is not (or no longer) known, so a
  * surface renders an honest fallback rather than a stale name (no fabricated reading).
  *
  * @license GPL-3.0-only
  */
 
-import { usePairingStore, type PairedDrone } from "@/stores/pairing-store";
+import { useDemoFleetStore, type DemoFleetAgent } from "@/stores/demo-fleet-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import {
   useNodePersonalizationStore,
@@ -21,12 +21,12 @@ import {
 } from "@/stores/node-personalization-store";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 
-/** Pure resolver: the display name for a device id across the paired / LAN
- * stores, preferring a personalization label. Null when unknown. */
+/** Pure resolver: the display name for a device id across the demo roster and
+ * the paired nodes, preferring a personalization label. Null when unknown. */
 export function resolveNodeDisplayName(
   deviceId: string | null,
   sources: {
-    paired: readonly PairedDrone[];
+    demo: readonly DemoFleetAgent[];
     local: readonly LocalNode[];
     personalization: NodePersonalization | undefined;
   },
@@ -34,8 +34,8 @@ export function resolveNodeDisplayName(
   if (!deviceId) return null;
   const label = sources.personalization?.label?.trim();
   if (label) return label;
-  const paired = sources.paired.find((d) => d.deviceId === deviceId);
-  if (paired?.name) return paired.name;
+  const demo = sources.demo.find((d) => d.deviceId === deviceId);
+  if (demo?.name) return demo.name;
   const local = sources.local.find((n) => n.deviceId === deviceId);
   if (local?.name) return local.name;
   return null;
@@ -43,12 +43,12 @@ export function resolveNodeDisplayName(
 
 /** The display name of a node by device id, or null when unknown. */
 export function useNodeDisplayName(deviceId: string | null): string | null {
-  const paired = usePairingStore((s) => s.pairedDrones);
+  const demo = useDemoFleetStore((s) => s.agents);
   const local = useLocalNodesStore((s) => s.nodes);
   const personalization = useNodePersonalizationStore((s) =>
     deviceId ? s.byNode[deviceId] : undefined,
   );
-  return resolveNodeDisplayName(deviceId, { paired, local, personalization });
+  return resolveNodeDisplayName(deviceId, { demo, local, personalization });
 }
 
 /** The display name of the ground node a drone is reached through, resolved

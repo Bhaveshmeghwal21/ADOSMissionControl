@@ -74,7 +74,6 @@ beforeEach(() => {
     client: null,
     agentUrl: null,
     nodeDeviceId: null,
-    cloudMode: false,
   });
   // The no-IPv4 fallback path pokes /api/lan-pair/discover; deny it so the
   // connect falls straight through to the failure classifier.

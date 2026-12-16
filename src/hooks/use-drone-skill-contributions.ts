@@ -18,20 +18,16 @@
  *
  * In demo mode the hook returns a mock contribution set from
  * `src/mock/mock-plugins.ts` so the cockpit Skill Bar shows a plugin slot
- * without a Convex backend or a real agent. In prod, the per-drone denorm of
- * the manifest `gcs.contributes.skills[]` rides the same `listForDevice` row
- * as the drone-detail-tab denorm; before that denorm lands the hook returns
- * `[]`, exactly as the drone-detail-tab hook degrades.
+ * without a real agent. Otherwise the manifest `gcs.contributes.skills[]`
+ * comes from the node's agent detail, the same source the drone-detail-tab
+ * hook reads.
  *
  * @license GPL-3.0-only
  */
 
 import { useMemo } from "react";
-import { api } from "../../convex/_generated/api";
 
 import { isDemoMode } from "@/lib/utils";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
 import { useDemoModule } from "@/lib/demo/load";
 import {
@@ -63,8 +59,7 @@ interface SkillContributionRow {
 }
 
 /**
- * One install row, the shape both sources (the cloud `cmdPlugins:listForDevice`
- * query and the local agent detail) are projected into. The flight-skill
+ * One install row, projected from the node's agent detail. The flight-skill
  * fields are optional: an install that declares none yields no skills.
  */
 interface InstallRowForDevice {
@@ -88,38 +83,26 @@ interface InstallRowForDevice {
 }
 
 /**
- * The live install rows for `agentId` from the active source (the Convex
- * query when signed in, the LAN agent detail when signed out), or null while
- * that source has not resolved. Not used in demo mode.
+ * The live install rows for `agentId` from its agent detail, or null while the
+ * agent has not answered. Not used in demo mode.
  */
 function useSkillInstallRows(agentId: string | undefined): InstallRowForDevice[] | null {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
-  const installs = useConvexSkipQuery(api.cmdPlugins.listForDevice, {
-    args: agentId ? { deviceId: agentId } : undefined,
-    enabled: isAuthenticated && Boolean(agentId),
-  });
-
-  // Local-first source: the agent's /plugins detail carries the
-  // live granted caps + the denormalized flight skills, so a signed-out
-  // operator's cockpit Skill Bar mounts plugin skills with no cloud.
+  // The agent's /plugins detail carries the live granted caps + the
+  // denormalized flight skills.
   const localDetail = useLocalAgentPlugins(agentId ?? null);
 
   return useMemo(() => {
-    if (isAuthenticated ? !installs : !localDetail) return null;
-    // Both sources land in the same row shape so the projection is shared.
-    return isAuthenticated
-      ? (installs ?? [])
-      : (localDetail ?? []).map((r) => ({
-          _id: r.installId,
-          pluginId: r.pluginId,
-          version: r.version,
-          name: r.name,
-          status: r.status as InstallRowForDevice["status"],
-          grantedCapabilities: r.grantedCaps,
-          flightSkills: r.flightSkills,
-        }));
-  }, [isAuthenticated, installs, localDetail]);
+    if (!localDetail) return null;
+    return localDetail.map((r) => ({
+      _id: r.installId,
+      pluginId: r.pluginId,
+      version: r.version,
+      name: r.name,
+      status: r.status as InstallRowForDevice["status"],
+      grantedCapabilities: r.grantedCaps,
+      flightSkills: r.flightSkills,
+    }));
+  }, [localDetail]);
 }
 
 function armRequirementOf(
@@ -212,8 +195,7 @@ export function useDronePluginStatuses(
  * Per-drone `flight.skill` contributions for `agentId`. Returns a stable,
  * memoized array once the source has resolved: empty when `agentId` is falsy,
  * in demo mode without matching mock data, or when no install contributes a
- * flight skill. Returns `null` while the active source (the Convex query when
- * signed in, the LAN agent detail when signed out) has not resolved, so the
+ * flight skill. Returns `null` while the agent detail has not resolved, so the
  * host can tell "not loaded yet" from "nothing installed".
  */
 export function useDroneSkillContributions(

@@ -2,29 +2,25 @@
 
 /**
  * @module use-local-agent-plugins
- * @description The local-first source of truth for a node's installed
- * plugin contributions. When the operator is NOT signed in to the cloud
- * (local-first), the Convex contribution queries are skipped and
- * this hook stands in: it resolves the LAN-paired agent for `deviceId`
- * (host + apiKey from `local-nodes-store`), reads what that agent reports
- * installed and live (`GET /api/plugins`, via `useNodePluginList`), and
- * fetches each live plugin's authoritative detail from the agent's
- * `GET /api/plugins/{id}` — exactly the role Convex plays in cloud mode.
+ * @description The source of truth for a node's installed plugin
+ * contributions: it resolves the paired agent for `deviceId` (host + apiKey
+ * from `local-nodes-store`), reads what that agent reports installed and live
+ * (`GET /api/plugins`, via `useNodePluginList`), and fetches each live
+ * plugin's authoritative detail from the agent's `GET /api/plugins/{id}`.
  * A plugin installed by the agent installer or the agent CLI mounts like
  * one installed from this browser.
  *
  * The agent's detail carries the live install `status`, the granted
  * capabilities, and the full `gcs.contributes` block (panels / overlays /
  * notifications / skills). This hook normalizes the raw manifest dicts
- * into the same shapes the cloud contribution producers already consume
- * (`{ slot, panelId, ... }` slot entries, camelCase flight-skill rows), so
- * the three mount hooks branch onto it with no shape drift.
+ * into the shapes the contribution producers consume (`{ slot, panelId, ... }`
+ * slot entries, camelCase flight-skill rows).
  *
  * Bundle bytes are fetched separately by the body producer
  * (`use-plugin-contributions`) via `getGcsBundle`; this hook hands back the
  * `agentUrl` / `apiKey` / `entrypoint` / `isolation` it needs to do so.
  *
- * Returns `null` while loading (or when not in local mode), and an array
+ * Returns `null` while loading (or in demo mode), and an array
  * (possibly empty) of the node's enabled / running plugins once the agent
  * has answered.
  *
@@ -34,7 +30,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { isDemoMode } from "@/lib/utils";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { NODE_PLUGIN_LIST_POLL_MS, useNodePluginList } from "@/hooks/use-node-plugin-list";
 import {
@@ -55,8 +50,8 @@ import type {
   PairedNodeProfile,
 } from "@/lib/plugins/types";
 
-/** One normalized slot contribution, matching the cloud `gcsContributes`
- * row shape so the body + header hooks consume it unchanged. */
+/** One normalized slot contribution, in the `gcsContributes` row shape the
+ * body + header hooks consume. */
 export type LocalAgentGcsContribution = GcsContributeRow;
 
 /** One normalized flight-skill row, matching the camelCase shape the
@@ -128,7 +123,7 @@ export interface LocalAgentPluginDetail {
   gcsContributes: LocalAgentGcsContribution[];
   /** Declarative parameter contributions the native panel renders. */
   gcsParameters: PluginParameter[];
-  /** Flight-skill contributions, normalized to the cloud row shape. */
+  /** Flight-skill contributions, normalized to the camelCase row shape. */
   flightSkills: LocalAgentSkillRow[];
   /** Target-action contributions, normalized to the reader's row shape. */
   targetActions: LocalAgentTargetActionRow[];
@@ -214,8 +209,7 @@ function mapSkill(raw: unknown): LocalAgentSkillRow | null {
 }
 
 /** Map a raw manifest target-action dict to the normalized camelCase row.
- * Reads the snake_case manifest keys (with a camelCase fallback) so the
- * agent's `/plugins` detail and a cloud install row land in one shape. */
+ * Reads the snake_case manifest keys (with a camelCase fallback). */
 function mapTargetAction(raw: unknown): LocalAgentTargetActionRow | null {
   if (!isObj(raw)) return null;
   const id = str(raw.id);
@@ -249,8 +243,7 @@ function fleetRecordToDetail(install: LocalPluginInstall): LocalAgentPluginDetai
     version: install.version,
     name: install.name,
     // A local install record carries no live agent status; the operator just
-    // installed + approved it, so it is live on this GCS (the cloud path
-    // gets its status from the install row instead).
+    // installed + approved it, so it is live on this GCS.
     status: "enabled",
     grantedCaps: install.grantedCaps,
     gcsContributes: install.gcsContributes,
@@ -288,8 +281,8 @@ function readDetail(
 }
 
 /**
- * Local-first plugin detail for `deviceId`. Returns `null` when not in
- * local mode (signed in, or demo) or while the agent fetch is in flight;
+ * Plugin detail for `deviceId`. Returns `null` in demo mode or while the
+ * agent fetch is in flight;
  * an array (possibly empty) once resolved.
  *
  *   - `deviceId` set → per-node: the node's own install list names what is
@@ -298,32 +291,28 @@ function readDetail(
  *   - `deviceId === null` → fleet / GCS-only: read the fleet installs straight
  *     from `local-plugin-installs-store` (their detail was captured at install
  *     time; their bundle comes from the published archive), so a GCS-level
- *     plugin installed local-first mounts into the fleet slots with
- *     no cloud and no drone.
+ *     plugin mounts into the fleet slots with no drone.
  */
 export function useLocalAgentPlugins(
   deviceId: string | null,
 ): ReadonlyArray<LocalAgentPluginDetail> | null {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const node = useLocalNodesStore((s) =>
     deviceId ? s.nodes.find((n) => n.deviceId === deviceId) : undefined,
   );
   const localInstalls = useLocalPluginInstallsStore((s) => s.installs);
 
-  const localMode = !isAuthenticated && !isDemoMode();
+  const localMode = !isDemoMode();
 
-  // Fleet (null-device) local-first source: GCS-level plugins installed over
-  // the LAN with no drone. Resolved synchronously from the install store —
-  // there is no agent to query. Returns null in cloud/demo so the cloud
-  // producer wins, and `[]` when local-first with no fleet installs.
+  // Fleet (null-device) source: GCS-level plugins installed with no drone.
+  // Resolved synchronously from the install store; there is no agent to
+  // query. Null in demo, `[]` with no fleet installs.
   const fleetRows = useMemo<LocalAgentPluginDetail[] | null>(() => {
     if (!localMode || deviceId !== null) return null;
     return localInstalls.filter((i) => i.deviceId === null).map(fleetRecordToDetail);
   }, [localMode, deviceId, localInstalls]);
 
-  // Active only when local-first per-node: signed out, not demo, a real
-  // device, and we hold a LAN key for it. Otherwise the cloud producers own
-  // the surface (or the fleet branch above handles the null-device case).
+  // Active per-node: not demo, a real device, and we hold a key for it (the
+  // fleet branch above handles the null-device case).
   const active =
     localMode &&
     Boolean(deviceId) &&
@@ -334,8 +323,7 @@ export function useLocalAgentPlugins(
   const apiKey = node?.apiKey ?? "";
 
   // What the node itself reports installed. Only an enabled or running
-  // install contributes (the cloud `listForDeviceWithDetail` filter), so
-  // only those are fetched. Null until the node answers.
+  // install contributes, so only those are fetched. Null until the node answers.
   const nodeList = useNodePluginList(active ? deviceId : null);
   const liveInstalls = useMemo(
     () =>

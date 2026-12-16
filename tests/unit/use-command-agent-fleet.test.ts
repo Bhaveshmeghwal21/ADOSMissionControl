@@ -15,12 +15,12 @@ function drone(over: Partial<FleetNodeEntry>): FleetNodeEntry {
 
 describe("useCommandAgentFleet profile/role/radio", () => {
   beforeEach(() => {
-    useCommandFleetStore.setState({ cloudStatuses: {}, telemetryByDeviceId: {} });
+    useCommandFleetStore.setState({ nodeStatuses: {}, telemetryByDeviceId: {} });
   });
 
   it("surfaces ground-station profile/role and a normalized radio block", () => {
     useCommandFleetStore.setState({
-      cloudStatuses: {
+      nodeStatuses: {
         gs1: {
           deviceId: "gs1",
           updatedAt: Date.now(),

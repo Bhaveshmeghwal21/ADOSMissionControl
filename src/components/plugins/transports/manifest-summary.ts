@@ -14,8 +14,8 @@ import type { PluginSignatureState } from "@/lib/plugins/archive-signature";
 import type { ParsedManifest } from "@/lib/plugins/manifest/manifest-types";
 
 /** Side inputs the caller supplies that the manifest YAML text itself cannot
- * carry: the verification outcome, and the registry-row facts the Convex
- * `registry_versions` row is authoritative for. */
+ * carry: the verification outcome, and the registry-row facts the registry
+ * version entry is authoritative for. */
 export interface InstallSummaryOverrides {
   /**
    * Outcome of verifying the archive's detached signature. REQUIRED so a new

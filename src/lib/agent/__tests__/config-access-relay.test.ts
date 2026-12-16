@@ -33,7 +33,7 @@ const REACH: RelayReach = {
   peerDeviceId: DRONE,
 };
 
-const EMPTY: PairingRecords = { localNodes: [], pairedDrones: [] };
+const EMPTY: PairingRecords = { localNodes: [] };
 
 /** A LAN pairing record for the drone ITSELF — the lane that must beat the
  * relay, because it is one hop to the node instead of two with a radio. */
@@ -48,7 +48,6 @@ const OWN_LAN_NODE: LocalNode = {
 
 const OWN_LAN: PairingRecords = {
   localNodes: [OWN_LAN_NODE],
-  pairedDrones: [],
 };
 
 const client: AgentConfigClient = {

@@ -68,7 +68,6 @@ export function McpScopesReference() {
           {t("scopes.rolesTitle")}
         </h3>
         <div className="flex flex-col gap-1.5">
-          {/* Only the presets the Generate dialog can mint are described. */}
           {SCOPE_PRESET_ORDER.map((role) => (
             <div
               key={role}

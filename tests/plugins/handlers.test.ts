@@ -353,7 +353,6 @@ describe("buildPluginHandlers", () => {
     expect(handlers["events.subscribe"]).toBeTypeOf("function");
     expect(handlers["events.unsubscribe"]).toBeTypeOf("function");
     expect(handlers["events.publish"]).toBeTypeOf("function");
-    expect(handlers["cloud.read"]).toBeTypeOf("function");
     expect(handlers["cloud.write"]).toBeUndefined();
   });
 });

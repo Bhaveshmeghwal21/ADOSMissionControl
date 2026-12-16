@@ -3,17 +3,15 @@
 /**
  * @module components/fc/security/signing/SigningEnabledSection
  * @description Rendered when this browser holds a signing key. Shows status,
- * key fingerprint, cloud sync row, action buttons, and the history + debug
- * sub-sections. When the FC's state is unknown (an interrupted enrollment or an
+ * key fingerprint, action buttons, and the debug sub-section. When the FC's state is unknown (an interrupted enrollment or an
  * unacknowledged disable) it asks the operator to settle it instead of
  * claiming either outcome.
  */
 
 import { useTranslations } from "next-intl";
-import { Lock, RotateCw, Trash2, AlertTriangle, KeyRound, Cloud, CloudOff } from "lucide-react";
+import { Lock, RotateCw, Trash2, AlertTriangle, KeyRound } from "lucide-react";
 import type { DroneSigningState } from "@/stores/signing-store";
 import { KeyAgeNudge } from "../KeyAgeNudge";
-import { SigningHistorySection } from "../SigningHistorySection";
 import { SigningDebugSection } from "../SigningDebugSection";
 import { FcSection } from "@/components/fc/shared/FcSection";
 
@@ -22,18 +20,11 @@ export interface SigningEnabledSectionProps {
   state: DroneSigningState;
   busy: boolean;
   error: string | null;
-  cloudSyncIntent: boolean;
-  cloudRowPresent: boolean;
-  cloudSyncBusy: boolean;
-  cloudSyncError: string | null;
-  isAuthenticated: boolean;
-  authLoading: boolean;
   onRotate: () => void;
   onDisable: () => void;
   onSettleNewKey: (fcHolds: "new" | "previous") => void;
   onSettleDisable: (signingOff: boolean) => void;
   onExport: () => void;
-  onCloudSyncToggle: () => void;
   /** What the last enrollment said about the node keeping the key; null when
    * no enrollment ran in this session. */
   nodeHoldsKey: boolean | null;
@@ -44,18 +35,11 @@ export function SigningEnabledSection({
   state,
   busy,
   error,
-  cloudSyncIntent,
-  cloudRowPresent,
-  cloudSyncBusy,
-  cloudSyncError,
-  isAuthenticated,
-  authLoading,
   onRotate,
   onDisable,
   onSettleNewKey,
   onSettleDisable,
   onExport,
-  onCloudSyncToggle,
   nodeHoldsKey,
 }: SigningEnabledSectionProps) {
   const tr = useTranslations("fcPanels.signingEnabledSection");
@@ -128,51 +112,6 @@ export function SigningEnabledSection({
           </div>
         </div>
       )}
-      {/* Cloud sync row. Disabled when user is signed out. */}
-      <div className="border-t border-border-default pt-3 space-y-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            {cloudSyncIntent && cloudRowPresent ? (
-              <Cloud size={14} aria-hidden="true" className="text-accent-primary mt-0.5" />
-            ) : (
-              <CloudOff size={14} aria-hidden="true" className="text-text-tertiary mt-0.5" />
-            )}
-            <div>
-              <p className="text-sm font-medium text-text-primary">{tr("syncToCloud")}</p>
-              <p className="text-xs text-text-tertiary">
-                {!isAuthenticated
-                  ? "Sign in to enable cloud key sync across devices."
-                  : cloudSyncIntent
-                    ? "Turn off to remove the cloud copy of this key."
-                    : "Cloud key sync is disabled until encrypted storage is available."}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={cloudSyncIntent}
-            aria-label={cloudSyncIntent ? "Turn cloud sync off" : "Turn cloud sync on"}
-            disabled={
-              !isAuthenticated ||
-              authLoading ||
-              cloudSyncBusy ||
-              !cloudSyncIntent
-            }
-            onClick={onCloudSyncToggle}
-            className={`relative inline-flex h-5 w-9 shrink-0 items-center border transition-colors disabled:opacity-40 ${cloudSyncIntent ? "bg-accent-primary border-accent-primary" : "bg-bg-primary border-border-default"}`}
-          >
-            <span
-              className={`inline-block h-3 w-3 transform bg-text-primary transition-transform ${cloudSyncIntent ? "translate-x-5" : "translate-x-1"}`}
-            />
-          </button>
-        </div>
-        {cloudSyncError && (
-          <p role="alert" className="text-xs text-status-error">
-            {cloudSyncError}
-          </p>
-        )}
-      </div>
       {nodeHoldsKey !== null && (
         <p className="text-xs text-text-tertiary">
           {nodeHoldsKey
@@ -218,7 +157,6 @@ export function SigningEnabledSection({
           {tr("disableSigning")}
         </button>
       </div>
-      <SigningHistorySection droneId={droneId} />
       <SigningDebugSection droneId={droneId} />
     </FcSection>
   );

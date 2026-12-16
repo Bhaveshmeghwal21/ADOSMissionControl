@@ -4,7 +4,7 @@
  *
  * Two defects, both of which made the Radio tab and the Overview link card
  * report a healthy radio when nothing was being received:
- *   - the un-timestamped Convex cloud row was preferred over the 2 Hz LAN poll,
+ *   - the un-timestamped fleet status row was preferred over the 2 Hz LAN poll,
  *     with no staleness check at all, so an hour-old heartbeat beat the agent
  *     sitting on the same network;
  *   - `linkHealth` was never invalidated on a failed poll, so a non-null RSSI
@@ -15,17 +15,17 @@
 
 import { describe, it, expect, beforeEach } from "vitest";
 import {
-  pickRadioFromCloud,
+  pickRadioFromStatus,
   resolveRadioSource,
-  CLOUD_ROW_MAX_AGE_MS,
-} from "@/components/hardware/radio/cloud-radio";
+  STATUS_ROW_MAX_AGE_MS,
+} from "@/components/hardware/radio/status-radio";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { LAN_SNAPSHOT_STALE_MS } from "@/stores/ground-station/link-store";
 
 const NOW = 1_700_000_000_000;
 const DEVICE = "gs-device-1";
 
-function cloudRow(over: Record<string, unknown> = {}) {
+function statusRow(over: Record<string, unknown> = {}) {
   return [
     {
       drone: { deviceId: DEVICE, mdnsHost: "ados-gs.local" },
@@ -38,78 +38,78 @@ function cloudRow(over: Record<string, unknown> = {}) {
   ];
 }
 
-describe("cloud radio row freshness", () => {
+describe("status radio row freshness", () => {
   it("carries the row's own timestamp so the panel can judge it", () => {
-    const picked = pickRadioFromCloud(cloudRow({ updatedAt: NOW }), DEVICE);
+    const picked = pickRadioFromStatus(statusRow({ updatedAt: NOW }), DEVICE);
     expect(picked.radio?.rssiDbm).toBe(-40);
     expect(picked.updatedAt).toBe(NOW);
   });
 
   it("reports no timestamp when the row carries none", () => {
-    expect(pickRadioFromCloud(cloudRow(), DEVICE).updatedAt).toBeNull();
+    expect(pickRadioFromStatus(statusRow(), DEVICE).updatedAt).toBeNull();
   });
 });
 
 describe("resolveRadioSource", () => {
-  it("prefers the LAN poll over a cloud row that is not proven newer", () => {
+  it("prefers the LAN poll over a status row that is not proven newer", () => {
     const s = resolveRadioSource({
-      cloudUpdatedAt: NOW - 5_000,
+      statusUpdatedAt: NOW - 5_000,
       lanFetchedAt: NOW - 500,
       now: NOW,
     });
     expect(s.lanFresh).toBe(true);
-    expect(s.cloudFresh).toBe(true);
-    expect(s.cloudWinsShared).toBe(false);
+    expect(s.statusFresh).toBe(true);
+    expect(s.statusWinsShared).toBe(false);
   });
 
   it("never lets an un-timestamped cloud row beat a fresh LAN poll", () => {
     const s = resolveRadioSource({
-      cloudUpdatedAt: null,
+      statusUpdatedAt: null,
       lanFetchedAt: NOW - 500,
       now: NOW,
     });
-    expect(s.cloudFresh).toBe(false);
-    expect(s.cloudWinsShared).toBe(false);
+    expect(s.statusFresh).toBe(false);
+    expect(s.statusWinsShared).toBe(false);
   });
 
   it("treats a cloud row older than the max age as no reading at all", () => {
     const s = resolveRadioSource({
-      cloudUpdatedAt: NOW - CLOUD_ROW_MAX_AGE_MS - 1,
+      statusUpdatedAt: NOW - STATUS_ROW_MAX_AGE_MS - 1,
       lanFetchedAt: null,
       now: NOW,
     });
-    expect(s.cloudFresh).toBe(false);
+    expect(s.statusFresh).toBe(false);
     expect(s.lanFresh).toBe(false);
-    expect(s.cloudWinsShared).toBe(false);
+    expect(s.statusWinsShared).toBe(false);
   });
 
   it("lets the cloud row speak when it proves it is newer than the LAN snapshot", () => {
     const s = resolveRadioSource({
-      cloudUpdatedAt: NOW - 200,
+      statusUpdatedAt: NOW - 200,
       lanFetchedAt: NOW - 2_000,
       now: NOW,
     });
-    expect(s.cloudWinsShared).toBe(true);
+    expect(s.statusWinsShared).toBe(true);
   });
 
   it("falls back to a fresh cloud row once the LAN snapshot goes stale", () => {
     const s = resolveRadioSource({
-      cloudUpdatedAt: NOW - 1_000,
+      statusUpdatedAt: NOW - 1_000,
       lanFetchedAt: NOW - LAN_SNAPSHOT_STALE_MS - 1,
       now: NOW,
     });
     expect(s.lanFresh).toBe(false);
-    expect(s.cloudWinsShared).toBe(true);
+    expect(s.statusWinsShared).toBe(true);
   });
 
   it("treats a never-polled LAN snapshot as no reading", () => {
     const s = resolveRadioSource({
-      cloudUpdatedAt: null,
+      statusUpdatedAt: null,
       lanFetchedAt: null,
       now: NOW,
     });
     expect(s.lanFresh).toBe(false);
-    expect(s.cloudFresh).toBe(false);
+    expect(s.statusFresh).toBe(false);
   });
 });
 
@@ -156,11 +156,11 @@ describe("link health invalidation", () => {
     store.invalidateLinkHealth("fetch failed");
 
     const s = resolveRadioSource({
-      cloudUpdatedAt: null,
+      statusUpdatedAt: null,
       lanFetchedAt: useGroundStationStore.getState().lastFetchedAt,
       now: Date.now(),
     });
     expect(s.lanFresh).toBe(false);
-    expect(s.cloudWinsShared).toBe(false);
+    expect(s.statusWinsShared).toBe(false);
   });
 });

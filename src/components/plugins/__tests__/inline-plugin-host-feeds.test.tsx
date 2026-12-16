@@ -2,9 +2,8 @@
  * @license GPL-3.0-only
  *
  * A trusted inline module gets what an iframe plugin gets from the host: its
- * own agent-published state for a cloud-reached node, from the node's
- * heartbeat slice, each report once with the agent's report time; and the
- * node's camera display names.
+ * own agent-published state from the node's state route, each report once with
+ * the agent's report time; and the node's camera display names.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,9 +32,7 @@ import messages from "../../../../locales/en.json";
 import { AGENT_STATE_POLL_MS } from "@/lib/plugins/agent-state-feed";
 import type { InlineBundle } from "@/lib/plugins/inline-loader";
 import { PLUGIN_CAMERAS_EVENT } from "@/lib/plugins/use-plugin-camera-names";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePluginCloudStateStore } from "@/stores/plugin-cloud-state-store";
 
 import { InlinePluginHost } from "../InlinePluginHost";
 
@@ -89,25 +86,37 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  useAuthStore.setState({ isAuthenticated: false });
-  usePluginCloudStateStore.setState({ byDevice: {}, updatedAt: {} });
   useLocalNodesStore.setState({ nodes: [] });
 });
 
 describe("inline module feeds", () => {
   it("delivers the node's follow report once, with its report time", async () => {
-    useAuthStore.setState({ isAuthenticated: true });
+    useLocalNodesStore.setState({
+      nodes: [
+        {
+          deviceId: DEVICE,
+          name: "bench",
+          hostname: "http://192.168.1.31:8080",
+          apiKey: "key-dev",
+          profile: "drone",
+          pairedAt: 0,
+        },
+      ],
+    });
     const reportAt = Date.now() - 1200;
-    usePluginCloudStateStore.getState().setForDevice(
-      DEVICE,
-      { [FOLLOW_ME]: { "follow.state": { payload: { phase: "following" }, ts_ms: reportAt } } },
-      Date.now(),
+    fetchMock.mockImplementation(async (input) =>
+      String(input).endsWith(`/api/plugins/${FOLLOW_ME}/state`)
+        ? new Response(
+            JSON.stringify({ "follow.state": { payload: { phase: "following" }, ts_ms: reportAt } }),
+            { status: 200 },
+          )
+        : new Response("{}", { status: 404 }),
     );
     const view = mountHost();
     await vi.waitFor(() =>
       expect(received["follow.state"]).toEqual([{ phase: "following", ts_ms: reportAt }]),
     );
-    // Two more polls of the same slice deliver nothing new.
+    // Two more polls of the same report deliver nothing new.
     await new Promise((r) => setTimeout(r, AGENT_STATE_POLL_MS * 2 + 100));
     expect(received["follow.state"]).toHaveLength(1);
     view.unmount();

@@ -4,10 +4,9 @@
  * @module components/fc/security/signing/use-signing-actions
  * @description Extracted state and action handlers for the signing panel.
  *
- * Owns the lifecycle of enrollment, rotation, disable, and the cloud-sync
- * toggle, plus the two settle steps for an unconfirmed state. ArduPilot never
- * acknowledges SETUP_SIGNING, so a key that may be on the FC is never
- * discarded: an interrupted enrollment keeps both keys until the operator says
+ * Owns the lifecycle of enrollment, rotation and disable, plus the two settle
+ * steps for an unconfirmed state. ArduPilot never acknowledges SETUP_SIGNING,
+ * so a key that may be on the FC is never discarded: an interrupted enrollment keeps both keys until the operator says
  * which one the FC holds, and a disable the agent could not verify keeps the
  * key until the operator confirms unsigned commands are accepted. Also runs
  * the on-mount effect that pulls capability and key presence.
@@ -15,13 +14,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useConvex } from "convex/react";
-import type { ConvexReactClient } from "convex/react";
 
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useSigningStore } from "@/stores/signing-store";
-import { useAuthStore } from "@/stores/auth-store";
 import {
   clear as clearKeystoreRecord,
   getRecord,
@@ -30,10 +26,6 @@ import {
 } from "@/lib/protocol/signing-keystore";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import { allocateLocalLinkId } from "@/lib/protocol/link-id-allocator";
-import { removeCloudKey } from "@/lib/api/signing-cloud-sync";
-import { emitSigningEvent } from "@/lib/api/signing-events";
-import { setCloudSyncIntent } from "@/lib/protocol/signing-prefs";
-import { useCloudRowSync } from "./use-cloud-row-sync";
 import { enrollNewKey } from "./enroll-key";
 
 export interface SigningActions {
@@ -44,20 +36,12 @@ export interface SigningActions {
   enrollFailed: boolean;
   exportOpen: boolean;
   importOpen: boolean;
-  cloudSyncBusy: boolean;
-  cloudSyncError: string | null;
   /** Enroll with the key also stored on the node, so the agent signs its own traffic. */
   agentHoldsKey: boolean;
   setAgentHoldsKey: (holds: boolean) => void;
   /** What the last enrollment's answer said about the node keeping the key;
    * null before an enrollment in this session. */
   nodeHoldsKey: boolean | null;
-  // Cloud sync flags
-  cloudRowPresent: boolean;
-  cloudSyncIntent: boolean;
-  // Auth flags surfaced for the UI
-  isAuthenticated: boolean;
-  authLoading: boolean;
   // UI setters
   setExportOpen: (open: boolean) => void;
   setImportOpen: (open: boolean) => void;
@@ -68,7 +52,6 @@ export interface SigningActions {
   handleEnable: () => Promise<void>;
   handleDisable: () => Promise<void>;
   handleRotate: () => Promise<void>;
-  handleCloudSyncToggle: () => Promise<void>;
   /** Settle an unconfirmed enrollment: the FC took the new key, or kept the old one. */
   handleSettleNewKey: (fcHolds: "new" | "previous") => Promise<void>;
   /** Settle an unconfirmed disable: signing is off on the FC, or it is still on. */
@@ -79,7 +62,6 @@ export function useSigningActions(droneId: string): SigningActions {
   const client = useAgentConnectionStore((s) => s.client);
   const t = useTranslations("fcSigning");
 
-  const state = useSigningStore((s) => s.drones[droneId]);
   const setCapability = useSigningStore((s) => s.setCapability);
   const setBrowserKey = useSigningStore((s) => s.setBrowserKey);
   const setEnrollmentState = useSigningStore((s) => s.setEnrollmentState);
@@ -90,25 +72,8 @@ export function useSigningActions(droneId: string): SigningActions {
   const [enrollFailed, setEnrollFailed] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [cloudSyncBusy, setCloudSyncBusy] = useState(false);
-  const [cloudSyncError, setCloudSyncError] = useState<string | null>(null);
   const [agentHoldsKey, setAgentHoldsKey] = useState(false);
   const [nodeHoldsKey, setNodeHoldsKey] = useState<boolean | null>(null);
-
-  const convexClient: ConvexReactClient = useConvex();
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const authLoading = useAuthStore((s) => s.isLoading);
-
-  // cloudSyncIntent is the persisted "I want cloud sync" preference; it
-  // and cloudRowPresent can disagree. Operator flips intent on -> next
-  // rotation uploads -> cloudRowPresent becomes true. Flipping intent
-  // off deletes the row immediately.
-  const {
-    cloudRowPresent,
-    cloudSyncIntent,
-    setCloudRowPresent,
-    setCloudSyncIntent: setCloudSyncIntentState,
-  } = useCloudRowSync(droneId, convexClient, isAuthenticated);
 
   // On drone change, refresh capability + local key presence.
   useEffect(() => {
@@ -140,53 +105,6 @@ export function useSigningActions(droneId: string): SigningActions {
     };
   }, [client, droneId, setCapability, setBrowserKey]);
 
-  const handleCloudSyncToggle = useCallback(async () => {
-    if (!droneId) return;
-    if (!isAuthenticated) {
-      setCloudSyncError("Sign in to manage cloud sync.");
-      return;
-    }
-    setCloudSyncBusy(true);
-    setCloudSyncError(null);
-    const newIntent = !cloudSyncIntent;
-    try {
-      // Keys are not uploaded until encrypted storage exists; the toggle only
-      // turns sync off and removes a cloud copy that already exists.
-      if (newIntent) {
-        setCloudSyncError("Cloud signing-key sync is disabled until encrypted storage is available.");
-        return;
-      }
-
-      // Persist intent first so UI reflects the user's choice
-      // immediately, regardless of what happens on the cloud side.
-      await setCloudSyncIntent(droneId, false);
-      setCloudSyncIntentState(false);
-
-      // Opt out: remove the cloud row if present. Local key stays so this
-      // browser keeps signing.
-      if (convexClient && cloudRowPresent) {
-        await removeCloudKey(convexClient, droneId);
-        setCloudRowPresent(false);
-      }
-      void emitSigningEvent(convexClient, isAuthenticated, {
-        droneId,
-        eventType: "cloud_sync_off",
-        keyIdOld: state?.keyId ?? undefined,
-      });
-    } catch (e) {
-      setCloudSyncError(e instanceof Error ? e.message : String(e));
-      // Roll back the intent flag if anything failed on our side.
-      try {
-        await setCloudSyncIntent(droneId, cloudSyncIntent);
-        setCloudSyncIntentState(cloudSyncIntent);
-      } catch {
-        // nothing to roll back to
-      }
-    } finally {
-      setCloudSyncBusy(false);
-    }
-  }, [cloudSyncIntent, cloudRowPresent, convexClient, droneId, isAuthenticated, state?.keyId, setCloudRowPresent, setCloudSyncIntentState]);
-
   const handleEnable = useCallback(async () => {
     if (!client || !droneId) return;
     setBusy(true);
@@ -210,13 +128,11 @@ export function useSigningActions(droneId: string): SigningActions {
     }
 
     setEnrollStartedAt(Date.now());
-    const userId = isAuthenticated ? (useAuthStore.getState().user?.id ?? null) : null;
-    const prevKeyId = state?.keyId ?? undefined;
     const linkId = allocateLocalLinkId();
     try {
       // The outcome is honoured whenever it arrives: a late answer still
       // decides what this browser keeps.
-      const outcome = await enrollNewKey({ client, droneId, linkId, userId, agentHoldsKey });
+      const outcome = await enrollNewKey({ client, droneId, linkId, agentHoldsKey });
       if (outcome.kind !== "failed") setNodeHoldsKey(outcome.nodeHoldsKey);
       const nodeRefusedKey = agentHoldsKey && outcome.kind !== "failed" && !outcome.nodeHoldsKey;
       const nodeKeyWarning =
@@ -246,16 +162,10 @@ export function useSigningActions(droneId: string): SigningActions {
       });
       setEnrollStartedAt(null);
       if (nodeRefusedKey) setError(nodeKeyWarning);
-      void emitSigningEvent(convexClient, isAuthenticated, {
-        droneId,
-        eventType: prevKeyId ? "rotation" : "enrollment",
-        keyIdOld: prevKeyId,
-        keyIdNew: outcome.keyId,
-      });
     } finally {
       setBusy(false);
     }
-  }, [client, droneId, setBrowserKey, convexClient, isAuthenticated, state?.keyId, t, agentHoldsKey]);
+  }, [client, droneId, setBrowserKey, t, agentHoldsKey]);
 
   const handleDisable = useCallback(async () => {
     if (!client || !droneId) return;
@@ -269,14 +179,8 @@ export function useSigningActions(droneId: string): SigningActions {
       if (result.verified) {
         // The FC was seen sending unsigned frames after the empty key: signing
         // is off, so this browser's key has nothing left to sign for.
-        const prevKeyId = state?.keyId ?? undefined;
         await clearKeystoreRecord(droneId);
         setBrowserKey(droneId, null);
-        void emitSigningEvent(convexClient, isAuthenticated, {
-          droneId,
-          eventType: "disable",
-          keyIdOld: prevKeyId,
-        });
         setBusy(false);
         return;
       }
@@ -294,7 +198,7 @@ export function useSigningActions(droneId: string): SigningActions {
     await updateEnrollmentState(droneId, "disable_unconfirmed");
     setEnrollmentState(droneId, "disable_unconfirmed");
     setBusy(false);
-  }, [client, droneId, setEnrollmentState, setBrowserKey, state?.keyId, convexClient, isAuthenticated, t]);
+  }, [client, droneId, setEnrollmentState, setBrowserKey, t]);
 
   const handleSettleDisable = useCallback(async (signingOff: boolean) => {
     if (!droneId) return;
@@ -304,15 +208,9 @@ export function useSigningActions(droneId: string): SigningActions {
       setEnrollmentState(droneId, "enrolled");
       return;
     }
-    const prevKeyId = state?.keyId ?? undefined;
     await clearKeystoreRecord(droneId);
     setBrowserKey(droneId, null);
-    void emitSigningEvent(convexClient, isAuthenticated, {
-      droneId,
-      eventType: "disable",
-      keyIdOld: prevKeyId,
-    });
-  }, [droneId, setEnrollmentState, setBrowserKey, state?.keyId, convexClient, isAuthenticated]);
+  }, [droneId, setEnrollmentState, setBrowserKey]);
 
   const handleSettleNewKey = useCallback(async (fcHolds: "new" | "previous") => {
     if (!droneId) return;
@@ -340,15 +238,9 @@ export function useSigningActions(droneId: string): SigningActions {
     enrollFailed,
     exportOpen,
     importOpen,
-    cloudSyncBusy,
-    cloudSyncError,
     agentHoldsKey,
     setAgentHoldsKey,
     nodeHoldsKey,
-    cloudRowPresent,
-    cloudSyncIntent,
-    isAuthenticated,
-    authLoading,
     setExportOpen,
     setImportOpen,
     setEnrollStartedAt,
@@ -357,7 +249,6 @@ export function useSigningActions(droneId: string): SigningActions {
     handleEnable,
     handleDisable,
     handleRotate,
-    handleCloudSyncToggle,
     handleSettleNewKey,
     handleSettleDisable,
   };

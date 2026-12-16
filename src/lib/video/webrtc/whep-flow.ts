@@ -94,11 +94,8 @@ async function negotiateWhep(
 ): Promise<MediaStream> {
   const store = useVideoStore.getState();
   const startedAt = Date.now();
-  // This is the LAN-direct WHEP path; the cascade hook only calls it when
-  // attempting lan-whep. The URL itself may be a Cloudflare tunnel on
-  // cloud-routed deployments, but the *mode* the cascade attached to is
-  // still lan-whep. Trust the cascade, not detectTransportFromUrl which
-  // mis-classifies tunneled URLs.
+  // The cascade only calls this when attempting lan-whep; the mode it
+  // attached to is authoritative, whatever host the URL names.
   const transport: VideoTransport = "lan-whep";
 
   // Report testing state for the cascade UX

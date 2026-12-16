@@ -35,7 +35,6 @@ import {
 } from "@/stores/agent-capabilities";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import {
   directClientForNode,
   resolveConfigAccess,
@@ -78,7 +77,6 @@ export function RegulatoryRegionPanel({
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const setNodeRegion = useLocalNodesStore((s) => s.setNodeRegion);
   const nodes = useLocalNodesStore((s) => s.nodes);
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
   const t = useTranslations("operatingRegion");
   const { toast } = useToast();
 
@@ -166,7 +164,7 @@ export function RegulatoryRegionPanel({
       : directClientForNode(storeClient, attachedDeviceId, nodeDeviceId),
     nodeDeviceId,
     relayReach,
-    { localNodes: nodes, pairedDrones },
+    { localNodes: nodes },
   );
   const readOnly = access.mode === "none";
 

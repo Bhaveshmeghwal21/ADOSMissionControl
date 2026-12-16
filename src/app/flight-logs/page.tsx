@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { HistoryStatsBar } from "@/components/history/HistoryStatsBar";
 import { HistoryBulkActions } from "@/components/history/HistoryBulkActions";
 import { EmptyState } from "@/components/history/EmptyState";
-import { CloudSyncBridge } from "@/components/history/CloudSyncBridge";
 import { LogFilter, useLogFilter } from "@/components/flight-logs/LogFilter";
 import { LogTable, useListLayout } from "@/components/flight-logs/LogTable";
 import { LogDetail, LogReplayView, useReplay } from "@/components/flight-logs/LogDetail";
@@ -147,7 +146,6 @@ export default function FlightHistoryPage() {
 
   return (
     <div className="relative flex-1 flex flex-col h-full overflow-hidden">
-      <CloudSyncBridge />
       {/* Header */}
       <div className="px-4 py-3 border-b border-border-default shrink-0">
         <h1 className="text-sm font-display font-semibold text-text-primary">{t("title")}</h1>

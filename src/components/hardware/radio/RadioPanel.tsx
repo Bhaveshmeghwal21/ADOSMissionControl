@@ -36,9 +36,6 @@ export function RadioPanel() {
   const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const hasAgent = Boolean(agentUrl);
 
-  const wfbFailoverState = useAgentCapabilitiesStore(
-    (s) => s.wfbFailoverState,
-  );
   const radioStackState = useAgentCapabilitiesStore(
     (s) => s.radioStackState,
   );
@@ -105,11 +102,9 @@ export function RadioPanel() {
     bindSession,
     bindBusy,
     unpairBusy,
-    retryBusy,
     handleRetryPairStatus,
     handleOpenLocalBind,
     handleUnpair,
-    handleRetryLocal,
   } = useRadioPairActions(agentUrl, apiKey, withArmedOverride);
   const { calibrationSweep, calibrationMeasure, calibrationLastGood } = useRadioCalibration(
     agentUrl,
@@ -225,9 +220,6 @@ export function RadioPanel() {
         unpairBusy={unpairBusy}
         onOpenLocalBind={handleOpenLocalBind}
         onUnpair={handleUnpair}
-        wfbFailoverState={wfbFailoverState}
-        onRetryLocal={handleRetryLocal}
-        retryBusy={retryBusy}
       />
 
       <TxPowerCard

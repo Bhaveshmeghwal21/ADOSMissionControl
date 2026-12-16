@@ -17,9 +17,8 @@
  *   client at `@/lib/agent/vision-detections-ws` opens that WebSocket for a
  *   paired drone, maps each batch onto the shape below, and calls
  *   `setBatch()`. A demo/test injector can also call `setBatch()` directly.
- *   The cloud-relay path for a remote drone (a vision/detection MQTT topic
- *   via `ados-cloud`) is a documented follow-up; it feeds the same
- *   `setBatch()`, so adding it stays purely additive.
+ *   A drone reached only through a ground station's radio relay is polled
+ *   by `VisionDetectionsBridge` and feeds the same `setBatch()`.
  *
  * @license GPL-3.0-only
  */

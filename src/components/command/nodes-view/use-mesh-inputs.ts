@@ -25,7 +25,7 @@ import { describeNodeReach } from "@/lib/nodes/node-reach";
 import { deriveNodeBearers } from "@/lib/nodes/node-bearer";
 import { resolveNodeDisplayName } from "@/lib/nodes/reach-provenance";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
-import { usePairingStore } from "@/stores/pairing-store";
+import { useDemoFleetStore } from "@/stores/demo-fleet-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useNodePersonalizationStore } from "@/stores/node-personalization-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
@@ -36,10 +36,10 @@ export function useMeshInputs(
   rows: readonly NodeRowModel[],
   laneOptions: NodeCommandSinkOptions,
 ): MeshNodeInput[] {
-  const paired = usePairingStore((s) => s.pairedDrones);
+  const demo = useDemoFleetStore((s) => s.agents);
   const local = useLocalNodesStore((s) => s.nodes);
   const byNode = useNodePersonalizationStore((s) => s.byNode);
-  const cloudStatuses = useCommandFleetStore((s) => s.cloudStatuses);
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
 
   return useMemo(
     () =>
@@ -50,7 +50,7 @@ export function useMeshInputs(
           ? deviceIdFromNodeId(node.reachedVia)
           : null;
         const reachedViaName = resolveNodeDisplayName(reachedViaDeviceId, {
-          paired,
+          demo,
           local,
           personalization: reachedViaDeviceId
             ? byNode[reachedViaDeviceId]
@@ -59,7 +59,7 @@ export function useMeshInputs(
         // The received-side signal the ground node heard this drone at rides its
         // funneled status row; a directly-paired drone carries none, so its
         // alternate WFB chip stays unverified by construction (no fabricated reading).
-        const wfbRssiDbm = cloudStatuses[node.deviceId]?.peerRssiDbm ?? null;
+        const wfbRssiDbm = nodeStatuses[node.deviceId]?.peerRssiDbm ?? null;
 
         const { primary, secondary } = deriveNodeBearers({
           reachKind: reach.kind,
@@ -82,6 +82,6 @@ export function useMeshInputs(
           secondary,
         };
       }),
-    [rows, laneOptions, paired, local, byNode, cloudStatuses],
+    [rows, laneOptions, demo, local, byNode, nodeStatuses],
   );
 }

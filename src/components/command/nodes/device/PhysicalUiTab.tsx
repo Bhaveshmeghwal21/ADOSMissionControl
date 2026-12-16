@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BluetoothPairModal } from "@/components/hardware/BluetoothPairModal";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { LocalDisplayCard } from "@/components/hardware/LocalDisplayCard";
 import { LcdPagePreview } from "@/components/hardware/LcdPagePreview";
 import { PageIntro } from "@/components/hardware/PageIntro";
@@ -163,7 +163,7 @@ export function PhysicalUiTab({ nodeDeviceId, profile }: PhysicalUiTabProps) {
           title={t("physicalUi")}
           description={t("physicalUiPage.neutralDescription")}
         />
-        <CloudModeLimitedNotice feature="physicalUi" />
+        <LinkUpPlaceholder variant="loading" />
       </div>
     );
   }

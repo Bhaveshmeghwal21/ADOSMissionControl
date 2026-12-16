@@ -10,20 +10,12 @@
  * can actually carry a command to it and wraps that transport in the same nine
  * methods a skill drives.
  *
- * Three transports, one destination. All terminate at the agent's command
- * route: the LAN transport posts to it directly, the relay-proxy transport
- * posts to it through a ground station's radio lane, and the cloud transport
- * queues a relay command whose payload the agent forwards to that same route
- * verbatim. So one command map covers all three, and the vocabulary a node
- * accepts is the same however it is reached.
- *
- * What differs is the truth each transport can report. LAN and relay-proxy
- * both wait for the vehicle's own acknowledgement, so their result is the
- * vehicle's answer — the relay simply spends a radio hop getting there. The
- * cloud transport is store-and-forward: the result says the command was
- * accepted onto the queue, and nothing more — the vehicle's answer lands later
- * on the queued row. `reportsVehicleAck` tells them apart so a surface can
- * label them honestly instead of implying an acknowledgement that never came.
+ * Two agent transports, one destination: the LAN transport posts to the
+ * agent's command route directly, and the relay-proxy transport posts to it
+ * through a ground station's radio lane. So one command map covers both, and
+ * the vocabulary a node accepts is the same however it is reached. Both wait
+ * for the vehicle's own acknowledgement, so their result is the vehicle's
+ * answer — the relay simply spends a radio hop getting there.
  *
  * A command with no equivalent on the agent's route is refused with a failed
  * result naming the gap. It is never silently dropped and never reported as
@@ -49,13 +41,13 @@ import {
   pageOriginIsHttps,
 } from "@/lib/nodes/command-lanes";
 import { resolveRelayedCommandReach } from "@/lib/nodes/relayed-command-reach";
+import { isTailnetBase } from "@/lib/nodes/tailnet-host";
+import { targetRoute } from "@/lib/nodes/target-reach";
 
 /** The node fields a sink needs. A fleet node entry satisfies this. */
 export interface CommandTargetNode {
-  /** The agent's device id — the key for LAN credentials and the cloud queue. */
+  /** The agent's device id — the key for LAN credentials. */
   deviceId: string;
-  /** The cloud pairing row's document id; absent when the node is LAN-only. */
-  convexId?: string;
   /** True for a directly-connected flight controller with no agent behind it. */
   isDirectFc?: boolean;
   /**
@@ -74,7 +66,7 @@ export interface CommandTargetNode {
 }
 
 /** How a command reaches a node. */
-export type NodeCommandTransport = "lan" | "cloud" | "direct-fc" | "relay-proxy";
+export type NodeCommandTransport = "lan" | "tailnet" | "direct-fc" | "relay-proxy";
 
 /**
  * Why no transport could carry a command to a node. Each value names something
@@ -98,10 +90,8 @@ export type NodeCommandBlockedReason =
   | "relay-only"
   /** LAN credentials exist but the page origin blocks a plain-HTTP request. */
   | "lan-blocked-by-https"
-  /** Neither LAN credentials in this browser nor a cloud pairing row. */
-  | "not-paired"
-  /** The node is cloud-paired but the caller supplied no queue to write to. */
-  | "no-cloud-queue";
+  /** No LAN credentials for the node in this browser. */
+  | "not-paired";
 
 /**
  * A resolved command surface for one node. Implements the same nine methods a
@@ -111,10 +101,7 @@ export interface NodeCommandSink extends SkillProtocol {
   /** Which transport carries commands to this node. */
   readonly transport: NodeCommandTransport;
   /**
-   * True when a result carries the vehicle's own acknowledgement (LAN or
-   * relay-proxy). False when a result only reports that the command was
-   * accepted for delivery (cloud) — the vehicle's outcome arrives later on the
-   * queued row.
+   * True when a result carries the vehicle's own acknowledgement.
    */
   readonly reportsVehicleAck: boolean;
   /** Whether this transport can carry `method` at all. */
@@ -126,55 +113,17 @@ export type NodeCommandReach =
   | { readonly sink: NodeCommandSink; readonly blockedReason?: undefined }
   | { readonly sink: null; readonly blockedReason: NodeCommandBlockedReason };
 
-/**
- * Delivery window for a flight command on the cloud relay. The lane is
- * store-and-forward, so without a window a command queued while the node was
- * unreachable would execute whenever the node next polled, possibly minutes
- * later and mid-flight. Past the window the queue fails the row instead of
- * handing it out, and the watcher reports the command failed.
- */
-export const CLOUD_FLIGHT_COMMAND_TTL_MS = 10_000;
-
-/**
- * Writes one relay command onto a device's cloud command queue. Supplied by the
- * caller because the queue client is React-scoped; a component holds it from
- * the enqueue mutation and hands it in.
- */
-export type CloudCommandEnqueuer = (args: {
-  deviceId: string;
-  command: "send_command";
-  args: { cmd: string; args: unknown[] };
-  /** Delivery window; the queue never hands the row out once it closes. */
-  ttlMs: number;
-}) => Promise<{ commandId: string }>;
-
-/**
- * A command that has just been accepted onto the cloud relay queue. The queue
- * row id is the handle a surface uses to watch the vehicle's own answer land:
- * the store-and-forward lane returns only "queued" synchronously, so without the
- * id a row could confirm queueing but never the acknowledgement. Reported the
- * instant the queue accepts the command, before the vehicle has seen it.
- */
-export interface NodeQueuedCloudCommand {
-  /** The device the command was queued for. */
-  deviceId: string;
-  /** The cloud queue row id, to watch its terminal status reactively. */
-  commandId: string;
-  /** The delivery window the row was queued with. */
-  ttlMs: number;
-}
+/** Applies a command to a simulated (demo) node. */
+export type SimulatedCommandDispatch = (
+  deviceId: string,
+  cmd: AgentCommandName,
+  args: unknown[],
+) => Promise<void>;
 
 export interface NodeCommandSinkOptions {
-  /** The cloud queue writer. Without it, only the LAN transport can resolve. */
-  enqueueCloudCommand?: CloudCommandEnqueuer | null;
-  /**
-   * Notified the instant a command is accepted onto the cloud relay queue,
-   * carrying the queue row id. A surface subscribes to that id's terminal status
-   * to replace the synchronous "queued" result with the vehicle's real answer.
-   * Absent when no surface is watching, in which case the queue id is simply not
-   * surfaced (the cloud dispatch still reports "queued" as before).
-   */
-  onQueued?: (queued: NodeQueuedCloudCommand) => void;
+  /** Demo mode only: the simulated fleet's command handler, so every board
+   * control is exercisable offline. */
+  simulate?: SimulatedCommandDispatch | null;
   /**
    * Whether the page is served over HTTPS, which blocks a plain-HTTP request to
    * a LAN agent. Defaults to the live page origin; pass it explicitly when the
@@ -188,37 +137,6 @@ export interface NodeCommandSinkOptions {
    * is and the agent decides.
    */
   agentFirmware?: AgentModeFirmware | null;
-}
-
-/** Queue one agent command on the cloud relay for later delivery. */
-async function dispatchOverCloud(
-  enqueue: CloudCommandEnqueuer,
-  deviceId: string,
-  cmd: AgentCommandName,
-  args: unknown[],
-  onQueued: ((queued: NodeQueuedCloudCommand) => void) | undefined,
-): Promise<CommandResult> {
-  try {
-    const { commandId } = await enqueue({
-      deviceId,
-      command: "send_command",
-      args: { cmd, args },
-      ttlMs: CLOUD_FLIGHT_COMMAND_TTL_MS,
-    });
-    // Hand the queue row id to whoever is watching so it can surface the
-    // vehicle's real answer when it lands; the synchronous result below still
-    // reports only "queued", which is all that is true at this instant.
-    onQueued?.({ deviceId, commandId, ttlMs: CLOUD_FLIGHT_COMMAND_TTL_MS });
-    return {
-      // The queue accepted the command. That is the whole of what happened —
-      // the vehicle has not seen it yet, and the message says so.
-      success: true,
-      resultCode: NO_MAV_RESULT,
-      message: `Queued for delivery over the cloud relay (${commandId}); the vehicle has not acknowledged it, and the command is dropped if the node does not take it within ${CLOUD_FLIGHT_COMMAND_TTL_MS / 1000} s`,
-    };
-  } catch (error) {
-    return failed(errorMessage(error));
-  }
 }
 
 /**
@@ -247,32 +165,37 @@ export function resolveNodeCommandReach(
   const originIsHttps = options.originIsHttps ?? pageOriginIsHttps();
   const lanAgent = resolveLocalAgentForDrone(node.deviceId);
 
-  if (lanAgent && !originIsHttps) {
+  // The lane exists when this page can reach the node's base: always on a
+  // plain page, and on a secure page for an https (Tailscale), loopback or
+  // Local Network Access base.
+  if (lanAgent && targetRoute(lanAgent.agentUrl, { pageSecure: originIsHttps }) !== "blocked") {
     return {
-      sink: makeSink("lan", true, options.agentFirmware, (cmd, args) =>
+      sink: makeSink(isTailnetBase(lanAgent.agentUrl) ? "tailnet" : "lan", true, options.agentFirmware, (cmd, args) =>
         dispatchOverLan(lanAgent, cmd, args),
       ),
     };
   }
 
-  const enqueue = options.enqueueCloudCommand;
-  if (enqueue && node.convexId) {
+  const simulate = options.simulate;
+  if (simulate) {
     return {
-      sink: makeSink("cloud", false, options.agentFirmware, (cmd, args) =>
-        dispatchOverCloud(enqueue, node.deviceId, cmd, args, options.onQueued),
-      ),
+      sink: makeSink("lan", true, options.agentFirmware, async (cmd, args) => {
+        try {
+          await simulate(node.deviceId, cmd, args);
+          return { success: true, resultCode: NO_MAV_RESULT, message: "Simulated" };
+        } catch (error) {
+          return failed(errorMessage(error));
+        }
+      }),
     };
   }
 
   if (lanAgent) {
-    // The only way to hold LAN credentials and still be here is the HTTPS
-    // block, since the cloud lane was already tried above.
+    // The only way to hold LAN credentials and still be here is a secure page
+    // with no base it can reach.
     return { sink: null, blockedReason: "lan-blocked-by-https" };
   }
-  if (!node.convexId) {
-    return { sink: null, blockedReason: "not-paired" };
-  }
-  return { sink: null, blockedReason: "no-cloud-queue" };
+  return { sink: null, blockedReason: "not-paired" };
 }
 
 /**

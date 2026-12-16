@@ -26,11 +26,7 @@ export const useFleetNetworkStore = create<FleetNetworkStore>((set) => ({
   async fetchPeers() {
     const link = agentConnectionLink();
     if (!link) return;
-    const { client, cloudMode } = link;
-    if (cloudMode) {
-      link.sendCloudCommand("get_peers");
-      return;
-    }
+    const { client } = link;
     if (!client) return;
     try {
       const peers = await client.getPeers();

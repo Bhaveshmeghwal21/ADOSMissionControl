@@ -23,6 +23,7 @@ vi.mock("@/lib/agent/plugin-client", () => ({
 let nodes: Array<{ deviceId: string; hostname: string; apiKey: string }> = [];
 vi.mock("@/stores/local-nodes-store", () => ({
   useLocalNodesStore: { getState: () => ({ nodes }) },
+  useLiveBaseStore: { getState: () => ({ base: {} }) },
 }));
 
 import {

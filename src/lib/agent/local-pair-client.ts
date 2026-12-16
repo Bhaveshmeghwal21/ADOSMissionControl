@@ -3,7 +3,7 @@
  * @description REST helpers for the local-first pair flow used by
  * the Add-a-Node card. Hits the agent's existing
  * ``/api/pairing/info`` and ``/api/pairing/claim`` endpoints
- * directly over LAN. No Convex round-trip.
+ * directly over LAN.
  *
  * The agent treats the act of being on the same LAN as the auth
  * boundary for these two routes — claim only works while the agent
@@ -11,10 +11,8 @@
  * every subsequent call.
  *
  * This file is a thin barrel: the credential-exchange helpers live in
- * `./local-pair/*` (types, errors, transport, probe, claim, unpair,
- * code-pair) and the mDNS / `/api/lan-pair/discover` scan logic lives
- * in `./discovery/mdns-client`. Callers keep importing every name from
- * this path unchanged.
+ * `./local-pair/*` (types, errors, transport, probe, claim, unpair).
+ * Callers keep importing every name from this path unchanged.
  *
  * @license GPL-3.0-only
  */
@@ -24,13 +22,7 @@ export type {
   AgentRadioSnapshot,
   ProbeResult,
   ClaimResult,
-  CodeClaimResult,
 } from "./local-pair/types";
-
-export type {
-  LanScanCandidate,
-  LanScanResult,
-} from "./discovery/mdns-client";
 
 export type { DashboardPinStatus } from "./local-pair/dashboard-pin";
 
@@ -50,5 +42,3 @@ export {
   forgetDashboardSession,
   verifyDashboardPin,
 } from "./local-pair/dashboard-session";
-export { looksLikePairCode, probeByCode } from "./local-pair/code-pair";
-export { findHostByCodeOnLan } from "./discovery/mdns-client";

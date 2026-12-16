@@ -191,7 +191,6 @@ export async function finishLanInstall(
   }
 
   return {
-    transport: "lan",
     jobId: ctx.jobId,
     pluginId,
     pluginName: ctx.pluginName,
@@ -201,14 +200,6 @@ export async function finishLanInstall(
   };
 }
 
-/** Policy: which `LanDirectError` causes should fall over to cloud? A
- * network failure or a 5xx. Not a hard 4xx (a bad archive or a rejected
- * permission set; cloud won't fix that), and never a timeout: the install
- * may still be running on the drone, and a second install through the
- * cloud would race it. */
-export function shouldFailover(err: LanDirectError): boolean {
-  return err.cause === "network" || err.cause === "server-5xx";
-}
 
 /**
  * Build a clear error message from the agent's response body. The

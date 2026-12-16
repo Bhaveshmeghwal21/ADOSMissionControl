@@ -25,7 +25,7 @@ export function useNodeLastSeen(nodeDeviceId: string | null): number | null {
     nodeDeviceId ? s.nodes[nodeIdForDevice(nodeDeviceId)] : undefined,
   );
   const statusAt = useCommandFleetStore((s) =>
-    nodeDeviceId ? (s.cloudStatuses[nodeDeviceId]?.updatedAt ?? 0) : 0,
+    nodeDeviceId ? (s.nodeStatuses[nodeDeviceId]?.updatedAt ?? 0) : 0,
   );
   useClockTick();
   const lastSeen = Math.max(

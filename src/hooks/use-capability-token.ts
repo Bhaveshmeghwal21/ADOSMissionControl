@@ -5,20 +5,13 @@
  * @description Per-(plugin, drone) capability-token hook.
  *
  * Mints and refreshes a capability token bound to one plugin install on
- * one drone, choosing the issuer based on the active transport:
- *
- *   * `transport = "lan"`   - mint via `POST /api/plugins/capability-token`
- *                              on the agent (`X-ADOS-Key` auth). Token
- *                              `iss = "agent:<deviceId>"`, signed with
- *                              the per-pairing HKDF-derived HMAC secret.
- *   * `transport = "cloud"` - mint via Convex action
- *                              `cmdPluginCapabilityTokens.mintToken`.
- *                              Token `iss = "cloud:<userId>"`, signed
- *                              with the operator HMAC secret.
+ * one drone through the agent's `POST /api/plugins/capability-token`
+ * (`X-ADOS-Key` auth). Token `iss = "agent:<deviceId>"`, signed with the
+ * per-pairing HKDF-derived HMAC secret.
  *
  * The token auto-refreshes 60s before its `expiresAt` claim. Multiple
- * iframes for the same `(pluginInstallId, deviceId)` pair share one
- * inflight promise via a module-level cache, so a freshly-mounted slot
+ * iframes for the same `(pluginId, deviceId)` pair share one
+ * in-flight promise via a module-level cache, so a freshly-mounted slot
  * does not duplicate-mint while a sibling slot already has one in flight.
  *
  * Mint helpers + the dedupe cache live at `./capability-token-mint.ts`.
@@ -26,27 +19,20 @@
  * @license GPL-3.0-only
  */
 
-import { useAction } from "convex/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { resolveLanAgent } from "@/lib/agent/resolve-agent";
 import { type TokenClaims } from "@/lib/plugins/capability-token-claims";
-import { api as convexApi } from "../../convex/_generated/api";
 import {
   REFRESH_LEAD_MS,
-  mintCloud,
   mintLan,
   readCache,
   readInflight,
   writeInflight,
-  type CloudMint,
-  type CloudMintResult,
   type MintedToken,
 } from "./capability-token-mint";
 
 export { __resetCapabilityTokenCacheForTests } from "./capability-token-mint";
-
-export type CapabilityTokenTransport = "lan" | "cloud";
 
 export interface UseCapabilityTokenResult {
   /** Base64-encoded JSON-claim token. `null` while loading or after an error. */
@@ -61,26 +47,21 @@ export interface UseCapabilityTokenResult {
   error: Error | null;
 }
 
-/**
- * @param pluginInstallId Cloud install row id; keys the cloud mint.
- * @param pluginId        Manifest (reverse-DNS) plugin id; the agent mint
- *                        looks the install up by it.
- * @param deviceId        Bare agent device id.
- */
 /** Mint through the drone's agent, reached with the shared plugin LAN resolver. */
 function mintLanFor(deviceId: string, pluginId: string): Promise<MintedToken> {
   const lan = resolveLanAgent(deviceId);
   return mintLan(lan?.agentUrl ?? null, lan?.apiKey ?? null, pluginId);
 }
 
+/**
+ * @param pluginId Manifest (reverse-DNS) plugin id; the agent mint looks the
+ *                 install up by it.
+ * @param deviceId Bare agent device id.
+ */
 export function useCapabilityToken(
-  pluginInstallId: string,
   pluginId: string,
   deviceId: string,
-  transport: CapabilityTokenTransport,
 ): UseCapabilityTokenResult {
-  const cloudMint = useAction(convexApi.cmdPluginCapabilityTokens.mintToken);
-
   const [state, setState] = useState<{
     token: string | null;
     claims: TokenClaims | null;
@@ -93,29 +74,12 @@ export function useCapabilityToken(
   // timer) started under an older key answered for another plugin or drone,
   // so its token must never become this hook's token.
   const sessionRef = useRef(0);
-  // Mint inputs change identity across renders (`useAction` returns a
-  // fresh callback, store selectors recompute). Stashing them in a ref
-  // keeps the effect keyed only on `cacheKey`; otherwise the effect
-  // re-fires every render and floods the mint endpoint.
-  const inputsRef = useRef({
-    cloudMint,
-    pluginInstallId,
-    pluginId,
-    deviceId,
-    transport,
-  });
-  inputsRef.current = {
-    cloudMint,
-    pluginInstallId,
-    pluginId,
-    deviceId,
-    transport,
-  };
+  // Mint inputs are read through a ref so the effect stays keyed only on
+  // `cacheKey`; otherwise it would re-fire and flood the mint endpoint.
+  const inputsRef = useRef({ pluginId, deviceId });
+  inputsRef.current = { pluginId, deviceId };
 
-  const cacheKey = useMemo(
-    () => `${transport}|${pluginInstallId}|${pluginId}|${deviceId}`,
-    [transport, pluginInstallId, pluginId, deviceId],
-  );
+  const cacheKey = useMemo(() => `${pluginId}|${deviceId}`, [pluginId, deviceId]);
 
   const doMint = useCallback(
     async (force: boolean): Promise<MintedToken> => {
@@ -128,15 +92,7 @@ export function useCapabilityToken(
       if (inflight) return inflight;
 
       const inputs = inputsRef.current;
-      const promise =
-        inputs.transport === "cloud"
-          ? mintCloud(
-              (args) =>
-                (inputs.cloudMint as CloudMint)(args) as Promise<CloudMintResult>,
-              inputs.pluginInstallId,
-              inputs.deviceId,
-            )
-          : mintLanFor(inputs.deviceId, inputs.pluginId);
+      const promise = mintLanFor(inputs.deviceId, inputs.pluginId);
       writeInflight(cacheKey, promise);
       return promise;
     },

@@ -15,7 +15,6 @@ import { renderWithIntl } from "../../helpers/intl-wrapper";
 interface MockState {
   stalePairing: unknown;
   connected: boolean;
-  cloudMode: boolean;
   mavlinkPairRequired: boolean;
 }
 
@@ -31,7 +30,6 @@ beforeEach(() => {
   mockState = {
     stalePairing: null,
     connected: false,
-    cloudMode: false,
     mavlinkPairRequired: false,
   };
 });
@@ -55,7 +53,6 @@ describe("FcDisconnectedPlaceholder", () => {
 
   it("offline LAN node (not connected) → offline state, no USB connect prompt", () => {
     mockState.connected = false;
-    mockState.cloudMode = false;
     renderWithIntl(<FcDisconnectedPlaceholder droneName="Rig" />);
     expect(screen.getByText(/agent offline/i)).toBeTruthy();
     expect(

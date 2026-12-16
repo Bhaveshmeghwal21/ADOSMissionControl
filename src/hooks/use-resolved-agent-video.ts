@@ -44,7 +44,7 @@ export function useResolvedAgentVideo(
   const singletonWhepUrl = useVideoStore((s) => s.agentWhepUrl);
   const singletonVideoState = useVideoStore((s) => s.agentVideoState);
   const nodeStatus = useCommandFleetStore((s) =>
-    deviceId ? s.cloudStatuses[deviceId] : undefined,
+    deviceId ? s.nodeStatuses[deviceId] : undefined,
   );
   const funneledWhepUrl = resolveAgentVideoUrl(nodeStatus);
   const videoState =

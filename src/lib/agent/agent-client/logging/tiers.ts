@@ -29,10 +29,6 @@ export const RELAY_TAIL_MAX_PAGES = 10;
  * that keeps arriving is never cut off, while a silently-dead socket is. */
 export const EXPORT_IDLE_TIMEOUT_MS = AGENT_FETCH_TIMEOUT_MS * 10;
 
-/** The push write waits for the agent's own result poll (up to ~8 s) before
- * it answers, so its deadline sits well above the read default. */
-export const PUSH_TIMEOUT_MS = AGENT_FETCH_TIMEOUT_MS * 10;
-
 /** The source every store answer is attributed to when the body carries none. */
 export const PROXY_SOURCE: LoggingSource = "proxy";
 
@@ -138,17 +134,6 @@ export function withIdleDeadline(
       return reader.cancel(reason);
     },
   });
-}
-
-/** The push route takes an integer session id; anything else would be
- * refused with a 400, so it is refused here with the reason. */
-export function pushSessionId(session: string | undefined): number | undefined {
-  if (session === undefined) return undefined;
-  const n = Number(session);
-  if (!Number.isInteger(n)) {
-    throw new Error(`push failed: session ${session} is not a store session id`);
-  }
-  return n;
 }
 
 export function appendList(qs: URLSearchParams, key: string, vals?: string[]): void {

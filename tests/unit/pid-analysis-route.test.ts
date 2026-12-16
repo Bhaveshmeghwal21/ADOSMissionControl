@@ -2,7 +2,7 @@
 /**
  * The AI PID analysis route checks the model's suggestions against the
  * safety ranges and the vehicle values sent with the request before
- * returning them.
+ * returning them, and serves only callers on the operator's own network.
  *
  * @license GPL-3.0-only
  */
@@ -10,23 +10,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from "vitest";
 import { NextRequest } from "next/server";
 
-let sessionCookie: string | null = "session-token";
-
-const { fetchMutation, fetchQuery } = vi.hoisted(() => ({
-  fetchMutation: vi.fn(async () => ({ recorded: true, remaining: 4, weeklyLimit: 5 })),
-  fetchQuery: vi.fn(async () => ({ remaining: 5, weeklyLimit: 5, usedThisWeek: 0 })),
-}));
-vi.mock("convex/nextjs", () => ({ fetchMutation, fetchQuery }));
-
 import { POST } from "@/app/api/pid-analysis/route";
 
-function postJson(body: unknown): NextRequest {
-  return new NextRequest("http://localhost:4000/api/pid-analysis", {
+function postJson(body: unknown, origin = "http://localhost:4000"): NextRequest {
+  return new NextRequest(`${origin}/api/pid-analysis`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(sessionCookie ? { cookie: `__convexAuthJWT=${sessionCookie}` } : {}),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 }
@@ -57,10 +46,6 @@ describe("POST /api/pid-analysis", () => {
 
   beforeEach(() => {
     vi.stubEnv("GROQ_API_KEY", "test-key");
-    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://example.com");
-    sessionCookie = "session-token";
-    fetchMutation.mockClear();
-    fetchQuery.mockClear();
     fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -115,22 +100,16 @@ describe("POST /api/pid-analysis", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("asks for sign-in when accounts are enabled and there is no session", async () => {
-    sessionCookie = null;
-    const res = await POST(postJson(request));
-    expect(res.status).toBe(401);
+  it("refuses a caller reaching it under a public name", async () => {
+    const res = await POST(postJson(request, "https://gcs.example.com"));
+    expect(res.status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("serves a self-hosted install without Convex with no sign-in or quota", async () => {
-    vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "");
-    sessionCookie = null;
-    fetchMock.mockResolvedValueOnce(modelReply({ recommendations: [], summary: "ok" }));
+  it("refuses every call when local routes are switched off", async () => {
+    vi.stubEnv("ADOS_LOCAL_ROUTES", "off");
     const res = await POST(postJson(request));
-    expect(res.status).toBe(200);
-    expect(fetchMutation).not.toHaveBeenCalled();
-    const body = await res.json();
-    expect(body.summary).toBe("ok");
-    expect(body.remaining).toBeUndefined();
+    expect(res.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -23,11 +23,11 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { usePairingStore } from "@/stores/pairing-store";
+import { useDemoFleetStore } from "@/stores/demo-fleet-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import {
   useCommandFleetStore,
-  type CommandCloudStatus,
+  type CommandNodeStatus,
 } from "@/stores/command-fleet-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
@@ -53,7 +53,7 @@ const RELAYED_STATUS_POLL_MS = 5000;
 
 /** True only when the node's WFB link is verified up (frames confirmed
  * received). A missing or unproven radio block is NOT up (no fabricated reading). */
-function radioUpFor(status: CommandCloudStatus | undefined): boolean {
+function radioUpFor(status: CommandNodeStatus | undefined): boolean {
   const radio = status?.radio ? normalizeRadio(status.radio) : null;
   return radio != null && linkStateReach(radio.state) === "up";
 }
@@ -65,11 +65,11 @@ function radioUpFor(status: CommandCloudStatus | undefined): boolean {
  * independent of the peer-observation `updatedAt`, so a change to any single
  * funneled field with an unmoved `updatedAt` must still be written. */
 function funneledDiffers(
-  existing: CommandCloudStatus | undefined,
-  funneled: CommandCloudStatus,
+  existing: CommandNodeStatus | undefined,
+  funneled: CommandNodeStatus,
 ): boolean {
   if (!existing) return true;
-  return (Object.keys(funneled) as (keyof CommandCloudStatus)[]).some(
+  return (Object.keys(funneled) as (keyof CommandNodeStatus)[]).some(
     (key) => existing[key] !== funneled[key],
   );
 }
@@ -80,9 +80,9 @@ export function RelayedDroneBridge() {
   const ownedNodeIds = useRef<Set<string>>(new Set());
   const ownedStatusIds = useRef<Set<string>>(new Set());
 
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
+  const demoAgents = useDemoFleetStore((s) => s.agents);
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const cloudStatuses = useCommandFleetStore((s) => s.cloudStatuses);
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
   // Each LAN ground station's fleet slot table (system id per drone, which
   // drone's video it serves), polled beside the relayed status below.
   const slotsByGround = useFleetSlotsStore((s) => s.byGround);
@@ -134,10 +134,10 @@ export function RelayedDroneBridge() {
   }, []);
 
   useEffect(() => {
-    // Every device the GCS reaches directly (cloud + LAN). A relayed peer that
+    // Every device the GCS reaches directly (paired here, or simulated in demo mode). A relayed peer that
     // is also directly paired keeps its own bridge-owned status.
     const directDeviceIds = new Set<string>();
-    for (const d of pairedDrones) directDeviceIds.add(d.deviceId);
+    for (const d of demoAgents) directDeviceIds.add(d.deviceId);
     for (const n of localNodes) directDeviceIds.add(n.deviceId);
 
     // Ground nodes = directly-paired ground-station-profile nodes.
@@ -147,7 +147,7 @@ export function RelayedDroneBridge() {
       if (profile !== "ground-station") return;
       if (seenGs.has(deviceId)) return;
       seenGs.add(deviceId);
-      const status = cloudStatuses[deviceId];
+      const status = nodeStatuses[deviceId];
       groundNodes.push({
         deviceId,
         nodeId: nodeIdForDevice(deviceId),
@@ -157,7 +157,7 @@ export function RelayedDroneBridge() {
         fleetSlots: slotsByGround[deviceId]?.slots,
       });
     };
-    for (const d of pairedDrones) addGs(d.deviceId, d.profile);
+    for (const d of demoAgents) addGs(d.deviceId, d.profile);
     for (const n of localNodes) addGs(n.deviceId, n.profile);
 
     const enrollments = planRelayedEnrollment({
@@ -169,7 +169,7 @@ export function RelayedDroneBridge() {
     const fleet = useCommandFleetStore.getState();
     const nextNodeIds = new Set<string>();
     const nextStatusIds = new Set<string>();
-    const funneledRows: CommandCloudStatus[] = [];
+    const funneledRows: CommandNodeStatus[] = [];
 
     for (const e of enrollments) {
       nextNodeIds.add(e.nodeId);
@@ -196,8 +196,8 @@ export function RelayedDroneBridge() {
 
       if (e.funneledStatus) {
         nextStatusIds.add(e.deviceId);
-        const existing = fleet.cloudStatuses[e.deviceId];
-        const merged: CommandCloudStatus = {
+        const existing = fleet.nodeStatuses[e.deviceId];
+        const merged: CommandNodeStatus = {
           ...(existing ?? { deviceId: e.deviceId }),
           ...e.funneledStatus,
         };
@@ -205,7 +205,7 @@ export function RelayedDroneBridge() {
       }
     }
 
-    if (funneledRows.length > 0) fleet.upsertCloudStatuses(funneledRows);
+    if (funneledRows.length > 0) fleet.upsertNodeStatuses(funneledRows);
 
     // Drop relayed presence for peers no longer reported.
     for (const nodeId of ownedNodeIds.current) {
@@ -216,11 +216,11 @@ export function RelayedDroneBridge() {
     const removed = Array.from(ownedStatusIds.current).filter(
       (id) => !nextStatusIds.has(id) && !directDeviceIds.has(id),
     );
-    if (removed.length > 0) fleet.removeCloudStatuses(removed);
+    if (removed.length > 0) fleet.removeNodeStatuses(removed);
 
     ownedNodeIds.current = nextNodeIds;
     ownedStatusIds.current = nextStatusIds;
-  }, [pairedDrones, localNodes, cloudStatuses, relayedStatusByGround, slotsByGround]);
+  }, [demoAgents, localNodes, nodeStatuses, relayedStatusByGround, slotsByGround]);
 
   useEffect(() => {
     const nodeIds = ownedNodeIds.current;
@@ -229,7 +229,7 @@ export function RelayedDroneBridge() {
       const registry = useNodeRegistryStore.getState();
       const fleet = useCommandFleetStore.getState();
       for (const nodeId of nodeIds) registry.dropPresence(nodeId, "relayed");
-      if (statusIds.size > 0) fleet.removeCloudStatuses(Array.from(statusIds));
+      if (statusIds.size > 0) fleet.removeNodeStatuses(Array.from(statusIds));
       nodeIds.clear();
       statusIds.clear();
     };

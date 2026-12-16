@@ -24,7 +24,7 @@ interface ServiceTableProps {
    * cloud relay); rejects with the agent's reason on a failed restart, or
    * with `AgentArmedRefusal` when the vehicle is armed and `opts.force` is
    * unset. */
-  onRestart: (name: string, opts?: ArmedOverrideOptions) => Promise<string | null>;
+  onRestart: (name: string, opts?: ArmedOverrideOptions) => Promise<string>;
   onRestartAll?: (opts?: ArmedOverrideOptions) => Promise<string>;
 }
 
@@ -109,12 +109,7 @@ export function ServiceTable({ services, onRestart, onRestartAll }: ServiceTable
     setInFlight((s) => ({ ...s, [key]: true }));
     pending
       .then(
-        (message) => {
-          // Null means the restart was queued over the cloud relay, where no
-          // answer comes back on this request.
-          if (message) toast(message, "success");
-          else toast(t("restartQueued", { name: key }), "info");
-        },
+        (message) => toast(message, "success"),
         (err: unknown) => toast(describeAgentError(err, tk("restartFailed", { name: key })), "error"),
       )
       .finally(() =>

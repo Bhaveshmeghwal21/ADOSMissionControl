@@ -12,7 +12,6 @@
  */
 
 import type { PluginRpcEnvelope } from "./types";
-import type { PluginRecord } from "./handlers/records";
 import type { InlinePluginContext, InlineRpcClient } from "./inline-host-types";
 
 /** Default request deadline, as in the SDK client. */
@@ -187,15 +186,6 @@ async function unlessRefused<T>(pendingResult: Promise<T>): Promise<T> {
   return result;
 }
 
-/** Unwrap a `{ ok: true, result }` answer, rejecting a refusal. */
-async function hostResult<T>(pendingResult: Promise<unknown>): Promise<T> {
-  const answer = await unlessRefused(pendingResult);
-  if (typeof answer !== "object" || answer === null || !("result" in answer)) {
-    throw new InlineRpcError("refused", "the host answered without a result");
-  }
-  return answer.result as T;
-}
-
 function formatLocale(
   bundle: Readonly<Record<string, string>>,
   key: string,
@@ -264,26 +254,6 @@ export function createInlineContext(
       },
       publish: (topic, payload) =>
         client.request("events.publish", "event.publish", { topic, payload }),
-    },
-    records: {
-      list: (opts) => hostResult<PluginRecord[]>(client.request("records.list", "cloud.records", opts)),
-      get: (collection, key) =>
-        hostResult<PluginRecord | null>(
-          client.request("records.get", "cloud.records", { collection, key }),
-        ),
-      put: async (collection, key, data, opts) => {
-        await unlessRefused(
-          client.request("records.put", "cloud.records", {
-            collection,
-            key,
-            data,
-            ...(opts?.deviceId !== undefined ? { deviceId: opts.deviceId } : {}),
-          }),
-        );
-      },
-      remove: async (collection, key) => {
-        await unlessRefused(client.request("records.remove", "cloud.records", { collection, key }));
-      },
     },
     theme: {
       onChange: (handler) => client.on<Record<string, string>>("theme.changed", handler),

@@ -55,7 +55,7 @@ beforeEach(() => {
     fetchLogs,
   });
   useNodeRegistryStore.setState({ nodes: {} });
-  useCommandFleetStore.setState({ cloudStatuses: {} } as never);
+  useCommandFleetStore.setState({ nodeStatuses: {} } as never);
 });
 
 afterEach(() => {
@@ -63,7 +63,7 @@ afterEach(() => {
   useAgentConnectionStore.setState(connection, true);
   useAgentSystemStore.setState(system, true);
   useNodeRegistryStore.setState({ nodes: {} });
-  useCommandFleetStore.setState({ cloudStatuses: {} } as never);
+  useCommandFleetStore.setState({ nodeStatuses: {} } as never);
 });
 
 describe("node header status", () => {
@@ -77,7 +77,7 @@ describe("node header status", () => {
 
   it("reads another node as online when it is heard from", () => {
     useCommandFleetStore.setState({
-      cloudStatuses: { [OTHER]: { deviceId: OTHER, updatedAt: Date.now() } },
+      nodeStatuses: { [OTHER]: { deviceId: OTHER, updatedAt: Date.now() } },
     } as never);
     const { result } = renderHook(
       () => useNodeBrand({ profile: "drone", title: "B", nodeDeviceId: OTHER }),

@@ -14,7 +14,7 @@
 import { useTranslations } from "next-intl";
 import { PageIntro } from "@/components/hardware/PageIntro";
 import { HintChip } from "@/components/hardware/HintChip";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import type { SensorsStatus } from "@/lib/api/agent/sensors";
 import { cn } from "@/lib/utils";
 import { useNodeSensors } from "./use-node-sensors";
@@ -46,7 +46,7 @@ export function SensorsTab({ nodeDeviceId }: SensorsTabProps) {
         }
       />
       {!reachable ? (
-        <CloudModeLimitedNotice feature="sensors" />
+        <LinkUpPlaceholder variant="loading" />
       ) : sensors === null ? (
         <p className="text-sm text-text-tertiary">{error ? t(`readFailed.${error}`) : t("loading")}</p>
       ) : !sensors.present ? (

@@ -84,9 +84,9 @@ beforeEach(() => {
   cascade.outcome = "failed";
   // The singleton store knows nothing about a relayed drone.
   useVideoStore.setState({ agentVideoState: "unknown", agentWhepUrl: null });
-  useAgentConnectionStore.setState({ cloudDeviceId: DRONE });
+  useAgentConnectionStore.setState({ nodeDeviceId: DRONE });
   useCommandFleetStore.setState({
-    cloudStatuses: {
+    nodeStatuses: {
       [DRONE]: { deviceId: DRONE, videoState: "running", videoWhepUrl: FUNNELLED_URL, updatedAt: Date.now() },
     },
   });

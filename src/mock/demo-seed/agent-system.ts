@@ -8,7 +8,7 @@
 import { AGENT_VERSION, DEMO_AGENTS } from "./fleet";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
-import type { PairedDrone } from "@/stores/pairing-store";
+import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import type { AgentStatus, ServiceInfo, SystemResources, LogEntry } from "@/lib/agent/types";
 import { setMockAgentOverride } from "@/mock/agent/client";
@@ -20,7 +20,7 @@ function demoJitter(base: number, amp: number): number {
 }
 
 /** A profile-appropriate board descriptor for the seeded agent status. */
-function demoBoard(agent: PairedDrone): AgentStatus["board"] {
+function demoBoard(agent: DemoFleetAgent): AgentStatus["board"] {
   if (agent.profile === "workstation") {
     return {
       name: agent.name,
@@ -73,7 +73,7 @@ function demoBoard(agent: PairedDrone): AgentStatus["board"] {
   };
 }
 
-function demoServices(agent: PairedDrone): ServiceInfo[] {
+function demoServices(agent: DemoFleetAgent): ServiceInfo[] {
   const names: [string, ServiceInfo["status"]][] =
     agent.profile === "workstation"
       ? [
@@ -129,7 +129,7 @@ function demoResources(): SystemResources {
   };
 }
 
-function demoLogs(agent: PairedDrone, now: number): LogEntry[] {
+function demoLogs(agent: DemoFleetAgent, now: number): LogEntry[] {
   const svc =
     agent.profile === "workstation"
       ? "ados-plugin-host"
@@ -168,7 +168,7 @@ function demoLogs(agent: PairedDrone, now: number): LogEntry[] {
   ];
 }
 
-function demoAgentStatus(agent: PairedDrone, now: number): AgentStatus {
+function demoAgentStatus(agent: DemoFleetAgent, now: number): AgentStatus {
   const isDrone = (agent.profile ?? "drone") === "drone";
   return {
     version: agent.agentVersion ?? AGENT_VERSION,

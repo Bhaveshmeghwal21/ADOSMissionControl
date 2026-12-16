@@ -28,7 +28,7 @@ import { DistributedRxPanel } from "@/components/hardware/DistributedRxPanel";
 import { PageIntro } from "@/components/hardware/PageIntro";
 import { HintChip } from "@/components/hardware/HintChip";
 import { Button } from "@/components/ui/button";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useGroundStationPoll } from "./use-gs-poll";
 
 const POLL_INTERVAL_MS = 3000;
@@ -80,7 +80,7 @@ export function MeshTab({ nodeDeviceId }: MeshTabProps) {
 
   const role = roleInfo?.current ?? null;
   const meshCarriesTraffic = role === "relay" || role === "receiver";
-  const onCloudOnly = direct === null;
+  const noDirect = direct === null;
 
   return (
     <div className="flex flex-col">
@@ -93,7 +93,7 @@ export function MeshTab({ nodeDeviceId }: MeshTabProps) {
           </HintChip>
         }
       />
-      {onCloudOnly ? <CloudModeLimitedNotice feature="mesh" /> : null}
+      {noDirect ? <LinkUpPlaceholder variant="loading" /> : null}
       <div className="flex flex-col gap-4">
         {roleError ? (
           <div

@@ -9,7 +9,6 @@
 import { describe, it, expect } from "vitest";
 import { inferCapabilities } from "../infer-capabilities";
 import type { AgentStatus } from "../types";
-import { buildHeartbeatExtras } from "@/components/command/bridges/status-mapper";
 
 function statusWithSoc(soc: string): AgentStatus {
   return {
@@ -107,61 +106,5 @@ describe("inferCapabilities vision flag", () => {
       expect(caps!.visionAvailable).toBeUndefined();
       expect(caps!.visionSummary).toBeUndefined();
     }
-  });
-});
-
-describe("cmd_droneStatus vision mapping", () => {
-  // The vision-summary fields ARE on the cloud wire: Convex declares them as
-  // `cmd_droneStatus` columns and `convex/http.ts` picks them off the ingest
-  // body. The bridge used to discard them one layer from their consumers, so
-  // `visionAvailable` fell back to the board's NPU alone and a Pi-class drone
-  // running a USB/CPU vision engine showed the Vision tab over LAN and not
-  // over the cloud relay.
-  it("reads the vision summary fields off a cloud row", () => {
-    const extras = buildHeartbeatExtras({
-      visionActiveModel: "com.example.weeds",
-      visionBackend: "ort",
-      visionDetectionsPerSec: 8,
-      visionFps: 15,
-    });
-    expect(extras.inferOverrides?.visionActiveModel).toBe("com.example.weeds");
-    expect(extras.inferOverrides?.visionBackend).toBe("ort");
-    expect(extras.inferOverrides?.visionDetectionsPerSec).toBe(8);
-    expect(extras.inferOverrides?.visionFps).toBe(15);
-  });
-
-  it("lights up vision from the advertised surface on a board with no NPU", () => {
-    // BCM2711 (Pi 4) declares no NPU, so hardware alone leaves vision
-    // unknown. The agent advertising an engine is the fact that decides it —
-    // and that fact now survives the relay.
-    const extras = buildHeartbeatExtras({
-      visionActiveModel: "com.example.people",
-      visionBackend: "rknn",
-      visionDetectionsPerSec: 30,
-      visionFps: 30,
-    });
-    const caps = inferCapabilities(
-      statusWithSoc("BCM2711"),
-      [],
-      extras.inferOverrides,
-    );
-    expect(caps!.visionAvailable).toBe(true);
-    expect(caps!.visionSummary).toMatchObject({
-      activeModel: "com.example.people",
-      backend: "rknn",
-    });
-  });
-
-  it("leaves vision overrides undefined when the row omits them", () => {
-    const extras = buildHeartbeatExtras({ version: "0.47.0" });
-    expect(extras.inferOverrides?.visionActiveModel).toBeUndefined();
-    expect(extras.inferOverrides?.visionBackend).toBeUndefined();
-    const caps = inferCapabilities(
-      statusWithSoc("BCM2712"),
-      [],
-      extras.inferOverrides,
-    );
-    expect(caps!.visionAvailable).toBeUndefined();
-    expect(caps!.visionSummary).toBeUndefined();
   });
 });

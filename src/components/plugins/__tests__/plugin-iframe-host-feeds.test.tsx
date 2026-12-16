@@ -2,13 +2,13 @@
  * @license GPL-3.0-only
  *
  * What the plugin iframe host feeds a node-bound plugin on its own: the
- * plugin's agent-published state, read from the same source the native HUD
- * reads (the node's heartbeat slice when signed in), each report once with
- * the agent's report time; and the node's camera display names.
+ * plugin's agent-published state, read from the node's state route, each
+ * report once with the agent's report time; and the node's camera display
+ * names.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, renderHook } from "@testing-library/react";
+import { render } from "@testing-library/react";
 
 // Persisted local-nodes-store: bind an in-memory localStorage before import.
 vi.hoisted(() => {
@@ -28,12 +28,9 @@ vi.hoisted(() => {
   });
 });
 
-import { useFollowStateEntry } from "@/hooks/use-nav-feed";
 import { AGENT_STATE_POLL_MS } from "@/lib/plugins/agent-state-feed";
 import { PLUGIN_CAMERAS_EVENT } from "@/lib/plugins/use-plugin-camera-names";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePluginCloudStateStore } from "@/stores/plugin-cloud-state-store";
 
 import { PluginIframeHost } from "../PluginIframeHost";
 
@@ -65,16 +62,37 @@ function posted(method: string): unknown[] {
     .map((env) => env.args);
 }
 
-function setFollowSlice(tsMs: number, payload: Record<string, unknown>) {
-  usePluginCloudStateStore
-    .getState()
-    .setForDevice(DEVICE, { [FOLLOW_ME]: { "follow.state": { payload, ts_ms: tsMs } } }, Date.now());
+/** The follow report the node's state route answers with. */
+let followReport: { payload: Record<string, unknown>; ts_ms: number } | null = null;
+
+function setFollowReport(tsMs: number, payload: Record<string, unknown>) {
+  followReport = { payload, ts_ms: tsMs };
+}
+
+function pairNode() {
+  useLocalNodesStore.setState({
+    nodes: [
+      {
+        deviceId: DEVICE,
+        name: "bench",
+        hostname: "http://192.168.1.30:8080",
+        apiKey: "key-dev",
+        profile: "drone",
+        pairedAt: 0,
+      },
+    ],
+  });
 }
 
 beforeEach(() => {
   postMessage.mockReset();
   fetchMock.mockReset();
-  fetchMock.mockImplementation(async () => new Response("{}", { status: 404 }));
+  followReport = null;
+  fetchMock.mockImplementation(async (input) =>
+    followReport && String(input).endsWith(`/api/plugins/${FOLLOW_ME}/state`)
+      ? new Response(JSON.stringify({ "follow.state": followReport }), { status: 200 })
+      : new Response("{}", { status: 404 }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   vi.spyOn(HTMLIFrameElement.prototype, "contentWindow", "get").mockReturnValue({
     postMessage,
@@ -85,17 +103,15 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  useAuthStore.setState({ isAuthenticated: false });
-  usePluginCloudStateStore.setState({ byDevice: {}, updatedAt: {} });
   useLocalNodesStore.setState({ nodes: [] });
 });
 
-describe("agent state for a cloud-reached node", () => {
-  it("forwards the HUD's follow report with its own report time, once per report", async () => {
+describe("agent state from the node", () => {
+  it("forwards the follow report with its own report time, once per report", async () => {
     vi.useFakeTimers();
-    useAuthStore.setState({ isAuthenticated: true });
+    pairNode();
     const reportAt = Date.now() - 1500;
-    setFollowSlice(reportAt, { active: true, phase: "following" });
+    setFollowReport(reportAt, { active: true, phase: "following" });
 
     const view = mountHost(`node:${DEVICE}`);
     // Each frame document load replays the latest report (same time); count
@@ -106,37 +122,33 @@ describe("agent state for a cloud-reached node", () => {
     });
     await vi.advanceTimersByTimeAsync(0);
 
-    // The native HUD reads the same report, stamped with the same time.
-    const hud = renderHook(() => useFollowStateEntry(DEVICE));
-    expect(hud.result.current?.receivedAt).toBe(reportAt);
     const first = { active: true, phase: "following", ts_ms: reportAt };
     expect(posted("follow.state")).toEqual(Array(1 + loads).fill(first));
 
-    // The slice still holds that report: it is not sent again as if new.
+    // The node still reports the same: it is not sent again as if new.
     await vi.advanceTimersByTimeAsync(AGENT_STATE_POLL_MS * 4);
     expect(posted("follow.state")).toEqual(Array(1 + loads).fill(first));
 
     const loadsBefore = loads;
     const nextAt = reportAt + 1000;
     const next = { active: true, phase: "holding", ts_ms: nextAt };
-    setFollowSlice(nextAt, { active: true, phase: "holding" });
+    setFollowReport(nextAt, { active: true, phase: "holding" });
     await vi.advanceTimersByTimeAsync(AGENT_STATE_POLL_MS * 5);
     expect(loads).toBe(loadsBefore);
     expect(posted("follow.state")).toEqual([...Array(1 + loads).fill(first), next]);
 
     // Unmounting lets the feed go: a later report reaches nothing.
     view.unmount();
-    setFollowSlice(nextAt + 1000, { active: false, phase: "idle" });
+    setFollowReport(nextAt + 1000, { active: false, phase: "idle" });
     await vi.advanceTimersByTimeAsync(AGENT_STATE_POLL_MS * 2);
     expect(posted("follow.state")).toEqual([...Array(1 + loads).fill(first), next]);
-    hud.unmount();
   });
 
   it("replays the latest report when the frame document loads", async () => {
     vi.useFakeTimers();
-    useAuthStore.setState({ isAuthenticated: true });
+    pairNode();
     const reportAt = Date.now() - 500;
-    setFollowSlice(reportAt, { active: false, phase: "idle" });
+    setFollowReport(reportAt, { active: false, phase: "idle" });
 
     const view = mountHost(DEVICE);
     await vi.advanceTimersByTimeAsync(0);

@@ -287,8 +287,7 @@ export class PluginAgentClient {
    * defaults to per-drone on the agent. Returns the agent's `{set, scope}`.
    *
    * This is the local-first config-write path: it reaches the agent
-   * directly with the stored pairing key, no Convex round-trip. The cloud
-   * mirror (cmd_droneCommands) is a separate, later path.
+   * directly with the stored pairing key.
    */
   async setConfig(
     pluginId: string,
@@ -302,6 +301,17 @@ export class PluginAgentClient {
       body: JSON.stringify(scope ? { key, value, scope } : { key, value }),
     });
     return this.parse<{ set: boolean; scope: string | null }>(res);
+  }
+
+  /** Turn the agent's registry auto-update on or off for one plugin. */
+  async setAutoUpdate(pluginId: string, enabled: boolean): Promise<boolean> {
+    const res = await this.fetchImpl(this.pluginUrl(pluginId, "auto-update"), {
+      method: "POST",
+      headers: { ...this.authHeader(), "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled }),
+    });
+    const body = await this.parse<{ auto_update: boolean }>(res);
+    return body.auto_update;
   }
 
   async grant(pluginId: string, permissionId: string): Promise<void> {

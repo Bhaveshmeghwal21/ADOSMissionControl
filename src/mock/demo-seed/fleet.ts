@@ -1,14 +1,14 @@
 /**
  * @module mock/demo-seed/fleet
- * @description The demo fleet roster (paired agents, LAN-paired nodes) and the per-node
+ * @description The demo fleet roster (simulated agents, LAN-paired nodes) and the per-node
  * status rows the Command fleet store is fed on every demo tick.
  * @license GPL-3.0-only
  */
 
 import { DEMO_LAN_NODE_IDS } from "@/lib/demo/demo-ids";
-import type { PairedDrone } from "@/stores/pairing-store";
+import type { DemoFleetAgent } from "@/stores/demo-fleet-store";
 import { demoTelemetryOverride } from "@/mock/demo-node-commands";
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import {
@@ -32,12 +32,9 @@ export const AGENT_VERSION = "0.99.80";
  * the single FC-only drone omits them so its grid tile + node console render the
  * FC-only surfaces (no fabricated companion metrics).
  */
-const DEMO_DRONE_AGENTS: PairedDrone[] = DEMO_DRONES.map((d, i) => ({
-  _id: `demo-${d.id}`,
-  userId: "demo",
+const DEMO_DRONE_AGENTS: DemoFleetAgent[] = DEMO_DRONES.map((d, i) => ({
   deviceId: d.id,
   name: d.name,
-  apiKey: "demo",
   agentVersion: AGENT_VERSION,
   ...(d.hasAgent ? { board: "Reference Companion", tier: 3, os: "Linux" } : {}),
   lastIp: "127.0.0.1",
@@ -47,14 +44,11 @@ const DEMO_DRONE_AGENTS: PairedDrone[] = DEMO_DRONES.map((d, i) => ({
   profile: "drone" as const,
 }));
 
-export const DEMO_AGENTS: PairedDrone[] = [
+export const DEMO_AGENTS: DemoFleetAgent[] = [
   ...DEMO_DRONE_AGENTS,
   {
-    _id: "demo-forge-1",
-    userId: "demo",
     deviceId: DEMO_WORKSTATION.deviceId,
     name: DEMO_WORKSTATION.name,
-    apiKey: "demo",
     agentVersion: AGENT_VERSION,
     board: DEMO_WORKSTATION.board,
     os: "macOS",
@@ -65,11 +59,8 @@ export const DEMO_AGENTS: PairedDrone[] = [
     profile: "workstation",
   },
   {
-    _id: "demo-groundstation-1",
-    userId: "demo",
     deviceId: DEMO_GROUND_STATION.deviceId,
     name: DEMO_GROUND_STATION.name,
-    apiKey: "demo",
     agentVersion: AGENT_VERSION,
     board: DEMO_GROUND_STATION.board,
     tier: 3,
@@ -82,11 +73,8 @@ export const DEMO_AGENTS: PairedDrone[] = [
     role: DEMO_GROUND_STATION.role,
   },
   {
-    _id: "demo-groundstation-2",
-    userId: "demo",
     deviceId: DEMO_GROUND_STATION_DIRECT.deviceId,
     name: DEMO_GROUND_STATION_DIRECT.name,
-    apiKey: "demo",
     agentVersion: AGENT_VERSION,
     board: DEMO_GROUND_STATION_DIRECT.board,
     tier: 3,
@@ -99,11 +87,8 @@ export const DEMO_AGENTS: PairedDrone[] = [
     role: DEMO_GROUND_STATION_DIRECT.role,
   },
   {
-    _id: "demo-visor-1",
-    userId: "demo",
     deviceId: DEMO_VISOR.deviceId,
     name: DEMO_VISOR.name,
-    apiKey: "demo",
     agentVersion: AGENT_VERSION,
     board: DEMO_VISOR.board,
     tier: 4,
@@ -118,9 +103,8 @@ export const DEMO_AGENTS: PairedDrone[] = [
 
 /**
  * Two demo drones the operator has paired over the LAN (Add-a-Node card),
- * so the Nodes board shows the local-first `lan` reach kind (local-first) — not
- * just cloud-relay. They shadow their cloud-paired rows (same deviceId), so the
- * LAN transport wins over cloud for those two. Their hosts are in-process
+ * so the Nodes board shows the `lan` reach kind. They shadow their simulated
+ * roster rows (same deviceId). Their hosts are in-process
  * `mock://` addresses and documentation-range IPs, so the demo never reaches a
  * device on the operator's LAN. Their `deviceId`s are the removal keys the demo teardown +
  * residue sweep use, so a real fleet's LAN nodes are never touched. */
@@ -164,7 +148,7 @@ export function seedDemoLanNodes(now: number): void {
  * per-airframe reading). */
 const DRONE_TELEMETRY: Record<
   string,
-  NonNullable<CommandCloudStatus["telemetry"]>
+  NonNullable<CommandNodeStatus["telemetry"]>
 > = Object.fromEntries(
   DEMO_DRONES.map((d) => {
     const isGround = d.firmware === "ardupilot-rover" || d.firmware === "ardupilot-boat";
@@ -193,15 +177,15 @@ const DRONE_TELEMETRY: Record<
 const DRONE_META: Record<string, { fcFirmware: string; frameType: string }> =
   Object.fromEntries(DEMO_DRONES.map((d) => [d.id, firmwareMeta(d.firmware)]));
 
-/** Build the per-node Command cloud-status row for a demo agent. The companion
+/** Build the per-node Command status row for a demo agent. The companion
  * drone + the workstation + the ground station report host metrics (CPU/MEM/
  * temp); an FC-only drone does NOT (no onboard computer to report — no fabricated reading),
  * which also makes the grid tile render the compact flight-controller body. */
 export function buildDemoStatus(
-  agent: PairedDrone,
+  agent: DemoFleetAgent,
   index: number,
   now: number,
-): CommandCloudStatus {
+): CommandNodeStatus {
   const base = {
     deviceId: agent.deviceId,
     version: agent.agentVersion,

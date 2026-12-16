@@ -29,7 +29,7 @@ export function useInstallTargetHost(
   deviceId: string | null | undefined,
 ): InstallTargetHost | null {
   const status = useCommandFleetStore((s) =>
-    deviceId ? s.cloudStatuses[deviceId] : undefined,
+    deviceId ? s.nodeStatuses[deviceId] : undefined,
   );
   if (!status) return null;
   return {

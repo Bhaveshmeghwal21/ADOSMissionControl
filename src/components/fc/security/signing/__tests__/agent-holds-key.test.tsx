@@ -112,7 +112,6 @@ describe("enrollNewKey", () => {
         client: answer(reply),
         droneId: "d1",
         linkId: 1,
-        userId: null,
         agentHoldsKey: true,
       });
       expect(outcome.kind).toBe("enrolled");

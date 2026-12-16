@@ -21,7 +21,7 @@
   <strong><a href="https://discord.gg/uxbvuD4d5q">Discord</a></strong>
 </p>
 
-<p align="center"><a href="https://command.altnautica.com">Live App</a> · <a href="https://command.altnautica.com/community/changelog">Changelog</a> · <a href="https://command.altnautica.com/community/contact">Contact</a> · <a href="https://github.com/altnautica/ADOSMissionControlGCS/issues">Issues</a></p>
+<p align="center"><a href="https://command.altnautica.com">Live App</a> · <a href="https://altnautica.com/changelog">Changelog</a> · <a href="https://command.altnautica.com/community/contact">Contact</a> · <a href="https://github.com/altnautica/ADOSMissionControlGCS/issues">Issues</a></p>
 
 https://github.com/user-attachments/assets/09f265f4-b692-468a-a170-2be2d8525ae7
 
@@ -125,16 +125,16 @@ Open [http://localhost:4000](http://localhost:4000). Simulated drones, no hardwa
 - **Fly with a real controller.** Gamepad, HOTAS, RC transmitter, or keyboard at 50 Hz, with arm/disarm, mode switching, guided flight, and a kill switch.
 - **Rehearse in 3D.** Replay a mission over real terrain on a Cesium globe before you fly it.
 - **Tune PIDs with help.** FFT-driven noise and motor-health analysis suggests filter settings and PID values.
-- **Manage a fleet from anywhere.** Cloud mode adds multi-drone dashboards, mission sync, and real-time telemetry over MQTT.
+- **Reach your drones from anywhere.** Put a node on your Tailscale network with one click and connect to it over HTTPS from any device on that network.
 - **Sign your commands.** HMAC-SHA256 on every outbound MAVLink v2 frame, with the key held only in your browser.
-- **Self-host all of it.** Field operations work fully offline, and the cloud relay can run entirely on your own servers.
+- **Keep your data yours.** No account and no backend. Nodes, flight history, logs, signing keys, and settings stay on your own devices, with file backup.
 
 ## One system with the Drone Agent
 
 Open a drone that runs the ADOS Drone Agent and Mission Control shows the flight controller and the companion computer as one node:
 
 - **Vehicle.** Flight controller setup and the full parameter editor, carried over MAVLink by the agent, including drones reached through a ground station's radio relay.
-- **Agent.** Health with per-service restart and the connected peripherals, battery and profile, the radio link and its setup, networking (Wi-Fi, cellular, MAC pinning, discovery, MAVLink routing and signing), cameras and perception, swarm, cloud relay, security and advanced settings.
+- **Agent.** Health with per-service restart and the connected peripherals, battery and profile, the radio link and its setup, networking (Wi-Fi, cellular, MAC pinning, discovery, MAVLink routing and signing), cameras and perception, swarm, remote access (Tailscale and Cloudflare tunnel), security and advanced settings.
 - **Extensions.** Install and update plugins from the same panel. An extension can add its own pages there, the way Reconstruct adds its world model and perception offload pages.
 - **Logs.** Flight logs and the agent's on-board recorder.
 
@@ -164,7 +164,7 @@ ADOS is meant to be extended. An extension has a Mission Control half (React pan
 
 ## Where it fits
 
-Mission Control is the browser and desktop ground station of the ADOS ecosystem. It reaches the [Drone Agent](https://github.com/altnautica/ADOSDroneAgent) over your LAN or the cloud relay, and a ground node running the Ground Agent profile when the drone is out on the long-range radio link. [Android GCS](https://github.com/altnautica/ADOSAndroidGCS) flies the same drones from a phone or tablet, [Extensions](https://github.com/altnautica/ADOSExtensions) add panels here and code on the drone, [ADOS MCP](https://github.com/altnautica/ADOS-MCP) gives AI clients scoped access to the same agents, and the agent's reusable code ships as published Rust crates.
+Mission Control is the browser and desktop ground station of the ADOS ecosystem. It reaches the [Drone Agent](https://github.com/altnautica/ADOSDroneAgent) over your LAN or your Tailscale network, and a ground node running the Ground Agent profile when the drone is out on the long-range radio link. [Android GCS](https://github.com/altnautica/ADOSAndroidGCS) flies the same drones from a phone or tablet, [Extensions](https://github.com/altnautica/ADOSExtensions) add panels here and code on the drone, [ADOS MCP](https://github.com/altnautica/ADOS-MCP) gives AI clients scoped access to the same agents, and the agent's reusable code ships as published Rust crates.
 
 ---
 
@@ -185,7 +185,7 @@ flowchart LR
   EXT["ADOS Extensions"]
   FC <-- MAVLink --> DA
   DA <-- "long-range radio link" --> GA
-  MC <-- "LAN or cloud relay" --> DA
+  MC <-- "LAN or Tailscale" --> DA
   MC <-- LAN --> GA
   AG <-- "LAN or cloud" --> DA
   MCP <-- "LAN or cloud" --> DA
@@ -200,7 +200,7 @@ ADOS Ground Agent is the Drone Agent running its ground-station profile.
 |---|---|---|---|
 | ADOS Mission Control | Browser, desktop (Electron) | Ground control station: FC setup, mission planning, flight, 3D simulation, fleet | [ADOSMissionControlGCS](https://github.com/altnautica/ADOSMissionControlGCS) |
 | ADOS Drone Agent | Companion computer on the drone, or a ground node | Onboard agent: MAVLink routing, HD video, long-range radio link, plugins, remote control | [ADOSDroneAgent](https://github.com/altnautica/ADOSDroneAgent) |
-| ADOS Android GCS | Android phones and tablets | Native ground control app for agents on the LAN, direct flight controllers and the cloud | [ADOSAndroidGCS](https://github.com/altnautica/ADOSAndroidGCS) |
+| ADOS Android GCS | Android phones and tablets | Native ground control app for agents on the LAN or your tailnet, and direct flight controllers | [ADOSAndroidGCS](https://github.com/altnautica/ADOSAndroidGCS) |
 | ADOS Extensions | Drone Agent and Mission Control | First-party signed plugins, each with an agent half and a GCS half | [ADOSExtensions](https://github.com/altnautica/ADOSExtensions) |
 | ADOS MCP | Your machine | Model Context Protocol server that lets AI clients operate ADOS drones under scopes and a safety gate | [ADOS-MCP](https://github.com/altnautica/ADOS-MCP) |
 | Documentation | docs.altnautica.com | Public docs for every ADOS product | [Documentation](https://github.com/altnautica/Documentation) |
@@ -250,7 +250,7 @@ Reusable libraries from the ADOS Drone Agent, published on crates.io. Versioning
 - **Flight control:** Gamepad, HOTAS, RC transmitter, or keyboard input at 50 Hz.
 - **AI tuning:** PID and filter analysis with FFT-driven noise and motor-health diagnosis.
 - **3D simulation:** CesiumJS globe with real terrain and flight path replay.
-- **Fleet mode:** MQTT and Convex relay for multi-drone dashboards. Self-hostable end to end.
+- **Local-first:** no account, no backend. Data stays on your devices; remote reach is your own Tailscale network.
 - **License:** GPL-3.0-only.
 
 The browser side is TypeScript. The onboard agent it pairs with, [ADOS Drone Agent](https://github.com/altnautica/ADOSDroneAgent), is Rust-first, which is what carries the long-range link, HD video, and headless operation on small boards.
@@ -279,9 +279,15 @@ Real-time attitude, GPS, battery, EKF status, vibration, RSSI, and sensor health
 
 HMAC-SHA256 on every outbound MAVLink v2 frame. The 32-byte key lives only in your browser as a non-extractable Web Crypto key, and is enrolled with the flight controller once via `SETUP_SIGNING`. Flip require mode from the Configure tab Security panel to make the flight controller reject any unsigned command. ArduPilot 4.0 and newer supported today. See [docs](https://docs.altnautica.com/mission-control/mavlink-signing).
 
-### Connect locally or over the cloud
+### Connect on your network or over Tailscale
 
-ADOS is local-first. In field mode the GCS talks directly to hardware over WebSerial or WebSocket, or to an ADOS agent over the LAN by hostname or IP, with no cloud account. Cloud mode adds fleet management, mission sync, and MQTT telemetry relay for reaching drones across networks. When paired with ADOS Drone Agent, the GCS receives live telemetry at 2 Hz and faster and can send commands through the relay.
+ADOS is local-first. The GCS talks directly to hardware over WebSerial or WebSocket, or to an ADOS agent by its `.local` name or IP. Nodes on the same network show up in **Add a node** automatically; pairing takes one click and needs no account or code.
+
+For remote reach, open a node's **Remote access** page: install Tailscale on the node, log it in, and publish it over HTTPS on your tailnet. The node then answers at `https://<node>.<tailnet>.ts.net`, and Mission Control falls back to that address when the LAN path is gone. Telemetry, MAVLink, and video all ride that one HTTPS address.
+
+### Your data stays on your devices
+
+Paired nodes, flight history, flight logs, aircraft, batteries, signing keys, and settings are stored in your browser (or in the desktop app). Export a backup file from **Settings → Data** and import it on another machine; paired nodes are included only when you ask, since the backup then holds their access keys. To add one node to a second device, use **Share node**: it makes a link and QR code (`/pair#import=…`) that the other device opens to save the node.
 
 ### Manage a ground station
 
@@ -326,7 +332,8 @@ All optional. The GCS works fully offline for local FC configuration and field o
 
 | Service | Purpose | Required? |
 |---------|---------|-----------|
-| [Convex](https://convex.dev) | Cloud fleet management, auth, community features | No (field mode works without) |
+| [Tailscale](https://tailscale.com) | Remote reach to your nodes over your own tailnet | No (LAN works without) |
+| [Extension registry](https://registry.altnautica.com/v1/plugins) | Browsing extensions and the read-only "What's new" feed | No |
 | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (AWS Open Data) | Ground heights for terrain checks, follow-terrain patterns and the terrain profile | No (terrain checks report "unchecked" without network) |
 | [Cesium Ion](https://cesium.com/ion) | 3D terrain tiles and satellite imagery | No (uses ArcGIS terrain by default) |
 | [Groq](https://console.groq.com) | AI PID tuning analysis | No (AI features disabled without key) |
@@ -345,37 +352,9 @@ All optional. The GCS works fully offline for local FC configuration and field o
 | 3D simulation | CesiumJS |
 | Protocol | Custom MAVLink v2 and MSP v1/v2 binary parsers |
 | Transport | WebSocket, WebSerial, WebUSB |
-| Backend | Convex (optional, cloud fleet and community features) |
+| Storage | Browser storage (IndexedDB, localStorage); no backend |
 | Desktop | Electron 44 |
 | Language | TypeScript (strict) |
-
----
-
-## Deployer (`ados-deploy`)
-
-The stack ships with a full-screen terminal deployer that self-hosts the whole
-cloud stack (Convex + Mission Control + MQTT + video relay) in one guided flow,
-and also runs the web GCS, builds the desktop app, and manages a running stack.
-
-```bash
-# One-line convenience (clones the repo if needed, then launches the TUI):
-curl -sSL https://raw.githubusercontent.com/altnautica/ADOSMissionControlGCS/main/tools/deploy/deploy.sh | sh
-
-# Local-first, from a checkout:
-npm run deploy                    # interactive menu
-npm run deploy -- deploy          # deploy the self-hosted stack (wizard)
-npm run deploy -- deploy --plan   # preview the exact commands + files, run nothing
-npm run deploy -- status          # a running stack's containers + reach links
-```
-
-The interactive menu covers: deploy the stack, manage a running stack (status /
-logs / restart / upgrade / teardown), run the web GCS (dev), run demo mode,
-build / run the desktop app, a system check, and the drone-agent install
-one-liner. The primitive npm scripts (`dev`, `demo`, `build`, `desktop:*`,
-`convex:*`) are what the deployer shells out to.
-
-Prerequisites: Docker (with the daemon running) + Node 20+. See
-[SELFHOSTING.md](SELFHOSTING.md) for the full self-host walkthrough.
 
 ---
 
@@ -385,7 +364,7 @@ Prerequisites: Docker (with the daemon running) + Node 20+. See
 
 **WebSerial (USB):** Plug in your FC, open Mission Control in Chrome 89+, click connect, pick the port. No drivers needed.
 
-**ADOS agent (LAN):** Add a node by hostname or IP. Mission Control pairs with the agent directly over the local network. No cloud account required.
+**ADOS agent (LAN):** Add a node by hostname or IP. Nodes on the same network are discovered automatically; pairing is one click, with no account or code. Away from the network, add the node by its Tailscale HTTPS address (`https://<node>.<tailnet>.ts.net`).
 
 ---
 
@@ -401,68 +380,31 @@ macOS: the app is not code-signed yet, so right-click it, choose Open, then Open
 
 ---
 
-## Self-Hosted Web Server
+## Hosted and self-run
 
-A multi-stage `Dockerfile` ships at the repo root for running Mission Control as a long-lived web server (instead of the desktop app or local dev). Node 22 alpine base, Next.js standalone output, runs as an unprivileged user.
+[command.altnautica.com](https://command.altnautica.com) is the same app built with no backend. From an https page the browser can reach nodes published on your tailnet (`https://<node>.<tailnet>.ts.net`), an agent on this computer, demo drones, and USB devices. Plain-HTTP LAN agents need the desktop app or a copy you run yourself over HTTP.
 
-```bash
-docker build \
-  --build-arg NEXT_PUBLIC_CONVEX_URL=https://your-convex.example \
-  -t ados-mission-control .
-
-docker run -d \
-  -p 4000:4000 \
-  -e NEXT_PUBLIC_CONVEX_URL=https://your-convex.example \
-  --restart unless-stopped \
-  --name mission-control \
-  ados-mission-control
-```
-
-Open `http://localhost:4000`.
-
-**About `NEXT_PUBLIC_*` variables:** these get baked into the client JS bundle at build time. Pass them as `--build-arg` to `docker build` AND as `-e` to `docker run` (the runtime version is used by server components and route handlers). The Dockerfile declares each `NEXT_PUBLIC_*` as `ARG` plus `ENV` so build args propagate.
-
-**Container orchestrators and PaaS:** the image works with anything that can build a Dockerfile. Point your tool at this repo, set the build pack to Dockerfile, expose port 4000, and configure the env vars above. No special framework integration is needed.
-
-**Fronting with HTTPS:** the container serves plain HTTP on port 4000. Terminate TLS at any reverse proxy (Caddy, nginx, Traefik) or tunnel (Cloudflare Tunnel, Tailscale Funnel, ngrok). When fronting with a tunnel, route to `127.0.0.1:4000` rather than `localhost:4000`, since the standalone server binds IPv4 only.
-
-For self-hosting the supporting cloud relay (Convex, MQTT, and video relay), see [SELFHOSTING.md](SELFHOSTING.md).
-
----
-
-## Backend and Cloud Features
-
-Field mode works with no backend. Cloud features need a Convex deployment:
-
-```bash
-npx convex init
-npx @convex-dev/auth
-npx convex dev
-```
-
-Set `NEXT_PUBLIC_CONVEX_URL` in `.env.local`. The first user to sign up becomes admin.
-
-For self-hosted MQTT and video relay, run `npm run deploy -- deploy` for a guided wizard (port selection, conflict detection, config file generation, optional service start), or follow the manual steps in [SELFHOSTING.md](SELFHOSTING.md). Broker assets: [`tools/mqtt-bridge/`](tools/mqtt-bridge/); relay source: [`tools/video-relay/`](tools/video-relay/).
+To run your own copy (`npm run build && npm run start`, or the `Dockerfile`), and to serve it on your tailnet, see [SELFHOSTING.md](SELFHOSTING.md).
 
 ### Environment variables (`.env.local`)
 
-All variables are optional. Set them by editing `.env.local` directly (or re-run the deployer). The file is gitignored and never committed.
+All variables are optional. The file is gitignored and never committed.
 
 | Variable | Description |
 |----------|-------------|
 | `NEXT_PUBLIC_DEMO_MODE` | Enable demo mode with simulated drones |
-| `NEXT_PUBLIC_CONVEX_URL` | Convex backend URL for cloud fleet features |
+| `NEXT_PUBLIC_ADOS_REGISTRY_URL` | Extension registry and "What's new" feed (default `https://registry.altnautica.com`) |
+| `NEXT_PUBLIC_CESIUM_ION_TOKEN` | Cesium Ion token for 3D terrain and imagery |
 | `GITHUB_TOKEN` | Raises the PX4 releases API limit from 60 to 5000 req/hr. Server-side only: export it in the server shell rather than writing it into `.env` |
 | `GROQ_API_KEY` | AI PID tuning suggestions. Free at [console.groq.com](https://console.groq.com) |
-| `CESIUM_BASE_URL` | Self-hosted Cesium JS URL (falls back to CDN if unset) |
+| `CESIUM_BASE_URL` | Cesium JS URL served by you (falls back to CDN if unset) |
 
 ### Tools
 
 | Tool | Path | Description |
 |------|------|-------------|
 | SITL launcher | `tools/sitl/` | ArduPilot SITL plus TCP-to-WebSocket bridge |
-| MQTT broker | `tools/mqtt-bridge/` | Mosquitto broker config, ACL and credential-sync scripts (Docker Compose) |
-| Video relay | `tools/video-relay/` | RTSP-to-WebSocket fMP4 relay via ffmpeg (Docker Compose) |
+| MAVLink bridge | `tools/mavlink-bridge/` | TCP/UDP MAVLink to WebSocket bridge |
 
 ---
 

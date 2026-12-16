@@ -1,6 +1,5 @@
 /**
- * FleetNetworkPanel shows the broker the fleet bridges dial and the result of
- * a connection test, and renders no peer roster when the agent reports none.
+ * FleetNetworkPanel renders no peer roster when the agent reports none.
  *
  * @license GPL-3.0-only
  */
@@ -11,7 +10,7 @@ import { renderWithIntl } from "../../../helpers/intl-wrapper";
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
-    sel({ connected: false, mqttConnected: false }),
+    sel({ connected: false }),
 }));
 
 vi.mock("@/stores/fleet-network-store", () => ({
@@ -20,15 +19,6 @@ vi.mock("@/stores/fleet-network-store", () => ({
       peers: [],
       fetchPeers: vi.fn(),
     }),
-}));
-
-vi.mock("@/hooks/use-mqtt-broker-test", () => ({
-  useMqttBrokerTest: () => ({
-    brokerUrl: "wss://broker.example.com/mqtt",
-    testConnection: vi.fn(),
-    isTesting: false,
-    lastResult: { ok: false, message: "Connection test timed out", at: 1 },
-  }),
 }));
 
 vi.mock("@/components/command/system/shared", () => ({
@@ -42,12 +32,6 @@ vi.mock("@/components/command/system/shared", () => ({
 import { FleetNetworkPanel } from "@/components/command/system/FleetNetworkPanel";
 
 describe("FleetNetworkPanel", () => {
-  it("shows the dialled broker and the last test result", () => {
-    renderWithIntl(<FleetNetworkPanel />);
-    expect(screen.getByText("wss://broker.example.com/mqtt")).toBeDefined();
-    expect(screen.getByText("Connection test timed out")).toBeDefined();
-  });
-
   it("renders no peer roster when the agent reports no peers", () => {
     renderWithIntl(<FleetNetworkPanel />);
     expect(screen.queryByText("ADOS Peers")).toBeNull();

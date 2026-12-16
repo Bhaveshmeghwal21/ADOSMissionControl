@@ -16,7 +16,6 @@ import { agentMediaBase } from "@/lib/agent/video-url";
 import { whepKeyFor } from "@/lib/video/webrtc/whep-auth";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 
 /** The connected node's key for `whepUrl`, or null off that node's origin. */
 export function useConnectedWhepKey(whepUrl: string | null | undefined): string | null {
@@ -26,10 +25,10 @@ export function useConnectedWhepKey(whepUrl: string | null | undefined): string 
 }
 
 /**
- * A paired node's key for `whepUrl`, or null. The browser-local pairing record
- * wins over the cloud-mediated one, as in `resolvePairedApiKey`. The origin the
- * key may travel to is the node's own front at `lastIp`, the base the fleet
- * view resolved the node's relative WHEP path against.
+ * A paired node's key for `whepUrl`, or null, from the browser-local pairing
+ * record as in `resolvePairedApiKey`. The origin the key may travel to is the
+ * node's own media base (`agentMediaBase`), the base the fleet view resolved
+ * the node's relative WHEP path against.
  */
 export function usePairedWhepKey(
   deviceId: string,
@@ -39,8 +38,5 @@ export function usePairedWhepKey(
   const localKey = useLocalNodesStore(
     (s) => s.nodes.find((n) => n.deviceId === deviceId)?.apiKey || null,
   );
-  const cloudKey = usePairingStore(
-    (s) => s.pairedDrones.find((d) => d.deviceId === deviceId)?.apiKey || null,
-  );
-  return whepKeyFor(whepUrl, agentMediaBase(lastIp), localKey ?? cloudKey);
+  return whepKeyFor(whepUrl, agentMediaBase(deviceId, lastIp), localKey);
 }

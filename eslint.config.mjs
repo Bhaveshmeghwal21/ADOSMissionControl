@@ -84,8 +84,6 @@ const eslintConfig = [
   ...nextCoreWebVitals,
   {
     ignores: [
-      "convex/_generated/**",
-      "convex-tutorial/**",
       "coverage/**",
       "release/**",
       // Vendored, minified third-party bundles copied into public/ at build

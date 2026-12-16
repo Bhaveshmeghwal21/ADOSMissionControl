@@ -3,21 +3,23 @@
 /**
  * @module plugins/node-agent-reach
  * @description How the GCS reaches one node's agent for its plugins, whatever
- * the page origin: the node's own LAN address, or its ground station's WFB
- * relay-proxy when the drone has no address of its own. An HTTP page calls the
- * node directly; an HTTPS page cannot (mixed content) and goes through the
- * same-origin `/api/lan-pair/plugin` proxy instead. Inline GCS modules load
- * and talk to their agent half through this, in signed-in mode too.
+ * the page origin: the node's own address (LAN or Tailscale HTTPS), or its
+ * ground station's WFB relay-proxy when the drone has no address of its own.
+ * A base the browser fetches itself is called directly; a plain-HTTP node a
+ * secure page cannot fetch goes through the same-origin `/api/lan-pair/plugin`
+ * proxy instead. Inline GCS modules load and talk to their agent half through
+ * this.
  *
  * @license GPL-3.0-only
  */
 
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
-import { resolvePairedAgentUrl, resolvePairedApiKey } from "@/lib/agent/resolve-agent";
+import { resolveLanAgentUrl, resolvePairedAgentUrl, resolvePairedApiKey } from "@/lib/agent/resolve-agent";
 import { timedFetch } from "@/lib/agent/agent-client/timeout";
 import { PluginAgentClient, type AgentFetch } from "@/lib/agent/plugin-client";
 import { relayProxyBaseUrl, resolveRelayReach } from "@/lib/nodes/relay-reach";
+import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 
 /** One node's agent reach. */
 export interface NodeAgentReach {
@@ -29,19 +31,20 @@ export interface NodeAgentReach {
   peerDeviceId: string | null;
 }
 
-/** True when the page is served over HTTPS, where a plain-HTTP node is
- * unreachable from the browser. */
-export function isHttpsOrigin(): boolean {
-  return typeof window !== "undefined" && window.location.protocol === "https:";
+/** True when calls to `reach` ride the same-origin proxy: a plain-HTTP node
+ * this secure page cannot fetch direct. A plugin WebSocket cannot ride it. */
+export function reachNeedsProxy(reach: NodeAgentReach): boolean {
+  return viaSameOriginProxy(reach.hostUrl);
 }
 
 /**
  * The reach for `deviceId` (a bare agent device id): its own pairing record
- * first, else its ground station's relay. Null when this browser holds
+ * first (the base this page reaches direct, else the stored LAN host for the
+ * proxy), else its ground station's relay. Null when this browser holds
  * neither.
  */
 export function resolveNodeAgentReach(deviceId: string): NodeAgentReach | null {
-  const hostUrl = resolvePairedAgentUrl(deviceId);
+  const hostUrl = resolveLanAgentUrl(deviceId) ?? resolvePairedAgentUrl(deviceId);
   const apiKey = resolvePairedApiKey(deviceId);
   if (hostUrl && apiKey) return { hostUrl, apiKey, peerDeviceId: null };
   const entry = useNodeRegistryStore.getState().getEntry(nodeIdForDevice(deviceId));
@@ -56,8 +59,9 @@ export function resolveNodeAgentReach(deviceId: string): NodeAgentReach | null {
 }
 
 /**
- * A plugin client for `reach`. On an HTTPS page every call is rewritten onto
- * the same-origin plugin proxy; the pairing key still rides `X-ADOS-Key`.
+ * A plugin client for `reach`. When the reach needs the proxy every call is
+ * rewritten onto the same-origin plugin proxy; the pairing key still rides
+ * `X-ADOS-Key`. Direct calls carry the address-space declaration.
  */
 export function pluginClientForReach(reach: NodeAgentReach): PluginAgentClient {
   const base = (
@@ -69,7 +73,11 @@ export function pluginClientForReach(reach: NodeAgentReach): PluginAgentClient {
         })
       : reach.hostUrl
   ).replace(/\/$/, "");
-  if (!isHttpsOrigin()) return new PluginAgentClient(base, reach.apiKey);
+  if (!reachNeedsProxy(reach)) {
+    const direct: AgentFetch = (url, init, timeoutMs) =>
+      timedFetch(url, nodeFetchInit(String(url), init), timeoutMs);
+    return new PluginAgentClient(base, reach.apiKey, direct);
+  }
   const proxied: AgentFetch = (url, init, timeoutMs) => {
     // The client composed `<base>/api/plugins/...`; forward that path.
     const target = new URL(url.slice(base.length), "http://agent.invalid");

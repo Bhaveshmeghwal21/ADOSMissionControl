@@ -18,9 +18,6 @@
  * media/ICE candidates are gathered independently by mediamtx from the
  * drone's physical interfaces, so only the signaling host needs aligning.
  *
- * This mirrors what the cloud path already does via `resolveVideoUrls`
- * (status-mapper.ts) for the HTTPS/relay case; this is the local/HTTP twin.
- *
  * @license GPL-3.0-only
  */
 

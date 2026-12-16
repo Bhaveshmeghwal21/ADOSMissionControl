@@ -14,8 +14,6 @@ import { NextIntlClientProvider } from "next-intl";
 import messages from "../../../../locales/en.json";
 
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock("@/hooks/use-convex-skip-query", () => ({ useConvexSkipQuery: () => undefined }));
-vi.mock("convex/react", () => ({ useAction: () => vi.fn() }));
 
 const built: { baseUrl: string; opts: unknown }[] = [];
 vi.mock("@/lib/agent/client", () => ({
@@ -58,7 +56,7 @@ beforeEach(() => {
   built.length = 0;
   useBlackBoxStore.getState().clear();
   // Another node is the attached connection.
-  useAgentConnectionStore.setState({ nodeDeviceId: "other", agentUrl: "http://192.0.2.2:8080", client: null, cloudMode: false });
+  useAgentConnectionStore.setState({ nodeDeviceId: "other", agentUrl: "http://192.0.2.2:8080", client: null });
 });
 afterEach(() => {
   cleanup();

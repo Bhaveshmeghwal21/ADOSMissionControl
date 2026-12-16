@@ -18,7 +18,7 @@ import {
 } from "@/hooks/use-command-agent-fleet";
 import {
   useCommandFleetStore,
-  type CommandCloudStatus,
+  type CommandNodeStatus,
 } from "@/stores/command-fleet-store";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 
@@ -29,7 +29,6 @@ function makePaired(
 ): FleetNodeEntry {
   return {
     _id: `id-${overrides.deviceId}`,
-    userId: "user-1",
     name: overrides.deviceId,
     apiKey: "key",
     pairedAt: NOW,
@@ -41,8 +40,8 @@ function makePaired(
 }
 
 function makeStatus(
-  overrides: Partial<CommandCloudStatus> & Pick<CommandCloudStatus, "deviceId">,
-): CommandCloudStatus {
+  overrides: Partial<CommandNodeStatus> & Pick<CommandNodeStatus, "deviceId">,
+): CommandNodeStatus {
   return {
     updatedAt: NOW,
     lastIp: "192.168.1.50",
@@ -51,8 +50,8 @@ function makeStatus(
   };
 }
 
-function seed(rows: CommandCloudStatus[]): void {
-  useCommandFleetStore.getState().setCloudStatuses(rows);
+function seed(rows: CommandNodeStatus[]): void {
+  useCommandFleetStore.getState().setNodeStatuses(rows);
 }
 
 afterEach(() => {
@@ -210,7 +209,7 @@ const FUNNELED_URL = "http://192.168.1.50:8889/main/whep";
 
 /** A relayed drone's funneled feed row points at the ground node's WHEP with no
  * direct reach of its own (no lastIp), so it resolves to the funneled URL. */
-function funneledRow(deviceId: string): CommandCloudStatus {
+function funneledRow(deviceId: string): CommandNodeStatus {
   return makeStatus({
     deviceId,
     lastIp: undefined,

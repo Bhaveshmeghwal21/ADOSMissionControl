@@ -21,12 +21,11 @@ vi.hoisted(() => {
   }
 });
 
-import { usePairingStore } from "@/stores/pairing-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 /**
- * The pairing store and the ambient agent connection hold an agent key in
- * memory only: nothing they do writes it to web storage, where every script
+ * The ambient agent connection holds an agent key in memory only: nothing it
+ * does writes it to web storage, where every script
  * on the page could read it. (Paired LAN nodes keep their key in the
  * local-nodes store by design so they can reconnect offline; that store is
  * not covered here.)
@@ -41,28 +40,10 @@ function webStorageText(): string {
 }
 
 afterEach(() => {
-  usePairingStore.getState().clear();
   useAgentConnectionStore.getState().setApiKey(null);
 });
 
 describe("agent keys stay out of web storage", () => {
-  it("pairing a drone, renaming and selecting it never persists its key", () => {
-    const pairing = usePairingStore.getState();
-    pairing.setPairedDrones([
-      {
-        _id: "d1",
-        deviceId: "dev-1",
-        name: "Alpha",
-        apiKey: SECRET,
-      } as Parameters<typeof pairing.setPairedDrones>[0][number],
-    ]);
-    pairing.updatePairedDroneName("d1", "Bravo");
-    pairing.selectPairedDrone("d1");
-
-    expect(usePairingStore.getState().pairedDrones[0]?.apiKey).toBe(SECRET);
-    expect(webStorageText()).not.toContain(SECRET);
-  });
-
   it("setting the ambient connection's key never persists it", () => {
     useAgentConnectionStore.getState().setApiKey(SECRET);
 

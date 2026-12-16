@@ -1,8 +1,7 @@
 /**
  * @module PluginInstallDialogTest
- * @description Covers the dual-transport install flow: path selection,
- * LAN-direct happy path, cloud-relay happy path, force-cloud override,
- * and LAN failover to cloud on timeout.
+ * @description Covers the install transport: target resolution, the
+ * agent upload happy path, and how each failure is classified.
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -17,39 +16,17 @@ vi.mock("@/stores/local-nodes-store", () => {
       getState: () => state,
       setState: (patch: Partial<typeof state>) => Object.assign(state, patch),
     },
-  };
-});
-
-vi.mock("@/stores/pairing-store", () => {
-  const state = {
-    pairedDrones: [] as Array<Record<string, unknown>>,
-  };
-  return {
-    usePairingStore: {
-      getState: () => ({
-        ...state,
-        clear: () => {
-          state.pairedDrones = [];
-        },
-      }),
-      setState: (patch: Partial<typeof state>) => Object.assign(state, patch),
-    },
+    useLiveBaseStore: { getState: () => ({ base: {} }) },
   };
 });
 
 import {
   installLanDirect,
-  shouldFailover,
   LanDirectError,
 } from "@/components/plugins/transports/lan-direct";
-import {
-  installCloudRelay,
-  type CreateJobMutation,
-} from "@/components/plugins/transports/cloud-relay";
 import { resolveLanTarget } from "@/components/plugins/transports/resolve-lan-url";
 import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 
 const ORIGINAL_FETCH = globalThis.fetch;
 
@@ -57,7 +34,6 @@ afterEach(() => {
   globalThis.fetch = ORIGINAL_FETCH;
   vi.useRealTimers();
   useLocalNodesStore.setState({ nodes: [] });
-  usePairingStore.setState({ pairedDrones: [] });
 });
 
 function fakeFile(name = "foo.adosplug", size = 256): File {
@@ -135,30 +111,6 @@ describe("resolveLanTarget", () => {
       apiKey: "k1",
     });
   });
-
-  it("falls back to paired-drone store when no local node matches", () => {
-    Object.defineProperty(window, "location", {
-      value: { protocol: "http:" },
-      writable: true,
-    });
-    usePairingStore.setState({
-      pairedDrones: [
-        {
-          _id: "row-1",
-          userId: "u",
-          deviceId: "drone-2",
-          name: "Drone 2",
-          apiKey: "k2",
-          mdnsHost: "drone-2.local",
-          pairedAt: 0,
-        },
-      ],
-    });
-    expect(resolveLanTarget("drone-2")).toEqual({
-      url: "http://drone-2.local:8080",
-      apiKey: "k2",
-    });
-  });
 });
 
 describe("installLanDirect", () => {
@@ -212,7 +164,7 @@ describe("installLanDirect", () => {
     expect(new Headers(calls[0]!.init?.headers).get("X-ADOS-Key")).toBe("k1");
     expect(calls[1]!.url).toBe("http://drone.local:8080/api/plugins/com.example.hello/enable");
     expect(calls[1]!.init?.method).toBe("POST");
-    expect(result).toMatchObject({ transport: "lan", jobId: "job-xyz", enabledOnAgent: true });
+    expect(result).toMatchObject({ jobId: "job-xyz", enabledOnAgent: true });
     expect(result.notice).toBeUndefined();
     // The route answers only after the agent's 300 s wheel install.
     expect(deadlines[0]).toBeGreaterThan(300_000);
@@ -234,7 +186,7 @@ describe("installLanDirect", () => {
     expect(result.notice).toMatch(/did not enable it/);
   });
 
-  it("reads a timeout as an unknown outcome and never fails over", async () => {
+  it("reads a timeout as an unknown outcome", async () => {
     globalThis.fetch = (async () => {
       throw new DOMException("The operation timed out.", "TimeoutError");
     }) as typeof fetch;
@@ -249,7 +201,6 @@ describe("installLanDirect", () => {
     expect(err).toBeInstanceOf(LanDirectError);
     expect((err as LanDirectError).cause).toBe("timeout");
     expect((err as LanDirectError).message).toMatch(/may still be running/);
-    expect(shouldFailover(err as LanDirectError)).toBe(false);
   });
 
   it("rejects without a pairing key", async () => {
@@ -263,7 +214,7 @@ describe("installLanDirect", () => {
     ).rejects.toBeInstanceOf(LanDirectError);
   });
 
-  it("translates network errors into a failover-eligible LanDirectError", async () => {
+  it("translates network errors into a network LanDirectError", async () => {
     globalThis.fetch = (async () => {
       throw new TypeError("Failed to fetch");
     }) as typeof fetch;
@@ -279,11 +230,10 @@ describe("installLanDirect", () => {
     } catch (err) {
       expect(err).toBeInstanceOf(LanDirectError);
       expect((err as LanDirectError).cause).toBe("network");
-      expect(shouldFailover(err as LanDirectError)).toBe(true);
     }
   });
 
-  it("treats 5xx as failover-eligible and 4xx as terminal", async () => {
+  it("classifies 5xx and 4xx answers by cause", async () => {
     globalThis.fetch = (async () =>
       new Response("nope", { status: 503 })) as typeof fetch;
     try {
@@ -295,7 +245,6 @@ describe("installLanDirect", () => {
       });
     } catch (err) {
       expect((err as LanDirectError).cause).toBe("server-5xx");
-      expect(shouldFailover(err as LanDirectError)).toBe(true);
     }
 
     globalThis.fetch = (async () =>
@@ -309,60 +258,7 @@ describe("installLanDirect", () => {
       });
     } catch (err) {
       expect((err as LanDirectError).cause).toBe("server-4xx");
-      expect(shouldFailover(err as LanDirectError)).toBe(false);
     }
-  });
-});
-
-describe("installCloudRelay", () => {
-  it("walks generate -> upload -> verify -> createJob and returns the cloud job id", async () => {
-    const generateUploadUrl = vi.fn(async () => "https://example.com/upload");
-    const verifyArchive = vi.fn(async () => "archive-xyz");
-    const createJob: ReturnType<typeof vi.fn<CreateJobMutation>> = vi.fn(
-      async () => "job-cloud-1",
-    );
-    globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ storageId: "stor-1" }), {
-        status: 200,
-      })) as typeof fetch;
-
-    const result = await installCloudRelay({
-      ...ctx(),
-      generateUploadUrl,
-      verifyArchive,
-      createJob,
-      manifestHash: "abc",
-    });
-
-    expect(generateUploadUrl).toHaveBeenCalledOnce();
-    expect(verifyArchive).toHaveBeenCalledOnce();
-    expect(createJob).toHaveBeenCalledOnce();
-    expect(createJob.mock.calls[0]?.[0]?.archiveId).toBe("archive-xyz");
-    expect(result.transport).toBe("cloud");
-    expect(result.jobId).toBe("job-cloud-1");
-  });
-
-  it("computes a stable sha256 over the uploaded blob", async () => {
-    const generateUploadUrl = vi.fn(async () => "https://example.com/upload");
-    let seenSha: string | undefined;
-    const verifyArchive = vi.fn(async (args: { sha256: string }) => {
-      seenSha = args.sha256;
-      return "archive-xyz";
-    });
-    const createJob = vi.fn(async () => "job-cloud-1");
-    globalThis.fetch = (async () =>
-      new Response(JSON.stringify({ storageId: "stor-1" }), {
-        status: 200,
-      })) as typeof fetch;
-
-    await installCloudRelay({
-      ...ctx(),
-      generateUploadUrl,
-      verifyArchive,
-      createJob,
-      manifestHash: "abc",
-    });
-    expect(seenSha).toMatch(/^[0-9a-f]{64}$/);
   });
 });
 

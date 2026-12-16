@@ -20,7 +20,7 @@ export function openConnectFc(): void {
 
 /** Open the Pair-a-Node dialog (companion-computer agent pairing). */
 export function openPairNode(): void {
-  usePairDialogStore.getState().openDialog("add");
+  usePairDialogStore.getState().openDialog();
 }
 
 /**
@@ -40,17 +40,12 @@ export function removeFocusedLocalNode(): void {
 }
 
 /**
- * Re-establish the live agent link. In cloud mode this re-subscribes to the
- * heartbeat (same path as StaleBanner); in LAN mode it re-runs the poll loop
- * against the cached agent URL. Returns false when there is nothing to retry,
+ * Re-establish the live agent link by re-running the poll loop against the
+ * cached agent URL. Returns false when there is nothing to retry,
  * so the caller can fall back to the pairing wizard.
  */
 export function reconnectAgent(): boolean {
   const state = useAgentConnectionStore.getState();
-  if (state.cloudMode && state.cloudDeviceId) {
-    state.connectCloud(state.cloudDeviceId);
-    return true;
-  }
   if (state.agentUrl) {
     void state.connect(state.agentUrl, state.apiKey);
     return true;

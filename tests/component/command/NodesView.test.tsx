@@ -34,13 +34,6 @@ vi.hoisted(() => {
   });
 });
 
-// The board's command lane holds a Convex mutation handle; the tests drive the
-// LAN lane, so the queue is simply absent.
-vi.mock("convex/react", () => ({ useMutation: () => vi.fn() }));
-vi.mock("@/hooks/use-convex-available", () => ({
-  useConvexAvailable: () => false,
-}));
-
 import { renderWithIntl } from "../../helpers/intl-wrapper";
 import { NodesView } from "@/components/command/nodes-view/NodesView";
 import { registerBuiltins } from "@/lib/skills";
@@ -52,7 +45,6 @@ const NOW = Date.now();
 
 const DRONE: FleetNodeEntry = {
   _id: "node:alpha",
-  userId: "local",
   deviceId: "alpha",
   name: "Alpha",
   apiKey: "key-alpha",
@@ -66,7 +58,6 @@ const DRONE: FleetNodeEntry = {
 
 const GROUND: FleetNodeEntry = {
   _id: "node:bravo",
-  userId: "local",
   deviceId: "bravo",
   name: "Bravo",
   apiKey: "",
@@ -77,7 +68,7 @@ const GROUND: FleetNodeEntry = {
   isLocal: false,
 } as FleetNodeEntry;
 
-/** A drone with no LAN credentials and no cloud queue: unreachable. */
+/** A drone with no LAN or tailnet credentials: unreachable. */
 const UNREACHABLE_DRONE: FleetNodeEntry = {
   ...GROUND,
   _id: "node:delta",
@@ -99,7 +90,6 @@ const SILENT_SINCE = NOW - 10 * 60_000;
  */
 const OFFLINE_DRONE: FleetNodeEntry = {
   _id: "node:charlie",
-  userId: "local",
   deviceId: "charlie",
   name: "Charlie",
   apiKey: "key-charlie",
@@ -146,7 +136,7 @@ beforeEach(() => {
   // command lane at all.
   useLocalNodesStore.setState({ nodes: [lanNode("alpha"), lanNode("charlie")] });
   useCommandFleetStore.setState({
-    cloudStatuses: {
+    nodeStatuses: {
       alpha: {
         deviceId: "alpha",
         updatedAt: NOW,
@@ -178,7 +168,7 @@ describe("NodesView", () => {
     renderBoard();
 
     expect(within(rowFor("Alpha")).getByText("Direct · LAN")).toBeTruthy();
-    // No LAN credentials and no cloud queue: unreachable, not "cloud".
+    // No LAN or tailnet credentials: unreachable.
     expect(within(rowFor("Bravo")).getByText("Unreachable")).toBeTruthy();
   });
 

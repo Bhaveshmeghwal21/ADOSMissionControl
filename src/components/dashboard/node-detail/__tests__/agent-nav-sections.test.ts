@@ -105,7 +105,7 @@ describe("resolveAgentNav", () => {
       "networking",
       "fleet",
       "videoVision",
-      "cloud",
+      "remoteAccess",
       "system",
       "software",
     ]);
@@ -119,7 +119,7 @@ describe("resolveAgentNav", () => {
       ["network", "wifi", "mac-pin", "discovery", "mavlink"],
       ["swarm"],
       ["cameras", "vision"],
-      ["cloud"],
+      ["remote-access"],
       ["region", "self-heal", "security", "advanced"],
       ["plugins"],
     ]);

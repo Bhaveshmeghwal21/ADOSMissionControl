@@ -76,11 +76,7 @@ function makeClaims(over: Partial<TokenClaims>): TokenClaims {
 }
 
 describe("classifyIssuer", () => {
-  it("splits cloud / agent / local issuers", () => {
-    expect(classifyIssuer("cloud:user-1")).toEqual({
-      kind: "cloud",
-      subject: "user-1",
-    });
+  it("splits agent / local issuers", () => {
     expect(classifyIssuer("agent:drone-1")).toEqual({
       kind: "agent",
       subject: "drone-1",
@@ -89,6 +85,7 @@ describe("classifyIssuer", () => {
   });
   it("rejects unknown issuer", () => {
     expect(() => classifyIssuer("nope")).toThrow(TokenInvalid);
+    expect(() => classifyIssuer("cloud:user-1")).toThrow(TokenInvalid);
   });
 });
 
@@ -141,7 +138,7 @@ describe("verifyToken HMAC", () => {
   });
 
   it("accepts a token signed with the previous key after a rotation", async () => {
-    const claims = makeClaims({ iss: "cloud:user-1" });
+    const claims = makeClaims({ iss: "agent:drone-id-1" });
     const token = await mintToken(claims, wrongSecret);
     const result = await verifyToken(
       token,
@@ -176,7 +173,7 @@ describe("verifyToken HMAC", () => {
   });
 
   it("rejects an agent id mismatch when issuer is not local", async () => {
-    const claims = makeClaims({ iss: "cloud:user-1" });
+    const claims = makeClaims({ iss: "agent:drone-id-1" });
     const token = await mintToken(claims, secret);
     await expect(
       verifyToken(

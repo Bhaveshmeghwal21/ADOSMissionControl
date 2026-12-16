@@ -24,7 +24,6 @@ import { useFlightPlanOptions } from "@/hooks/use-rtl-return-context";
 import { useSimCamera } from "@/hooks/use-sim-camera";
 import { useSimAutoFollow } from "@/hooks/use-sim-auto-follow";
 import { useSimCompletion } from "@/hooks/use-sim-completion";
-import { useConvexAvailable } from "@/hooks/use-convex-available";
 
 import { MapPin } from "lucide-react";
 import CesiumScene from "./CesiumScene";
@@ -44,7 +43,6 @@ import { MapControlsPanel } from "./MapControlsPanel";
 import { MissionWarningBanner } from "./MissionWarningBanner";
 import { SimCameraCluster } from "./SimCameraCluster";
 import { SimBottomDock } from "./SimBottomDock";
-import { ConvexCesiumToken } from "./ConvexCesiumToken";
 import { useResolvedMissionPath } from "./use-resolved-mission-path";
 import { ViewerFailedCard } from "./ViewerFailedCard";
 
@@ -62,13 +60,7 @@ export function SimulationViewer({ waypoints, defaultSpeed, defaultFrame }: Simu
   const [viewerError, setViewerError] = useState<string | null>(null);
   // Bumped by Retry: a new key remounts the Cesium scene from scratch.
   const [sceneAttempt, setSceneAttempt] = useState(0);
-  const convexAvailable = useConvexAvailable();
-  const [cesiumToken, setCesiumToken] = useState<string | undefined>(undefined);
-  const handleCesiumToken = useCallback((t: string | null) => {
-    setCesiumToken(t ?? undefined);
-  }, []);
-  const effectiveCesiumToken =
-    cesiumToken ?? process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN ?? undefined;
+  const effectiveCesiumToken = process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN || undefined;
 
   // Map control settings
   const cesiumImageryMode = useSettingsStore((s) => s.cesiumImageryMode);
@@ -143,7 +135,6 @@ export function SimulationViewer({ waypoints, defaultSpeed, defaultFrame }: Simu
 
   return (
     <div className="@container flex-1 relative min-w-0 h-full">
-      {convexAvailable && <ConvexCesiumToken onToken={handleCesiumToken} />}
       <CesiumScene
         key={sceneAttempt}
         cesiumToken={effectiveCesiumToken}

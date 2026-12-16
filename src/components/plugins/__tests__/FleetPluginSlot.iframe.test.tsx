@@ -3,8 +3,8 @@
  *
  * End-to-end render test: a fleet contribution mounts a REAL sandboxed iframe
  * through the real `<PluginSlot>` + `<PluginIframeHost>` (no slot stub). Proves
- * the fleet host actually renders a contribution, not a placeholder. Convex is
- * absent so the slot takes the validator-off (`PluginSlotMountPlain`) branch.
+ * the fleet host actually renders a contribution, not a placeholder. The slot
+ * takes the validator-off (`PluginSlotMountPlain`) branch.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";

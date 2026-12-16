@@ -42,7 +42,6 @@ const DEV = "drone-x";
 function node(over: Partial<FleetNodeEntry> = {}): FleetNodeEntry {
   return {
     _id: `node:${DEV}`,
-    userId: "relayed",
     deviceId: DEV,
     name: "Drone X",
     apiKey: "",
@@ -75,9 +74,6 @@ describe("selectNode — a relayed node reaches its agent through its ground sta
     const connect = vi
       .spyOn(useAgentConnectionStore.getState(), "connect")
       .mockResolvedValue(undefined);
-    const connectCloud = vi
-      .spyOn(useAgentConnectionStore.getState(), "connectCloud")
-      .mockImplementation(() => {});
     const disconnect = vi
       .spyOn(useAgentConnectionStore.getState(), "disconnect")
       .mockImplementation(() => {});
@@ -89,7 +85,6 @@ describe("selectNode — a relayed node reaches its agent through its ground sta
       onError,
     });
 
-    expect(connectCloud).not.toHaveBeenCalled();
     expect(connect).toHaveBeenCalledWith(
       `http://192.168.1.50:8080/api/v1/ground-station/relay-proxy/${DEV}`,
       "gs-key",
@@ -104,14 +99,10 @@ describe("selectNode — a relayed node reaches its agent through its ground sta
   });
 
   it("refuses when the relaying ground station is not paired on this browser", async () => {
-    // No local node for `gs-1`: there is no relay-proxy host to dial, and a
-    // cloud subscription would wait on a row that never appears.
+    // No local node for `gs-1`: there is no relay-proxy host to dial.
     const connect = vi
       .spyOn(useAgentConnectionStore.getState(), "connect")
       .mockResolvedValue(undefined);
-    const connectCloud = vi
-      .spyOn(useAgentConnectionStore.getState(), "connectCloud")
-      .mockImplementation(() => {});
     const disconnect = vi
       .spyOn(useAgentConnectionStore.getState(), "disconnect")
       .mockImplementation(() => {});
@@ -124,7 +115,6 @@ describe("selectNode — a relayed node reaches its agent through its ground sta
     });
 
     expect(connect).not.toHaveBeenCalled();
-    expect(connectCloud).not.toHaveBeenCalled();
     // The row is still selected and the previous node's connection is still
     // torn down: the operator can look at the funneled feed.
     expect(select).toHaveBeenCalledWith(`node:${DEV}`);
@@ -142,45 +132,23 @@ describe("selectNode — a relayed node reaches its agent through its ground sta
     vi.restoreAllMocks();
   });
 
-  it("connects a cloud-paired node over the relay as before", async () => {
-    const connectCloud = vi
-      .spyOn(useAgentConnectionStore.getState(), "connectCloud")
-      .mockImplementation(() => {});
+  it("refuses a node with no pairing on this browser", async () => {
+    const connect = vi
+      .spyOn(useAgentConnectionStore.getState(), "connect")
+      .mockResolvedValue(undefined);
     vi.spyOn(useAgentConnectionStore.getState(), "disconnect").mockImplementation(
       () => {},
     );
     const onError = vi.fn();
 
-    const outcome = await selectNode(node({ convexId: "row1" }), {
+    const outcome = await selectNode(node({ reachedVia: "node:gs-1", isRelayed: false }), {
       onFocusAgent: () => {},
       onError,
     });
 
-    expect(connectCloud).toHaveBeenCalledWith(DEV);
-    expect(onError).not.toHaveBeenCalled();
-    // A cloud selection has no LAN client by design; the open subscription is
-    // the connection.
-    expect(outcome).toBe("cloud");
-
-    vi.restoreAllMocks();
-  });
-
-  it("connects a node that is relay-visible but also paired directly", async () => {
-    // The relay hop rides along as provenance. The direct pairing is the reach,
-    // so the resolver does not report relay-only and the connection opens.
-    const connectCloud = vi
-      .spyOn(useAgentConnectionStore.getState(), "connectCloud")
-      .mockImplementation(() => {});
-    vi.spyOn(useAgentConnectionStore.getState(), "disconnect").mockImplementation(
-      () => {},
-    );
-
-    await selectNode(
-      node({ convexId: "row1", reachedVia: "node:gs-1", isRelayed: false }),
-      { onFocusAgent: () => {} },
-    );
-
-    expect(connectCloud).toHaveBeenCalledWith(DEV);
+    expect(outcome).toBe("blocked");
+    expect(connect).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith("not_paired");
 
     vi.restoreAllMocks();
   });

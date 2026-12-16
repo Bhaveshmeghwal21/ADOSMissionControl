@@ -5,7 +5,7 @@
  * @description The live node-to-node reach graph — the fleet's connection fabric
  * drawn as vertices and edges converging on the GCS at the centre.
  *
- * A solid edge is a data path (LAN / cloud / a directly-connected board); a
+ * A solid edge is a data path (LAN / tailnet / a directly-connected board); a
  * dashed edge is a mesh / relay stream. Colour names the bearer. A relay stream
  * animates a flow toward the sink ONLY when it is a proven, live link — a
  * received-side frame was heard — and never when the operator prefers reduced
@@ -43,7 +43,7 @@ const SIZE = 320;
 const BEARER_STROKE: Record<NodeBearerKind, string> = {
   lan: "var(--color-status-success)",
   wfb: "var(--color-status-warning)",
-  cloud: "var(--color-accent-primary)",
+  tailnet: "var(--color-accent-primary)",
   "direct-fc": "var(--node-accent-fc)",
   none: "var(--color-text-tertiary)",
 };

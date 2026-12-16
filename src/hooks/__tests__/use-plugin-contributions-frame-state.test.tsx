@@ -9,32 +9,28 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 
-const { acquire } = vi.hoisted(() => ({
+const { acquire, ROWS } = vi.hoisted(() => ({
   acquire: { reject: false },
+  ROWS: [
+    {
+      installId: "inst-1",
+      pluginId: "com.example.frame",
+      version: "1.0.0",
+      name: "Frame Ext",
+      grantedCaps: [],
+      gcsContributes: [{ slot: "node.detail.tab", panelId: "tab", title: "Frame Ext" }],
+      bundle: {
+        kind: "agent",
+        isolation: "iframe",
+        agentUrl: "http://192.168.1.50:8080",
+        apiKey: "k",
+        entrypoint: "gcs/frame.js",
+      },
+    },
+  ],
 }));
 
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: true }),
-}));
-const ROWS = [
-  {
-    installId: "inst-1",
-    pluginId: "com.example.frame",
-    version: "1.0.0",
-    name: "Frame Ext",
-    grantedCaps: [],
-    gcsContributes: [{ slot: "node.detail.tab", panelId: "tab", title: "Frame Ext" }],
-    gcsIsolation: "iframe",
-    bundleUrl: "https://bundles.example.com/frame.js",
-  },
-];
-vi.mock("@/hooks/use-convex-skip-query", () => ({ useConvexSkipQuery: () => ROWS }));
-vi.mock("@/hooks/use-local-agent-plugins", () => ({ useLocalAgentPlugins: () => null }));
-vi.mock("convex/react", () => {
-  const convex = { query: () => Promise.resolve(null) };
-  return { useConvex: () => convex };
-});
+vi.mock("@/hooks/use-local-agent-plugins", () => ({ useLocalAgentPlugins: () => ROWS }));
 vi.mock("next-intl", () => {
   const t = (key: string) => key;
   return { useTranslations: () => t };

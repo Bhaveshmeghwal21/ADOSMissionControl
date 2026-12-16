@@ -46,7 +46,7 @@ export interface DroneVision {
 
 /** The agent device id behind a fleet drone id. */
 export function useDroneNodeId(droneId: string): string | null {
-  return useFleetDrones((drones) => drones.find((d) => d.id === droneId)?.cloudDeviceId ?? null);
+  return useFleetDrones((drones) => drones.find((d) => d.id === droneId)?.directDeviceId ?? null);
 }
 
 export function useDroneVision(droneId: string): DroneVision {

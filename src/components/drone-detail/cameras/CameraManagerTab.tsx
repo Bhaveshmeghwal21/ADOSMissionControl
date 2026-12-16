@@ -65,7 +65,7 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
   // The node's own agent identity: a node page never borrows the attached
   // connection of another node.
   const nodeDeviceId = useFleetDrones(
-    (drones) => drones.find((d) => d.id === droneId)?.cloudDeviceId ?? null,
+    (drones) => drones.find((d) => d.id === droneId)?.directDeviceId ?? null,
   );
   // Every roster write restarts the video pipeline; while the drone may be
   // armed each one asks first so the operator does not lose video by surprise.
@@ -79,7 +79,6 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
     armState === "armed" ? t("confirm.armedMessage") : t("confirm.armedUnknownMessage");
   const direct = useNodeDirectAgent(nodeDeviceId);
   const client = direct?.client ?? null;
-  const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
   const videoStreams = useAgentCapabilitiesStore(
     (s) => selectDeviceCapabilities(s, nodeDeviceId)?.videoStreams,
   );
@@ -223,12 +222,12 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
   // LAN URL), and never in demo mode (no real stream).
   const whepById = useMemo(() => {
     const map = new Map<string, string>();
-    if (cloudMode || isDemoMode()) return map;
+    if (isDemoMode()) return map;
     for (const s of videoStreams ?? []) {
       if (s.whepUrl && s.live !== false) map.set(s.id, s.whepUrl);
     }
     return map;
-  }, [videoStreams, cloudMode]);
+  }, [videoStreams]);
 
   const whepFor = useCallback(
     (cam: RosterCamera): string | null => {
@@ -308,11 +307,6 @@ export function CameraManagerTab({ droneId }: { droneId: string }) {
       </header>
 
       <div className="flex-1 space-y-6 overflow-y-auto p-4">
-        {cloudMode && client ? (
-          <p className="rounded border border-border-default bg-bg-tertiary/40 px-3 py-2 text-[11px] text-text-tertiary">
-            {t("readOnlyNotice")}
-          </p>
-        ) : null}
 
         {error ? (
           <div className="rounded border border-status-error/40 bg-status-error/10 px-3 py-2 text-xs text-status-error">

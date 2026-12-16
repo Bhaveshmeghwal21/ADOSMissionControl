@@ -1,10 +1,10 @@
 {
   "compilerOptions": {
-    /* ES2022, matching electron/ and the three tools/ projects; convex/ is
-     * ESNext because Convex requires it. This project was the last one left on
-     * the Next scaffold default of ES2017, which was never a decision and was
-     * incoherent with the `lib` below: the checker was told every modern API
-     * exists while the emitter was told to downlevel to 2017.
+    /* ES2022, matching electron/ and the tools/ projects. This project was
+     * the last one left on the Next scaffold default of ES2017, which was
+     * never a decision and was incoherent with the `lib` below: the checker
+     * was told every modern API exists while the emitter was told to
+     * downlevel to 2017.
      *
      * `target` here governs `tsc --noEmit` only. Next transpiles with SWC
      * against its own browser targets and does not read this value -- verified
@@ -45,5 +45,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "convex", "tools", "cli", "electron", "dist-electron"]
+  "exclude": ["node_modules", "tools", "cli", "electron", "dist-electron"]
 }

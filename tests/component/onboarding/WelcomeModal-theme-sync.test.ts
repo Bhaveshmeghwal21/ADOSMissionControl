@@ -13,19 +13,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   pushThemeToAllAgents,
   type AgentTheme,
+  type ThemeSyncTarget,
 } from "@/lib/agent/theme-sync";
-import type { PairedDrone } from "@/stores/pairing-store";
 
-function drone(overrides: Partial<PairedDrone>): PairedDrone {
+function drone(overrides: Partial<ThemeSyncTarget>): ThemeSyncTarget {
   return {
-    _id: overrides._id ?? "id-1",
-    userId: overrides.userId ?? "u-1",
     deviceId: overrides.deviceId ?? "dev-1",
-    name: overrides.name ?? "Drone",
     apiKey: overrides.apiKey ?? "k-1",
-    pairedAt: overrides.pairedAt ?? Date.now(),
     mdnsHost: overrides.mdnsHost,
-    lastIp: overrides.lastIp,
+    ipv4: overrides.ipv4,
   };
 }
 
@@ -39,9 +35,9 @@ describe("pushThemeToAllAgents", () => {
   });
 
   it("pushes the theme to every reachable agent", async () => {
-    const drones: PairedDrone[] = [
+    const drones: ThemeSyncTarget[] = [
       drone({ deviceId: "a", mdnsHost: "testnode" }),
-      drone({ deviceId: "b", lastIp: "192.168.1.42" }),
+      drone({ deviceId: "b", ipv4: "192.168.1.42" }),
     ];
 
     const result = await pushThemeToAllAgents(drones, "light", {
@@ -56,7 +52,7 @@ describe("pushThemeToAllAgents", () => {
   });
 
   it("normalises bare mDNS hostnames by appending .local", async () => {
-    const drones: PairedDrone[] = [drone({ mdnsHost: "testnode" })];
+    const drones: ThemeSyncTarget[] = [drone({ mdnsHost: "testnode" })];
 
     await pushThemeToAllAgents(drones, "dark", {
       clientFactory: factory as never,
@@ -66,8 +62,8 @@ describe("pushThemeToAllAgents", () => {
     expect(baseUrl).toBe("http://testnode.local:8080");
   });
 
-  it("skips drones that lack both mdnsHost and lastIp", async () => {
-    const drones: PairedDrone[] = [drone({ mdnsHost: undefined, lastIp: undefined })];
+  it("skips drones that lack both mdnsHost and ipv4", async () => {
+    const drones: ThemeSyncTarget[] = [drone({ mdnsHost: undefined, ipv4: undefined })];
 
     const result = await pushThemeToAllAgents(drones, "dark", {
       clientFactory: factory as never,
@@ -79,9 +75,9 @@ describe("pushThemeToAllAgents", () => {
   });
 
   it("captures one agent's failure without aborting the others", async () => {
-    const drones: PairedDrone[] = [
-      drone({ deviceId: "ok", lastIp: "10.0.0.1" }),
-      drone({ deviceId: "bad", lastIp: "10.0.0.2" }),
+    const drones: ThemeSyncTarget[] = [
+      drone({ deviceId: "ok", ipv4: "10.0.0.1" }),
+      drone({ deviceId: "bad", ipv4: "10.0.0.2" }),
     ];
 
     let call = 0;
@@ -109,7 +105,7 @@ describe("pushThemeToAllAgents", () => {
     // responsibility to skip when the user picked "auto". This test
     // documents that contract by reaffirming the helper has no
     // implicit "auto" branch.
-    const drones: PairedDrone[] = [drone({ lastIp: "10.0.0.1" })];
+    const drones: ThemeSyncTarget[] = [drone({ ipv4: "10.0.0.1" })];
     const theme: AgentTheme = "dark";
 
     await pushThemeToAllAgents(drones, theme, {
@@ -126,7 +122,7 @@ describe("pushThemeToAllAgents in demo", () => {
     useSettingsStore.setState({ demoMode: true, _hasHydrated: true });
     try {
       const applySetup = vi.fn().mockResolvedValue({ ok: true });
-      const result = await pushThemeToAllAgents([drone({ lastIp: "10.0.0.2" })], "dark", {
+      const result = await pushThemeToAllAgents([drone({ ipv4: "10.0.0.2" })], "dark", {
         clientFactory: (() => ({ applySetup })) as never,
       });
       expect(applySetup).not.toHaveBeenCalled();

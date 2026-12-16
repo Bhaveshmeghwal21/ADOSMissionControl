@@ -2,8 +2,7 @@
  * @module AgentConnectionLink
  * @description The slice of the agent connection that the per-domain agent
  * stores (system, peripherals, fleet network) need for their fetches: the
- * current client, whether the session is cloud-relayed, the fetch verdicts and
- * the cloud command queue. A leaf module: the connection store binds itself
+ * current client and the fetch verdicts. A leaf module: the connection store binds itself
  * here when it is created, and the domain stores read it from here, so those
  * stores never import the connection store that writes them.
  * @license GPL-3.0-only
@@ -13,7 +12,7 @@ import type { AgentConnectionStore } from "./types";
 
 export type AgentConnectionLink = Pick<
   AgentConnectionStore,
-  "client" | "cloudMode" | "noteFetchSuccess" | "noteFetchFailure" | "sendCloudCommand"
+  "client" | "noteFetchSuccess" | "noteFetchFailure"
 >;
 
 let readLink: (() => AgentConnectionLink) | null = null;

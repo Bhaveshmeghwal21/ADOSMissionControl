@@ -19,11 +19,10 @@
  * The `<PluginSlot>` capability-gate (`ui.slot.<id>`) still applies, so a
  * contribution missing its slot cap is dropped with a one-shot toast.
  *
- * For a LAN-only operator (signed out) the GCS has no fleet-wide install
- * record of a node-installed plugin, so the slot also mounts the same slot's
- * contributions from every LAN-paired node, one keyed per-node host each. A
- * plugin installed on a node therefore lights its fleet surfaces (a map
- * overlay, a settings section) without a cloud account.
+ * The GCS has no fleet-wide install record of a node-installed plugin, so the
+ * slot also mounts the same slot's contributions from every paired node, one
+ * keyed per-node host each. A plugin installed on a node therefore lights its
+ * fleet surfaces (a map overlay, a settings section).
  *
  * @license GPL-3.0-only
  */
@@ -39,7 +38,6 @@ import { useFleetPluginContributions } from "@/hooks/use-fleet-plugin-contributi
 import { usePluginContributions } from "@/hooks/use-plugin-contributions";
 import type { PluginSlotName } from "@/lib/plugins/types";
 import { isDemoMode } from "@/lib/utils";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 interface FleetPluginSlotProps {
@@ -56,7 +54,7 @@ interface FleetPluginSlotProps {
 /**
  * Host one fleet slot. Resolves the fleet contributions for `name`, mounts a
  * fleet-scoped provider, and renders a `<PluginSlot>` over them, plus one
- * per-node host for each LAN-paired node when signed out. Renders the
+ * per-node host for each paired node. Renders the
  * `emptyState` (or nothing) when no plugin contributes.
  */
 export function FleetPluginSlot({
@@ -66,11 +64,10 @@ export function FleetPluginSlot({
   iframeClassName,
 }: FleetPluginSlotProps) {
   const contributions = useFleetPluginContributions(name);
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const lanNodeIds = useLocalNodesStore(
     useShallow((s) => s.nodes.filter((n) => n.hostname && n.apiKey).map((n) => n.deviceId)),
   );
-  const lanNodes = !isAuthenticated && !isDemoMode() ? lanNodeIds : [];
+  const lanNodes = !isDemoMode() ? lanNodeIds : [];
 
   // No fleet contribution and no node to ask — stay mute (or show the host's
   // empty copy).

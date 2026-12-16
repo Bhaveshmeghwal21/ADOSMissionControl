@@ -47,9 +47,7 @@ vi.mock("@/hooks/use-drone-plugin-contributions", () => ({
 }));
 vi.mock("@/hooks/use-fleet-nodes", () => ({ useFleetNodes: () => [] }));
 vi.mock("@/hooks/use-forget-node", () => ({ useForgetNode: () => vi.fn() }));
-vi.mock("@/hooks/use-node-control-authority", () => ({
-  useNodeControlAuthorityNotice: () => ({ show: false }),
-}));
+
 vi.mock("../surfaces", () => ({
   resolveSurfaces: () =>
     ["overview", "flight", "map", "sessions", "configure", "params", "logs", "agent"].map((id) => ({

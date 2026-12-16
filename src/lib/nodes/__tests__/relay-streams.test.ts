@@ -172,7 +172,7 @@ describe("buildRelayStreams", () => {
       streamsFor([
         input({ id: "node:gs", name: "GS-A", profile: "ground-station" }),
         input({ id: "node:a", name: "A", primary: chip("lan", "verified") }),
-        input({ id: "node:b", name: "B", primary: chip("cloud", "verified") }),
+        input({ id: "node:b", name: "B", primary: chip("tailnet", "verified") }),
       ]),
     ).toEqual([]);
   });

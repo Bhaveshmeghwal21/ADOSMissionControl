@@ -107,7 +107,7 @@ function withoutSource(
 /**
  * Merge a presence observation from `source` into an existing presence
  * sub-state. Cloud is authoritative for identity fields (profile, role,
- * cloudPosture, cloudDeviceId, deviceId, name) when it supplies them; the
+ * cloudPosture, directDeviceId, deviceId, name) when it supplies them; the
  * `sources` list gains `source`; `lastHeartbeat` keeps the freshest of the
  * existing value and any incoming value.
  *
@@ -131,9 +131,9 @@ export function mergePresence(
     profile: pick(patch.profile, current.profile),
     role: pickOptional(patch.role, current.role, isCloud),
     cloudPosture: pickOptional(patch.cloudPosture, current.cloudPosture, isCloud),
-    cloudDeviceId: pickOptional(
-      patch.cloudDeviceId,
-      current.cloudDeviceId,
+    directDeviceId: pickOptional(
+      patch.directDeviceId,
+      current.directDeviceId,
       isCloud,
     ),
     // Monotonic: once any source has confirmed a real companion-agent
@@ -168,7 +168,7 @@ export function presenceEqual(a: NodePresence, b: NodePresence): boolean {
     a.profile === b.profile &&
     a.role === b.role &&
     a.cloudPosture === b.cloudPosture &&
-    a.cloudDeviceId === b.cloudDeviceId &&
+    a.directDeviceId === b.directDeviceId &&
     a.agentIdentityKnown === b.agentIdentityKnown &&
     a.reachedVia === b.reachedVia &&
     a.lastHeartbeat === b.lastHeartbeat &&

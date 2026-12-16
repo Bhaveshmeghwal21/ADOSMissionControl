@@ -339,15 +339,6 @@ describe("LoggingService over a ground station's relay-proxy", () => {
     );
   });
 
-  it("pushes through the relay prefix, never a rebuilt origin", async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ pending: true, pushed: false }, 202));
-    const svc = new LoggingService(RELAY_CTX);
-    await svc.pushWindow({});
-    const url = fetchMock.mock.calls[0][0] as string;
-    expect(url).toBe(
-      "http://192.168.1.50:8080/api/v1/ground-station/relay-proxy/0a1b2c3d4e5f/api/logs/push",
-    );
-  });
 });
 
 describe("LoggingService pagination + aggregate + export", () => {

@@ -22,8 +22,6 @@ import type {
   AggregateParams,
   ExportFormat,
   ExportParams,
-  PushParams,
-  PushResult,
   SessionListParams,
   TailParams,
   LoggingSource,
@@ -41,7 +39,6 @@ import {
 import { asEnvelope } from "./envelope";
 import { pollRelayTail } from "./relay-tail";
 import { exportWindow } from "./export";
-import { pushWindow } from "./push";
 
 export class LoggingService {
   private ctx: RequestContext;
@@ -164,15 +161,6 @@ export class LoggingService {
   }> {
     return exportWindow(this.ctx, params);
   }
-
-  // ── push ───────────────────────────────────────────────────────────────
-
-  /** Export a chosen window from the durable store to the paired cloud
-   * account (see {@link pushWindow}). */
-  async pushWindow(params: PushParams = {}): Promise<PushResult> {
-    return pushWindow(this.ctx, params);
-  }
-
 
   // ── stats / healthz ────────────────────────────────────────────────────
 

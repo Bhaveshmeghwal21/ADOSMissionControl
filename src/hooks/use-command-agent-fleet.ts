@@ -11,7 +11,7 @@ import { useMemo } from "react";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import {
   useCommandFleetStore,
-  type CommandCloudStatus,
+  type CommandNodeStatus,
   type CommandTelemetrySnapshot,
 } from "@/stores/command-fleet-store";
 import { useClockTick } from "@/lib/agent/freshness";
@@ -99,14 +99,14 @@ const videoUrl = resolveAgentVideoUrl;
  */
 export function groundStationsFunneledUnderDrone(
   nodes: readonly FleetNodeEntry[],
-  cloudStatuses: Record<string, CommandCloudStatus | undefined>,
+  nodeStatuses: Record<string, CommandNodeStatus | undefined>,
 ): Set<string> {
   const funneled = new Set<string>();
   for (const n of nodes) {
     if (!n.isRelayed || !n.reachedVia) continue;
     const gsDeviceId = deviceIdFromNodeId(n.reachedVia);
     if (!gsDeviceId) continue;
-    if (resolveAgentVideoUrl(cloudStatuses[n.deviceId])) funneled.add(gsDeviceId);
+    if (resolveAgentVideoUrl(nodeStatuses[n.deviceId])) funneled.add(gsDeviceId);
   }
   return funneled;
 }
@@ -141,7 +141,7 @@ export function useCommandAgentFleet(
   activeVideoIds: Set<string>,
   pausedVideoIds: Set<string>,
 ): CommandAgentSummary[] {
-  const cloudStatuses = useCommandFleetStore((s) => s.cloudStatuses);
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
   const telemetryByDeviceId = useCommandFleetStore((s) => s.telemetryByDeviceId);
   // Liveness, the video-state gate, and canStream all derive from Date.now()
   // against each agent's lastSeen. Without a changing dependency the memo never
@@ -155,10 +155,10 @@ export function useCommandAgentFleet(
     // their own video tile is suppressed below to keep the feed on screen once.
     const funneledGsIds = groundStationsFunneledUnderDrone(
       pairedDrones,
-      cloudStatuses,
+      nodeStatuses,
     );
     const summaries = pairedDrones.map((drone): CommandAgentSummary => {
-      const status = cloudStatuses[drone.deviceId];
+      const status = nodeStatuses[drone.deviceId];
       const telemetry = telemetryValue(
         telemetryByDeviceId[drone.deviceId],
         status,
@@ -256,7 +256,7 @@ export function useCommandAgentFleet(
         a.identity.name.localeCompare(b.identity.name)
       );
     });
-  }, [activeVideoIds, cloudStatuses, pairedDrones, pausedVideoIds, telemetryByDeviceId, tick]);
+  }, [activeVideoIds, nodeStatuses, pairedDrones, pausedVideoIds, telemetryByDeviceId, tick]);
 }
 
 export function formatCommandAge(ts: number | null): string {

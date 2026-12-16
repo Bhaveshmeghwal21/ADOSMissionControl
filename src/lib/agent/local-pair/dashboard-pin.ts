@@ -16,7 +16,7 @@
 
 import { PairClientError } from "./errors";
 import { normaliseHost, safeJson, shouldUseProxy } from "./transport";
-import { loopbackInit } from "@/lib/nodes/loopback";
+import { nodeFetchInit } from "@/lib/nodes/target-reach";
 
 /** The node's dashboard-PIN posture. */
 export interface DashboardPinStatus {
@@ -77,7 +77,7 @@ export async function getDashboardPinStatus(
       })
     : await fetch(
         `${host}/api/dashboard/pin/status`,
-        loopbackInit(`${host}/api/dashboard/pin/status`, {
+        nodeFetchInit(`${host}/api/dashboard/pin/status`, {
           headers: { "X-ADOS-Key": apiKey, Accept: "application/json" },
           signal,
         }),
@@ -126,7 +126,7 @@ export async function setDashboardPin(
       })
     : await fetch(
         `${host}/api/dashboard/pin/set`,
-        loopbackInit(`${host}/api/dashboard/pin/set`, {
+        nodeFetchInit(`${host}/api/dashboard/pin/set`, {
           method: "POST",
           headers: {
             "X-ADOS-Key": apiKey,
@@ -166,7 +166,7 @@ export async function clearDashboardPin(
       })
     : await fetch(
         `${host}/api/dashboard/pin/clear`,
-        loopbackInit(`${host}/api/dashboard/pin/clear`, {
+        nodeFetchInit(`${host}/api/dashboard/pin/clear`, {
           method: "POST",
           headers: { "X-ADOS-Key": apiKey, Accept: "application/json" },
           signal,

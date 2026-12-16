@@ -7,10 +7,8 @@
  * archive itself, verifies the hash, runs the same supervisor flow as
  * the multipart install, and applies the requested permissions.
  *
- * This transport sidesteps the Convex storage upload entirely, so the
- * registry-card install path no longer requires an authenticated
- * Convex session. A drone paired on the LAN can install any registry
- * plugin without the operator being signed in to the cloud.
+ * A drone reached directly (LAN or tailnet) can install any registry
+ * plugin this way.
  *
  * The route answers once the download and the install are both over, so
  * the request waits past both of the agent's bounds, and a successful

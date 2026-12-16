@@ -20,7 +20,6 @@ export const GCS_CAPABILITIES = [
   "recording.write",
   "mission.read",
   "mission.write",
-  "cloud.read",
   "perception.read",
   "perception.subscribe",
   "mcp.expose",
@@ -28,7 +27,6 @@ export const GCS_CAPABILITIES = [
   "event.subscribe",
   "ui.slot.node-agent-page",
   "ui.slot.node-surface",
-  "cloud.records",
 ] as const;
 
 export const GCS_CAPABILITY_CATALOG: Record<string, CapabilityMeta> = {
@@ -158,13 +156,6 @@ export const GCS_CAPABILITY_CATALOG: Record<string, CapabilityMeta> = {
     risk: "high",
     risk_reason: "Mission changes drive autonomous flight paths.",
   },
-  "cloud.read": {
-    label: "Read fleet data from the cloud",
-    description: "Lets the plugin read shared fleet data from the cloud backend (drone status rows, paired devices, fleet roster).",
-    category: "data_network",
-    risk: "low",
-    risk_reason: "Read-only on the cloud rows the user is authorised for.",
-  },
   "perception.read": {
     label: "Read perception state in the GCS",
     description: "Lets the plugin read the drone's perception state: where detection runs (on the drone or offloaded to a compute node), the bound compute node, and the live session health (feed freshness, throughput). Read-only on derived data; it does not open or read the camera.",
@@ -213,12 +204,5 @@ export const GCS_CAPABILITY_CATALOG: Record<string, CapabilityMeta> = {
     category: "ui_slot",
     risk: "low",
     risk_reason: "Scoped to one node's detail panel; the surface acts only through the plugin's other capabilities.",
-  },
-  "cloud.records": {
-    label: "Store the plugin's own records in the cloud",
-    description: "Lets the plugin list, read, write and delete records in its own cloud collection for the signed-in operator (for example job history). Records are keyed by plugin, so a plugin can never read another plugin's records. Each record is capped at 64 KiB and each plugin at 5000 records.",
-    category: "data_network",
-    risk: "low",
-    risk_reason: "Confined to the plugin's own namespace for the signed-in operator.",
   },
 };

@@ -181,7 +181,6 @@ describe("ReconnectManager", () => {
     expect(
       manager.startReconnect("node:dev-1", "Agent FC", { type: "websocket", url: "ws://192.168.1.50:8765/" }),
     ).toBe(false);
-    expect(manager.startReconnect("fc:relay", "Relay", { type: "mqtt-mavlink" })).toBe(false);
     await vi.advanceTimersByTimeAsync(30_000);
 
     expect(states).toEqual([]);

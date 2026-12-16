@@ -59,15 +59,15 @@ export function InstallPluginButton({
   // driven from any store that exposes a (_id, deviceId, name) tuple.
   //
   // A relay-only node (reached solely through a ground station's WFB
-  // relay) has no `cloudDeviceId` of its own — `cloudDeviceId ?? id`
+  // relay) has no `directDeviceId` of its own — `directDeviceId ?? id`
   // would fall back to the drone's node-shaped id, which is not a
   // wire-level agent device id the install transport can resolve. For
   // that carve-out, route the AGENT device id `resolveRelayReach`
   // reports (the same pattern `resolveRelayTarget` uses for the LAN
   // transport resolver); a direct node keeps the existing
-  // `cloudDeviceId ?? id` derivation unchanged. Deliberate, narrow
+  // `directDeviceId ?? id` derivation unchanged. Deliberate, narrow
   // carve-out for relay-only nodes.
-  const agentDeviceId = targetDevice.cloudDeviceId ?? null;
+  const agentDeviceId = targetDevice.directDeviceId ?? null;
   const relayReach: RelayReach | null = resolveRelayReach({
     agentDeviceId,
     reachedVia: targetDevice.reachedVia,
@@ -76,7 +76,7 @@ export function InstallPluginButton({
   const installTarget = useMemo<InstallTargetDrone>(() => {
     const resolvedDeviceId =
       relayReach?.peerDeviceId ??
-      (targetDevice.cloudDeviceId ?? targetDevice.id);
+      (targetDevice.directDeviceId ?? targetDevice.id);
     return {
       _id: resolvedDeviceId,
       deviceId: resolvedDeviceId,

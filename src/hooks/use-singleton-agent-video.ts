@@ -29,7 +29,7 @@ import {
   type CascadeResult,
 } from "@/hooks/use-video-transport-cascade";
 
-type TransportMode = "auto" | "lan-whep" | "p2p-mqtt" | "off";
+type TransportMode = "auto" | "lan-whep" | "off";
 
 /**
  * Auto-recovery interval, fixed.
@@ -55,8 +55,6 @@ interface SingletonAgentVideoOpts {
   /** Effective LAN WHEP URL to dial (a manual override URL wins over the
    *  auto-discovered agent URL; the caller resolves which). */
   whepUrl: string | null;
-  /** Cloud device id enabling the P2P-MQTT fallback transport. */
-  cloudDeviceId: string | null;
   /** User transport preference (auto / pinned / off). */
   transportMode: TransportMode;
   /** The bound <video> element (callback-ref'd so the cascade re-runs on mount). */
@@ -87,7 +85,6 @@ export interface SingletonAgentVideoResult {
 
 export function useSingletonAgentVideo({
   whepUrl,
-  cloudDeviceId,
   transportMode,
   videoEl,
   agentVideoState,
@@ -123,7 +120,6 @@ export function useSingletonAgentVideo({
 
   const cascade = useVideoTransportCascade({
     agentWhepUrl: whepUrl,
-    cloudDeviceId,
     transportMode,
     videoEl,
     retryKey,

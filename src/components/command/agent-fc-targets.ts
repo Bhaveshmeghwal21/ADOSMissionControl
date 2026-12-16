@@ -4,7 +4,7 @@
  * is dialled. Two sources name them:
  *
  *   - the focused agent (`useAgentConnectionStore`), whatever its transport:
- *     LAN, cloud relay, or a ground station's relay proxy;
+ *     LAN or a ground station's relay proxy;
  *   - every LAN-paired node held in this browser (`useLocalNodesStore`), whose
  *     agent the fleet poll reports with an FC. These are kept whether or not
  *     the operator has focused them: a page loaded fresh has no focus, and
@@ -16,8 +16,9 @@
  *
  * A ground station's MAVLink port republishes every drone it relays, so a
  * session on it is not one aircraft's; `RelayedMavlinkBridge` opens those per
- * drone. On an HTTPS page the browser blocks the plain-HTTP LAN reach, so no
- * LAN-paired node is dialled from one.
+ * drone. Each LAN-paired node is dialled on the first base this page reaches
+ * (`connectionCandidates`): its LAN host on a plain page, its Tailscale HTTPS
+ * address (or a loopback / Local Network Access host) on a secure one.
  *
  * Pure: the bridge reads the stores and passes their state in.
  * @license GPL-3.0-only
@@ -26,10 +27,10 @@ import type { AgentDialPlan } from "./agent-mavlink-dial";
 import type { AgentStatus } from "@/lib/agent/types";
 import { agentMavlinkWsUrl } from "@/stores/agent-connection/client-manager/mavlink-url";
 import { isFcReachable } from "@/lib/agent/mavlink-link";
-import { isMspVariant } from "@/lib/protocol/select-fc-adapter";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
 import type { LocalNode } from "@/stores/local-nodes-store";
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import { connectionCandidates } from "@/lib/nodes/target-reach";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 
 /** What the agent last said about its FC: one to dial, none, or nothing yet. */
 export type AgentFcReport = "active" | "gone" | "unknown";
@@ -55,7 +56,6 @@ export interface FocusedAgentState {
   mavlinkUrl: string | null;
   agentUrl: string | null;
   apiKey: string | null;
-  cloudDeviceId: string | null;
   status: Pick<AgentStatus, "fc_connected" | "fc_variant" | "transport_open" | "board"> | null;
 }
 
@@ -64,40 +64,38 @@ export interface AgentFcTargetInput {
   /** The id a focused agent with no device identity is attached under. */
   focusAnonId: string;
   lanNodes: readonly LocalNode[];
-  lanStatuses: Readonly<Record<string, CommandCloudStatus | undefined>>;
+  lanStatuses: Readonly<Record<string, CommandNodeStatus | undefined>>;
   pageSecure: boolean;
 }
 
 /** The facts whose change makes a dial plan a different link. */
 export function targetLinkKey(t: AgentFcTarget): string {
-  return [t.plan.mavlinkUrl, t.plan.agentUrl, t.plan.cloudDeviceId, t.focused].join("|");
+  return [t.plan.mavlinkUrl, t.plan.agentUrl, t.focused].join("|");
 }
 
 export function planAgentFcTargets(input: AgentFcTargetInput): Map<string, AgentFcTarget> {
   const targets = new Map<string, AgentFcTarget>();
 
-  if (!input.pageSecure) {
-    for (const node of input.lanNodes) {
-      if (node.profile === "ground-station" || !node.hostname || !node.apiKey) continue;
-      const row = input.lanStatuses[node.deviceId];
-      const droneId = nodeIdForDevice(node.deviceId);
-      targets.set(droneId, {
-        droneId,
-        fc: row ? (isFcReachable(row) ? "active" : "gone") : "unknown",
-        plan: {
-          mavlinkUrl: agentMavlinkWsUrl(node.hostname),
-          agentUrl: node.hostname,
-          apiKey: node.apiKey,
-          cloudDeviceId: null,
-          mspLane: isMspVariant(row?.fcVariant),
-          reportPairing: false,
-        },
-        fcVariant: row?.fcVariant,
-        focused: false,
-        ownsFleetRow: false,
-        name: node.name || undefined,
-      });
-    }
+  for (const node of input.lanNodes) {
+    if (node.profile === "ground-station" || !node.hostname || !node.apiKey) continue;
+    const base = connectionCandidates(node, { pageSecure: input.pageSecure })[0];
+    if (!base) continue;
+    const row = input.lanStatuses[node.deviceId];
+    const droneId = nodeIdForDevice(node.deviceId);
+    targets.set(droneId, {
+      droneId,
+      fc: row ? (isFcReachable(row) ? "active" : "gone") : "unknown",
+      plan: {
+        mavlinkUrl: agentMavlinkWsUrl(base),
+        agentUrl: base,
+        apiKey: node.apiKey,
+        reportPairing: false,
+      },
+      fcVariant: row?.fcVariant,
+      focused: false,
+      ownsFleetRow: false,
+      name: node.name || undefined,
+    });
   }
 
   const { focus } = input;
@@ -121,8 +119,6 @@ export function planAgentFcTargets(input: AgentFcTargetInput): Map<string, Agent
         mavlinkUrl: focus.mavlinkUrl,
         agentUrl: focus.agentUrl,
         apiKey: focus.apiKey,
-        cloudDeviceId: focus.cloudDeviceId,
-        mspLane: isMspVariant(status?.fc_variant ?? lan?.fcVariant),
         reportPairing: true,
       },
       fcVariant: status?.fc_variant ?? lan?.fcVariant,

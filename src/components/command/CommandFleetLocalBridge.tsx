@@ -2,13 +2,11 @@
 
 /**
  * @module CommandFleetLocalBridge
- * @description Populates Agent Overview tile telemetry for LAN-only
- * paired nodes. The Convex-backed `CommandFleetStatusBridge` covers
- * cloud-paired drones; nodes paired locally (via the Add-a-Node form)
- * have no heartbeat row in Convex, so this bridge polls each one over
- * LAN REST and writes the result into the same `cloudStatuses` map the
- * cloud bridge writes to. Both bridges co-own the map via the
- * `upsertCloudStatuses` setter.
+ * @description Populates Agent Overview tile telemetry for locally
+ * paired nodes (via the Add-a-Node form): this bridge polls each one over
+ * its agent REST API and writes the result into the `nodeStatuses` map
+ * via the
+ * `upsertNodeStatuses` setter.
  * @license GPL-3.0-only
  */
 
@@ -19,11 +17,11 @@ import { probeAgent } from "@/lib/agent/local-pair-client";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { usePairingStore } from "@/stores/pairing-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
-import { mapFullStatusToCloudStatus } from "@/lib/agent/full-status-to-cloud-status";
+import { mapFullStatusToNodeStatus } from "@/lib/agent/full-status-to-node-status";
 import { isStaleLocalIdentity } from "@/lib/agent/stale-local-identity";
-import { isLoopbackHost } from "@/lib/nodes/loopback";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
-import { reachErrorBucket } from "@/lib/nodes/local-reach";
+import { lanBlockedOnSecurePage, reachErrorBucket } from "@/lib/nodes/local-reach";
+import { resolveLanAgentUrl } from "@/lib/agent/resolve-agent";
 import { isDemoMode } from "@/lib/utils";
 
 // Lighter cadence than the single-agent System tab (3s) — overview
@@ -63,7 +61,7 @@ export function CommandFleetLocalBridge({
       const ids = Array.from(pollers.keys());
       for (const id of ids) stop(id);
       if (ids.length > 0) {
-        useCommandFleetStore.getState().removeCloudStatuses(ids);
+        useCommandFleetStore.getState().removeNodeStatuses(ids);
       }
     }
 
@@ -76,16 +74,12 @@ export function CommandFleetLocalBridge({
       stopAll();
       return;
     }
-    // Browsers block mixed-content fetches to http://*.local from an https
-    // origin, so those nodes cannot be polled from a secure page and this
-    // bridge says nothing about them (the node's own surfaces do). A node on
-    // this computer is exempt — loopback is a priori authenticated — so it keeps
-    // polling, which is the whole point of the hosted GCS reaching a local
-    // ground station.
-    if (typeof window !== "undefined" && window.location.protocol === "https:") {
-      for (const node of nodes) {
-        if (!isLoopbackHost(node.hostname)) stop(node.deviceId);
-      }
+    // A secure page polls a node only through a base it can fetch: its
+    // Tailscale HTTPS address, a loopback host (a priori authenticated, the
+    // hosted GCS reaching a local ground station), or a Local Network Access
+    // target. A node with none of those is left to its own surfaces to explain.
+    for (const node of nodes) {
+      if (lanBlockedOnSecurePage(node.deviceId)) stop(node.deviceId);
     }
 
     const currentIds = new Set(nodes.map((n) => n.deviceId));
@@ -99,7 +93,7 @@ export function CommandFleetLocalBridge({
     }
     for (const id of droppedIds) stop(id);
     if (droppedIds.length > 0) {
-      useCommandFleetStore.getState().removeCloudStatuses(droppedIds);
+      useCommandFleetStore.getState().removeNodeStatuses(droppedIds);
     }
 
     // Start polling for nodes we don't already have a loop for.
@@ -123,6 +117,9 @@ export function CommandFleetLocalBridge({
           .getState()
           .nodes.find((n) => n.deviceId === deviceId);
         if (!live) return;
+        // The base this page reaches the node at (LAN host, or the Tailscale
+        // address when the LAN is out of reach), read fresh like the rest.
+        const base = resolveLanAgentUrl(deviceId) ?? live.hostname;
 
         // Reverse-reconcile pairing identity. probeAgent hits the
         // unauthenticated /api/pairing/info. Act ONLY on a definitive
@@ -131,11 +128,11 @@ export function CommandFleetLocalBridge({
         let probeReachable = isDemoMode();
         if (!isDemoMode()) {
           try {
-            const info = await probeAgent(live.hostname);
+            const info = await probeAgent(base);
             if (!alive()) return;
             probeReachable = true;
             if (isStaleLocalIdentity(info, deviceId)) {
-              useCommandFleetStore.getState().removeCloudStatuses([deviceId]);
+              useCommandFleetStore.getState().removeNodeStatuses([deviceId]);
               if (info.deviceId.length > 0 && info.deviceId !== deviceId) {
                 // A different agent answers at this address: the lease moved
                 // to another box, or this box was re-flashed under a new id.
@@ -165,7 +162,7 @@ export function CommandFleetLocalBridge({
             // node's up-to-three candidate reaches actually answers as this
             // node. Record it so the node surface can name the address
             // carrying the session instead of leaving the operator to guess.
-            useLocalNodesStore.getState().recordReachOk(deviceId, live.hostname);
+            useLocalNodesStore.getState().recordReachOk(deviceId, base);
           } catch (e) {
             if (!alive()) return;
             // Unreachable / probe failed — transient for presence purposes, so
@@ -179,7 +176,7 @@ export function CommandFleetLocalBridge({
             // between them would be a fabricated diagnosis.
             useLocalNodesStore
               .getState()
-              .recordReachError(deviceId, live.hostname, reachErrorBucket(e));
+              .recordReachError(deviceId, base, reachErrorBucket(e));
             // Fall through to the telemetry poll, which degrades the tile to
             // offline via the freshness watchdog.
           }
@@ -198,18 +195,18 @@ export function CommandFleetLocalBridge({
         }
 
         try {
-          const client = new AgentClient(live.hostname, live.apiKey);
+          const client = new AgentClient(base, live.apiKey);
           const resp = await client.getFullStatus();
           if (!alive()) return;
           useLocalNodesStore.getState().setKeyRejected(deviceId, false);
-          const row = mapFullStatusToCloudStatus(resp, {
+          const row = mapFullStatusToNodeStatus(resp, {
             deviceId,
             mdnsHost: live.mdnsHost,
             lastIp: live.ipv4,
             name: live.name,
             hostname: live.hostname,
           });
-          useCommandFleetStore.getState().upsertCloudStatuses([row]);
+          useCommandFleetStore.getState().upsertNodeStatuses([row]);
           useLocalNodesStore.getState().touchLastSeen(deviceId);
         } catch (e) {
           if (!alive()) return;

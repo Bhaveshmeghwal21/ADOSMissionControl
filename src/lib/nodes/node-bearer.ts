@@ -1,7 +1,7 @@
 /**
  * Which bearer(s) carry a fleet node to the GCS, and how verified each one is.
  *
- * The command reach (LAN / cloud / direct-FC / none) answers "if I press
+ * The command reach (LAN / tailnet / direct-FC / none) answers "if I press
  * something, what carries it?". The bearer answers a different, physical
  * question: over which link is this node actually reached or seen? A drone the
  * GCS never paired with still appears because a ground node relays it over WFB —
@@ -17,7 +17,7 @@
  * (no fabricated reading, no unproven link): a WFB bearer counts as verified only when the far side
  * heard a frame from it (a received-side signal, surfaced as the peer RSSI). No
  * signal is "unverified", not a confident green; a node that has gone dark is
- * "down"; a last-known reading on a stale node is "stale". A LAN or cloud bearer
+ * "down"; a last-known reading on a stale node is "stale". A LAN or tailnet bearer
  * carries no RF reading — it is a reachability capability, verified when the lane
  * resolves — so it is never dressed up with a signal it does not have.
  *
@@ -29,11 +29,11 @@ import type { NodeReachKind } from "@/lib/nodes/node-reach";
 import type { CommandAgentLiveness } from "@/lib/nodes/presence";
 
 /** The physical / logical link a node is reached or seen over. */
-export type NodeBearerKind = "lan" | "wfb" | "cloud" | "direct-fc" | "none";
+export type NodeBearerKind = "lan" | "wfb" | "tailnet" | "direct-fc" | "none";
 
 /**
  * How trustworthy a bearer's reading is right now. Only a WFB bearer moves
- * through all four: a LAN / cloud lane is a capability that either resolves
+ * through all four: a LAN / tailnet lane is a capability that either resolves
  * ("verified") or does not ("down"), with no RF state in between.
  */
 export type BearerVerification = "verified" | "unverified" | "stale" | "down";
@@ -57,7 +57,7 @@ export interface NodeBearers {
 }
 
 export interface DeriveNodeBearersInput {
-  /** The command-reach kind (LAN / cloud / direct-fc / none). */
+  /** The command-reach kind (LAN / tailnet / direct-fc / none). */
   reachKind: NodeReachKind;
   /** True when the node is enrolled solely through a WFB relay. */
   isRelayed: boolean;
@@ -131,11 +131,11 @@ export function deriveNodeBearers(input: DeriveNodeBearersInput): NodeBearers {
   }
 
   const primaryKind: NodeBearerKind =
-    reachKind === "lan" ? "lan" : reachKind === "cloud" ? "cloud" : "none";
+    reachKind === "lan" ? "lan" : reachKind === "tailnet" ? "tailnet" : "none";
   const primary: NodeBearerChip = {
     kind: primaryKind,
     viaName: null,
-    // LAN / cloud reachability is a capability, not an RF reading: verified when
+    // LAN / tailnet reachability is a capability, not an RF reading: verified when
     // the lane resolves, down when nothing does.
     verification: primaryKind === "none" ? "down" : "verified",
     rssiDbm: null,

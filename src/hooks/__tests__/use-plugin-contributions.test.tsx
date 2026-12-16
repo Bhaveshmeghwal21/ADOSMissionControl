@@ -16,10 +16,6 @@ const { listCalls, freshEmptyLocal } = vi.hoisted(() => ({
   freshEmptyLocal: { value: false },
 }));
 
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: false }),
-}));
 vi.mock("@/stores/local-nodes-store", () => {
   const nodes = [
     { deviceId: "drone-1", hostname: "http://drone-1.local:8080", apiKey: "key-abc" },
@@ -46,11 +42,7 @@ vi.mock("@/lib/agent/plugin-client", () => ({
     }
   },
 }));
-vi.mock("@/hooks/use-convex-skip-query", () => ({ useConvexSkipQuery: () => undefined }));
-vi.mock("convex/react", () => {
-  const convex = { query: () => Promise.resolve(null) };
-  return { useConvex: () => convex };
-});
+
 vi.mock("next-intl", () => {
   const t = (key: string) => key;
   return { useTranslations: () => t };

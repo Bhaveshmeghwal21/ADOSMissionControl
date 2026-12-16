@@ -3,7 +3,6 @@ import { useMcpTabStore } from "@/stores/mcp-tab-store";
 import {
   SCOPE_PRESETS,
   SCOPE_PRESET_ORDER,
-  connectRecipe,
   localConnectRecipe,
   localMcpJsonSnippet,
   localVerifyRecipe,
@@ -22,10 +21,7 @@ function reset() {
     view: { kind: "overview" },
     expandedPlugins: [],
     pluginFilter: "",
-    selectedCredentialId: null,
-    generateOpen: false,
-    revealed: null,
-    revokeTokenId: null,
+    wizardOpen: false,
   });
 }
 
@@ -34,45 +30,19 @@ describe("mcp-tab-store", () => {
 
   it("navigates between sidebar views", () => {
     expect(useMcpTabStore.getState().view).toEqual({ kind: "overview" });
-    useMcpTabStore.getState().navigate({ kind: "audit" });
-    expect(useMcpTabStore.getState().view).toEqual({ kind: "audit" });
+    useMcpTabStore.getState().navigate({ kind: "catalog" });
+    expect(useMcpTabStore.getState().view).toEqual({ kind: "catalog" });
     useMcpTabStore.getState().navigate({ kind: "plugin", pluginId: "com.x.p" });
     expect(useMcpTabStore.getState().view).toEqual({ kind: "plugin", pluginId: "com.x.p" });
   });
 
-  it("toggles expanded plugin nodes and tracks the plugin filter + selected credential", () => {
+  it("toggles expanded plugin nodes and tracks the plugin filter", () => {
     useMcpTabStore.getState().togglePlugin("com.x.p");
     expect(useMcpTabStore.getState().expandedPlugins).toEqual(["com.x.p"]);
     useMcpTabStore.getState().togglePlugin("com.x.p");
     expect(useMcpTabStore.getState().expandedPlugins).toEqual([]);
     useMcpTabStore.getState().setPluginFilter("orb");
     expect(useMcpTabStore.getState().pluginFilter).toBe("orb");
-    useMcpTabStore.getState().selectCredential("mct_1");
-    expect(useMcpTabStore.getState().selectedCredentialId).toBe("mct_1");
-  });
-
-  it("opens and closes the generate dialog", () => {
-    useMcpTabStore.getState().openGenerate();
-    expect(useMcpTabStore.getState().generateOpen).toBe(true);
-    useMcpTabStore.getState().closeGenerate();
-    expect(useMcpTabStore.getState().generateOpen).toBe(false);
-  });
-
-  it("reveal closes the generate dialog and carries the payload once", () => {
-    useMcpTabStore.getState().openGenerate();
-    useMcpTabStore.getState().reveal({ credential: "ados_mc_abc", label: "laptop", tokenId: "t1" });
-    const s = useMcpTabStore.getState();
-    expect(s.generateOpen).toBe(false);
-    expect(s.revealed).toEqual({ credential: "ados_mc_abc", label: "laptop", tokenId: "t1" });
-    s.clearRevealed();
-    expect(useMcpTabStore.getState().revealed).toBeNull();
-  });
-
-  it("tracks the pending revoke target", () => {
-    useMcpTabStore.getState().askRevoke("t9");
-    expect(useMcpTabStore.getState().revokeTokenId).toBe("t9");
-    useMcpTabStore.getState().askRevoke(null);
-    expect(useMcpTabStore.getState().revokeTokenId).toBeNull();
   });
 });
 
@@ -99,19 +69,6 @@ describe("mcp scope presets", () => {
     expect(SCOPE_PRESET_ORDER).toEqual(["read", "operate"]);
     expect(SCOPE_PRESETS.full).toBeDefined();
     expect((SCOPE_PRESET_ORDER as readonly string[]).includes("full")).toBe(false);
-  });
-});
-
-describe("connectRecipe", () => {
-  it("is a clone-and-run command with the credential in the client env", () => {
-    const recipe = connectRecipe("ados_mc_secret");
-    expect(recipe).toContain("ADOS_MCP_TOKEN=ados_mc_secret");
-    expect(recipe).toContain("--target fleet");
-    expect(recipe).toContain("dist/index.js");
-    expect(recipe).toContain("claude mcp add ados -e");
-    // no longer an unpublished npm package
-    expect(recipe).not.toContain("npx");
-    expect(recipe).not.toContain("@altnautica/ados-mcp");
   });
 });
 
@@ -239,10 +196,6 @@ describe("docker runtime recipes", () => {
     expect(recipe).toContain("docker run --rm -e ADOS_MCP_AGENT_KEY=pk_abc123");
     expect(recipe).toContain("--verify");
     expect(recipe).not.toContain(" -i ");
-  });
-
-  it("connectRecipe forwards the token by name and mounts the data dir", () => {
-    expect(connectRecipe("ados_mc_secret", "docker")).toContain("-e ADOS_MCP_TOKEN -v");
   });
 
   it("dockerReachableHost swaps a known IPv4 in, keeping protocol and port", () => {

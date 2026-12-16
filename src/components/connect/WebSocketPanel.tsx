@@ -15,10 +15,8 @@ import { getFreshness, useClockTick } from "@/lib/agent/freshness";
 import { saveRecentConnection } from "@/lib/recent-connections";
 import { getPreset } from "@/lib/presets/presets";
 import { BuildPresetPicker } from "./BuildPresetPicker";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
-import { cmdDroneStatusApi } from "@/lib/community-api-drones";
+import { useCommandFleetStore } from "@/stores/command-fleet-store";
 import { protocolEnv } from "@/lib/fc/protocol-env";
-import { useAuthStore } from "@/stores/auth-store";
 
 /**
  * WebSocket ports the SITL tool serves drones #1-#5 on (each drone's SITL TCP
@@ -31,7 +29,7 @@ const QUICK_PRESETS = [
   ...SITL_PORTS.map((port, i) => ({ label: `SITL #${i + 1}`, url: `ws://[::1]:${port}` })),
 ];
 
-/** Cloud-status row shape projected for the discovered-rigs section. */
+/** A paired agent advertising a MAVLink WebSocket, for the discovered-rigs section. */
 type DiscoveredRig = {
   deviceId: string;
   name: string;
@@ -99,35 +97,19 @@ export function WebSocketPanel({
   const addDrone = useDroneManager((s) => s.addDrone);
   const attachLinkToDrone = useDroneManager((s) => s.attachLinkToDrone);
 
-  // Discovered rigs: the cloud heartbeat from every paired agent carries a
-  // LAN-routable MAVLink WebSocket URL. Only agents heard from recently are
-  // offered; a stale row's address may no longer be this agent at all. The
-  // query is auth-scoped, so it runs only for a signed-in operator.
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const cloudRows = useConvexSkipQuery(cmdDroneStatusApi.listMyCloudStatuses, {
-    enabled: isAuthenticated,
-  });
+  // Discovered rigs: every paired agent's status carries a LAN-routable MAVLink
+  // WebSocket URL. Only agents heard from recently are offered; a stale row's
+  // address may no longer be this agent at all.
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
+  const localNodes = useLocalNodesStore((s) => s.nodes);
   // Re-evaluate the freshness filter on the shared 1 Hz clock.
   useClockTick();
   const discoveredRigs: DiscoveredRig[] = [];
-  if (Array.isArray(cloudRows)) {
-    for (const row of cloudRows as Array<{
-      drone?: { deviceId?: string; name?: string; lastSeen?: number };
-      status?: {
-        manualConnectionUrls?: { mavlinkWs?: string | null };
-      } | null;
-    }>) {
-      const ws = row?.status?.manualConnectionUrls?.mavlinkWs;
-      const deviceId = row?.drone?.deviceId;
-      const live = getFreshness(row?.drone?.lastSeen ?? null).state === "live";
-      if (live && typeof ws === "string" && ws && typeof deviceId === "string") {
-        discoveredRigs.push({
-          deviceId,
-          name: row?.drone?.name || deviceId,
-          mavlinkWs: ws,
-        });
-      }
-    }
+  for (const status of Object.values(nodeStatuses)) {
+    const ws = status.manualMavlinkWsUrl;
+    if (!ws || getFreshness(status.updatedAt).state !== "live") continue;
+    const name = localNodes.find((n) => n.deviceId === status.deviceId)?.name;
+    discoveredRigs.push({ deviceId: status.deviceId, name: name || status.deviceId, mavlinkWs: ws });
   }
 
   const effectiveUrl = url ?? localUrl;

@@ -406,21 +406,21 @@ features:
   });
 });
 
-describe("parseManifestYaml — PyYAML-emitted Convex fixture", () => {
+describe("parseManifestYaml — PyYAML-emitted fixture", () => {
   // The signed-archive sign-release pipeline round-trips through PyYAML,
   // which reformats the source `description_long: |` block-literal into
   // a double-quoted multi-line scalar with `\` line-continuations and
   // shifts permission item indents from 4 spaces to 2. The new parser
   // (built on the `yaml` npm package) is what serves the live modal, so
-  // this regression pins behavior against the actual Convex bytes that
+  // this regression pins behavior against the actual registry bytes that
   // crashed the previous regex parser.
-  const CONVEX_FIXTURE = path.resolve(
+  const PYYAML_FIXTURE = path.resolve(
     __dirname,
     "..",
     "fixtures",
-    "navigation-pyyaml-convex.yaml",
+    "navigation-pyyaml.yaml",
   );
-  const yaml = fs.readFileSync(CONVEX_FIXTURE, "utf8");
+  const yaml = fs.readFileSync(PYYAML_FIXTURE, "utf8");
   const parsed = parseManifestYaml(yaml);
 
   it("collects exactly 20 permissions from the PyYAML-emitted shape", () => {

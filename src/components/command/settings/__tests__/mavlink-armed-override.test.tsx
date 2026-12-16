@@ -49,7 +49,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  useAgentConnectionStore.setState({ client: null, nodeDeviceId: null, cloudMode: false });
+  useAgentConnectionStore.setState({ client: null, nodeDeviceId: null });
 });
 
 describe("setMavlinkSource armed refusal", () => {
@@ -107,7 +107,6 @@ describe("FcSourcePicker armed override", () => {
         setMavlinkSource,
       } as unknown as AgentClient,
       nodeDeviceId: DEVICE,
-      cloudMode: false,
     });
     return setMavlinkSource;
   }

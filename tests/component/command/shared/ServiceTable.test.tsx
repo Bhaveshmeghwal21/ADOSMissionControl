@@ -60,17 +60,16 @@ describe("ServiceTable restart", () => {
 
   it("does not warn about the flight link for a unit that does not carry it", () => {
     setArmed(true);
-    renderWithIntl(<ServiceTable services={SERVICES} onRestart={vi.fn(async () => null)} />);
+    renderWithIntl(<ServiceTable services={SERVICES} onRestart={vi.fn(async (name: string) => name)} />);
     fireEvent.click(screen.getByLabelText("Restart ados-logd"));
     expect(screen.queryByText(/The vehicle is armed/)).toBeNull();
   });
 
-  it("reports a refused restart, a cloud-queued one and a failed send", async () => {
+  it("reports a refused restart and a failed send", async () => {
     setArmed(false);
     const onRestart = vi
-      .fn<(name: string) => Promise<string | null>>()
+      .fn<(name: string) => Promise<string>>()
       .mockRejectedValueOnce(new AgentHttpError(404, JSON.stringify({ detail: "Unknown service" })))
-      .mockResolvedValueOnce(null)
       .mockRejectedValueOnce(new Error("Failed to fetch"));
     renderWithIntl(<ServiceTable services={SERVICES} onRestart={onRestart} />);
 
@@ -84,11 +83,6 @@ describe("ServiceTable restart", () => {
     // The agent's refusal is shown in its own words.
     await restart();
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Unknown service", "error"));
-
-    await restart();
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.stringContaining("sent over the cloud relay"), "info"),
-    );
 
     // A transport failure names the unit, never the raw exception text.
     await restart();
