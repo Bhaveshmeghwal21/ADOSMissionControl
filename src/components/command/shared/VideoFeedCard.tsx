@@ -83,12 +83,10 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
   // User transport preference (persisted to IndexedDB)
   const transportMode = useSettingsStore((s) => s.videoTransportMode);
   // The demo node's synthetic feed is the picture unless video is switched
-  // Off; nothing real is dialled behind it.
+  // Off; nothing real is dialled behind it, so the switcher below gets no
+  // "agent video stopped" state from the demo fleet rows while it plays.
   useDemoFeedRoster(droneId, downlink);
   const demoFeed = useDemoFeedPlaying(droneId);
-  // The demo fleet rows report ados-video stopped (nothing real is
-  // dialled), so while the synthetic feed is the picture the switcher must
-  // not warn that agent video is stopped.
 
   // Air-side SEI poll (1Hz) + drone↔browser clock-offset poll (30s).
   // Both are no-ops when the agent isn't paired / video isn't running,
