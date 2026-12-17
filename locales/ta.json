@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "வீடியோ போக்குவரத்தை மாற்று",
       "videoTransportSwitcher": "வீடியோ போக்குவரத்து மாற்றி",
       "networkRoundTripChromePlayout": "நெட்வொர்க் சுற்றுப் பயண நேரம் + Chrome இயக்க இடையகம். முழு விவரத்திற்கு கீழ்ப் பட்டையில் உள்ள சிப்பைக் கிளிக் செய்யவும்.",
-      "autoBestOfLANP2P": "தானியங்கு (LAN, P2P இல் சிறந்தது)",
+      "auto": "தானியங்கு",
       "lanDirect": "LAN நேரடி",
       "off": "முடக்கு",
       "theAgentAposSVideo": "ஏஜென்டின் வீடியோ சேவை இயங்கவில்லை. சரிபார்க்கவும்",

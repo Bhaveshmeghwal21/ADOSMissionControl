@@ -127,8 +127,12 @@ function paletteFor(
 /**
  * Canvas 2D does not parse `color-mix()`. Resolve a CSS colour through an
  * element's computed style, which serialises it as an rgb()/color() value.
+ * The probe's transitions are switched off first: under reduced motion every
+ * element gets a near-zero `transition: all`, and a running colour transition
+ * makes the computed value the previous colour instead of the one just set.
  */
 function resolveColour(probe: HTMLElement, css: string): string {
+  probe.style.setProperty("transition", "none", "important");
   probe.style.color = css;
   return getComputedStyle(probe).color;
 }

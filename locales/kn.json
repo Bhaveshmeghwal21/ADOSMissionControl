@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "ವೀಡಿಯೊ ಸಾಗಣೆ ಬದಲಿಸಿ",
       "videoTransportSwitcher": "ವೀಡಿಯೊ ಸಾಗಣೆ ಸ್ವಿಚರ್",
       "networkRoundTripChromePlayout": "ನೆಟ್‌ವರ್ಕ್ ರೌಂಡ್-ಟ್ರಿಪ್ + Chrome ಪ್ಲೇಔಟ್ ಬಫರ್. ಪೂರ್ಣ ವಿವರಕ್ಕಾಗಿ ಕೆಳಗಿನ ಪಟ್ಟಿಯಲ್ಲಿರುವ ಚಿಪ್ ಕ್ಲಿಕ್ ಮಾಡಿ.",
-      "autoBestOfLANP2P": "ಸ್ವಯಂ (LAN, P2P ಯಲ್ಲಿ ಉತ್ತಮ)",
+      "auto": "ಸ್ವಯಂ",
       "lanDirect": "LAN ನೇರ",
       "off": "ಆಫ್",
       "theAgentAposSVideo": "ಏಜೆಂಟ್‌ನ ವೀಡಿಯೊ ಸೇವೆ ಚಾಲನೆಯಲ್ಲಿಲ್ಲ. ಪರಿಶೀಲಿಸಿ",

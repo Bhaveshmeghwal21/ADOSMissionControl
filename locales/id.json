@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "Ganti transport video",
       "videoTransportSwitcher": "Pengalih transport video",
       "networkRoundTripChromePlayout": "Round-trip jaringan + buffer pemutaran Chrome. Klik chip di strip bawah untuk rincian lengkap.",
-      "autoBestOfLANP2P": "Otomatis (terbaik dari LAN, P2P)",
+      "auto": "Otomatis",
       "lanDirect": "LAN Langsung",
       "off": "Mati",
       "theAgentAposSVideo": "Layanan video agen tidak berjalan. Periksa",

@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "영상 전송 방식 전환",
       "videoTransportSwitcher": "영상 전송 방식 전환기",
       "networkRoundTripChromePlayout": "네트워크 왕복 시간 + Chrome 재생 버퍼. 하단 바의 칩을 클릭하면 상세 내역을 볼 수 있습니다.",
-      "autoBestOfLANP2P": "자동 (LAN, P2P 중 최적)",
+      "auto": "자동",
       "lanDirect": "LAN 직접 연결",
       "off": "끄기",
       "theAgentAposSVideo": "에이전트의 비디오 서비스가 실행되고 있지 않습니다. 확인:",

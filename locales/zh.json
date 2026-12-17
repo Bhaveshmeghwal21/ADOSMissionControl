@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "切换视频传输",
       "videoTransportSwitcher": "视频传输切换器",
       "networkRoundTripChromePlayout": "网络往返 + Chrome 播放缓冲。点击底部栏中的标签查看完整明细。",
-      "autoBestOfLANP2P": "自动（LAN、P2P 中最优）",
+      "auto": "自动",
       "lanDirect": "LAN 直连",
       "off": "关闭",
       "theAgentAposSVideo": "代理的视频服务未运行。请检查",

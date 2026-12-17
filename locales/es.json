@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "Cambiar transporte de vídeo",
       "videoTransportSwitcher": "Selector de transporte de vídeo",
       "networkRoundTripChromePlayout": "Ida y vuelta de red + búfer de reproducción de Chrome. Haz clic en el indicador de la barra inferior para ver el desglose completo.",
-      "autoBestOfLANP2P": "Auto (mejor entre LAN y P2P)",
+      "auto": "Auto",
       "lanDirect": "LAN directa",
       "off": "Desactivado",
       "theAgentAposSVideo": "El servicio de vídeo del agente no está en ejecución. Comprueba",

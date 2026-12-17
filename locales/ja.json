@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "映像トランスポートを切り替え",
       "videoTransportSwitcher": "映像トランスポート切替",
       "networkRoundTripChromePlayout": "ネットワーク往復時間 + Chrome 再生バッファ。下部バーのチップをクリックすると詳細な内訳を表示します。",
-      "autoBestOfLANP2P": "自動（LAN / P2P の最適な方）",
+      "auto": "自動",
       "lanDirect": "LAN 直接",
       "off": "オフ",
       "theAgentAposSVideo": "エージェントのビデオサービスが実行されていません。確認してください:",

@@ -86,6 +86,9 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
   // Off; nothing real is dialled behind it.
   useDemoFeedRoster(droneId, downlink);
   const demoFeed = useDemoFeedPlaying(droneId);
+  // The demo fleet rows report ados-video stopped (nothing real is
+  // dialled), so while the synthetic feed is the picture the switcher must
+  // not warn that agent video is stopped.
 
   // Air-side SEI poll (1Hz) + drone↔browser clock-offset poll (30s).
   // Both are no-ops when the agent isn't paired / video isn't running,
@@ -264,7 +267,7 @@ export function VideoFeedCard({ className, onPopOut, droneId, downlink = false }
           cascadeError={cascadeError}
           onRetry={handleRetry}
           hasLanWhep={!!agentWhepUrl}
-          agentVideoState={agentVideoState}
+          agentVideoState={demoFeed ? "unknown" : agentVideoState}
           retryDelaySec={retryDelaySec}
         />
 

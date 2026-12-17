@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "వీడియో ట్రాన్స్‌పోర్ట్ మార్చండి",
       "videoTransportSwitcher": "వీడియో ట్రాన్స్‌పోర్ట్ స్విచ్చర్",
       "networkRoundTripChromePlayout": "నెట్‌వర్క్ రౌండ్-ట్రిప్ + Chrome ప్లేఅవుట్ బఫర్. పూర్తి వివరాల కోసం దిగువ స్ట్రిప్‌లోని చిప్‌ను క్లిక్ చేయండి.",
-      "autoBestOfLANP2P": "ఆటో (LAN, P2Pలో ఉత్తమమైనది)",
+      "auto": "ఆటో",
       "lanDirect": "LAN డైరెక్ట్",
       "off": "ఆఫ్",
       "theAgentAposSVideo": "ఏజెంట్ వీడియో సేవ నడవడం లేదు. తనిఖీ చేయండి",

@@ -2863,7 +2863,7 @@
       "switchVideoTransport": "व्हिडिओ ट्रान्सपोर्ट बदला",
       "videoTransportSwitcher": "व्हिडिओ ट्रान्सपोर्ट स्विचर",
       "networkRoundTripChromePlayout": "नेटवर्क राउंड-ट्रिप + Chrome प्लेआउट बफर. संपूर्ण तपशिलासाठी खालच्या पट्टीतील चिपवर क्लिक करा.",
-      "autoBestOfLANP2P": "स्वयं (LAN, P2P पैकी सर्वोत्तम)",
+      "auto": "स्वयं",
       "lanDirect": "LAN थेट",
       "off": "बंद",
       "theAgentAposSVideo": "एजंटची व्हिडिओ सेवा चालू नाही. तपासा",

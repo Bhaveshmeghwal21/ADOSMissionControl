@@ -302,7 +302,7 @@ function DropdownPanel(props: DropdownProps) {
       role="menu"
     >
       <Option
-        label={tk("autoBestOfLANP2P")}
+        label={tk("auto")}
         selected={mode === "auto"}
         active={mode === "auto"}
         available
