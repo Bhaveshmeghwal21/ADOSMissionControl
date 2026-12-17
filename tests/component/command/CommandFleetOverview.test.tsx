@@ -50,11 +50,11 @@ vi.mock("@/hooks/use-agent-video-session", () => ({
 }));
 
 import { CommandFleetOverview } from "@/components/command/CommandFleetOverview";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 function drone(i: number): FleetNodeEntry {
   return {
     _id: `drone-${i}`,
-    userId: "user",
     deviceId: `device-${i}`,
     name: `Agent ${i}`,
     apiKey: "secret",
@@ -77,7 +77,7 @@ describe("CommandFleetOverview", () => {
 
   it("renders paired agents with quick telemetry and opens focused details", () => {
     const paired = [drone(1), drone(2)];
-    useCommandFleetStore.getState().setCloudStatuses([
+    useCommandFleetStore.getState().setNodeStatuses([
       {
         deviceId: "device-1",
         version: "0.9.10",
@@ -129,7 +129,16 @@ describe("CommandFleetOverview", () => {
 
   it("caps active overview video sessions at four", () => {
     const paired = Array.from({ length: 5 }, (_, i) => drone(i + 1));
-    useCommandFleetStore.getState().setCloudStatuses(
+    // Video plays from each node's stored base, so the nodes are paired here.
+    useLocalNodesStore.setState({
+      nodes: paired.map((d) => ({
+        deviceId: d.deviceId,
+        name: d.name,
+        hostname: `http://${d.lastIp}:8080`,
+        apiKey: "secret",
+      })) as never,
+    });
+    useCommandFleetStore.getState().setNodeStatuses(
       paired.map((d) => ({
         deviceId: d.deviceId,
         version: "0.9.10",

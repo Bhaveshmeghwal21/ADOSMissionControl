@@ -16,7 +16,7 @@ import {
   nodeEntryToFleetDrone,
 } from "../node-registry/select-fleet-drones";
 import type { NodeEntry } from "../node-registry/types";
-import type { CommandCloudStatus } from "../command-fleet-store";
+import type { CommandNodeStatus } from "../command-fleet-store";
 import { STALE_THRESHOLD_MS, OFFLINE_THRESHOLD_MS } from "@/lib/agent/freshness";
 import { TELEMETRY_STALE_MS } from "@/lib/telemetry/freshness";
 
@@ -125,9 +125,9 @@ describe("nodeEntryToFleetDrone — FC link loss", () => {
   it("the memoizing projector re-projects a row the moment its FC heartbeat goes stale", () => {
     const project = createFleetDronesProjector();
     const nodes = { "node:dev": entry({ fc: armedFc }) };
-    const [live] = project({ nodes, cloudStatuses: {}, now: NOW });
+    const [live] = project({ nodes, nodeStatuses: {}, now: NOW });
     expect(live.armState).toBe("armed");
-    const [lost] = project({ nodes, cloudStatuses: {}, now: NOW + TELEMETRY_STALE_MS });
+    const [lost] = project({ nodes, nodeStatuses: {}, now: NOW + TELEMETRY_STALE_MS });
     expect(lost.fcLinkLost).toBe(true);
     expect(lost.armState).toBe("unknown");
   });
@@ -138,7 +138,7 @@ describe("nodeEntryToFleetDrone — liveness", () => {
     // Stale presence, but a fresh cloud status keeps it online.
     const row = nodeEntryToFleetDrone(
       entry({ presence: { ...entry().presence, lastHeartbeat: NOW - OFFLINE_THRESHOLD_MS } }),
-      { deviceId: "dev", updatedAt: NOW } as CommandCloudStatus,
+      { deviceId: "dev", updatedAt: NOW } as CommandNodeStatus,
       NOW,
     );
     expect(row.status).toBe("online");
@@ -181,7 +181,7 @@ describe("selectFleetDrones — dedupe + cloud merge", () => {
         },
       }),
     };
-    const rows = selectFleetDrones({ nodes, cloudStatuses: {}, now: NOW });
+    const rows = selectFleetDrones({ nodes, nodeStatuses: {}, now: NOW });
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe("node:a");
     // Seen on cloud → source reads "cloud".
@@ -201,7 +201,7 @@ describe("selectFleetDrones — dedupe + cloud merge", () => {
         },
       }),
     };
-    const cloudStatuses: Record<string, CommandCloudStatus> = {
+    const nodeStatuses: Record<string, CommandNodeStatus> = {
       b: {
         deviceId: "b",
         navigationMode: "vio",
@@ -209,7 +209,7 @@ describe("selectFleetDrones — dedupe + cloud merge", () => {
         updatedAt: NOW,
       },
     };
-    const rows = selectFleetDrones({ nodes, cloudStatuses, now: NOW });
+    const rows = selectFleetDrones({ nodes, nodeStatuses, now: NOW });
     // Pills merged in...
     expect(rows[0].navigationMode).toBe("vio");
     expect(rows[0].attachedDisplayType).toBe("hdmi");
@@ -264,7 +264,7 @@ describe("nodeEntryToFleetDrone — transitive-reach provenance", () => {
         },
       }),
     };
-    const rows = selectFleetDrones({ nodes, cloudStatuses: {}, now: NOW });
+    const rows = selectFleetDrones({ nodes, nodeStatuses: {}, now: NOW });
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe("node:drone-x");
     expect(rows[0].reachedVia).toBe("node:gs-1");
@@ -277,16 +277,16 @@ describe("nodeEntryToFleetDrone — agent identity is never synthesized", () => 
   it("carries the agent device id a paired source supplied", () => {
     const row = nodeEntryToFleetDrone(
       entry({
-        presence: { ...entry().presence, cloudDeviceId: "dev" },
+        presence: { ...entry().presence, directDeviceId: "dev" },
       }),
       undefined,
       NOW,
     );
-    expect(row.cloudDeviceId).toBe("dev");
+    expect(row.directDeviceId).toBe("dev");
   });
 
   it("leaves the agent device id undefined on a relayed-only node", () => {
-    // The relayed source publishes no cloudDeviceId: the GCS never paired with
+    // The relayed source publishes no directDeviceId: the GCS never paired with
     // this drone, its only path is another node's radio. Falling back to the
     // bare deviceId would advertise a direct reach that does not exist, and the
     // detail panel would dial an agent nothing can answer for.
@@ -305,7 +305,7 @@ describe("nodeEntryToFleetDrone — agent identity is never synthesized", () => 
       undefined,
       NOW,
     );
-    expect(row.cloudDeviceId).toBeUndefined();
+    expect(row.directDeviceId).toBeUndefined();
     // The hop is still named — the node is reachable, just not directly.
     expect(row.reachedVia).toBe("node:gs-1");
   });
@@ -319,7 +319,7 @@ describe("nodeEntryToFleetDrone — agent identity is never synthesized", () => 
           name: "Drone X",
           profile: "drone",
           sources: ["relayed", "local"],
-          cloudDeviceId: "drone-x",
+          directDeviceId: "drone-x",
           reachedVia: "node:gs-1",
           lastHeartbeat: NOW,
         },
@@ -327,7 +327,7 @@ describe("nodeEntryToFleetDrone — agent identity is never synthesized", () => 
       undefined,
       NOW,
     );
-    expect(row.cloudDeviceId).toBe("drone-x");
+    expect(row.directDeviceId).toBe("drone-x");
   });
 });
 
@@ -365,7 +365,7 @@ describe("nodeEntryToFleetDrone — health is measured, never inferred", () => {
 
 describe("nodeEntryToFleetDrone — FC-link hint projection", () => {
   it("projects the cloud-status fcLinkHint onto the fleet row", () => {
-    const status = { deviceId: "dev", fcLinkHint: "msp_detected" } as CommandCloudStatus;
+    const status = { deviceId: "dev", fcLinkHint: "msp_detected" } as CommandNodeStatus;
     const row = nodeEntryToFleetDrone(entry(), status, NOW);
     expect(row.fcLinkHint).toBe("msp_detected");
   });

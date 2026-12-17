@@ -81,18 +81,11 @@ export function SigningPanel() {
         state={state}
         busy={actions.busy}
         error={actions.error}
-        cloudSyncIntent={actions.cloudSyncIntent}
-        cloudRowPresent={actions.cloudRowPresent}
-        cloudSyncBusy={actions.cloudSyncBusy}
-        cloudSyncError={actions.cloudSyncError}
-        isAuthenticated={actions.isAuthenticated}
-        authLoading={actions.authLoading}
         onRotate={actions.handleRotate}
         onDisable={actions.handleDisable}
         onSettleNewKey={(fcHolds) => void actions.handleSettleNewKey(fcHolds)}
         onSettleDisable={(signingOff) => void actions.handleSettleDisable(signingOff)}
         onExport={() => actions.setExportOpen(true)}
-        onCloudSyncToggle={actions.handleCloudSyncToggle}
         nodeHoldsKey={actions.nodeHoldsKey}
       />
     );

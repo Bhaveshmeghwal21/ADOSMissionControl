@@ -60,11 +60,11 @@
 
 import { useEffect, useRef } from "react";
 
-import { usePairingStore } from "@/stores/pairing-store";
+import { useDemoFleetStore } from "@/stores/demo-fleet-store";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import {
   useCommandFleetStore,
-  type CommandCloudStatus,
+  type CommandNodeStatus,
 } from "@/stores/command-fleet-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useNodeRegistryStore } from "@/stores/node-registry";
@@ -82,6 +82,8 @@ import { WS_TICKET_PROTOCOL } from "@/lib/api/ground-station/ws-ticket";
 import { mintWsTicket } from "@/lib/api/ground-station/ws-ticket-mint";
 import { protocolEnv } from "@/lib/fc/protocol-env";
 import type { Transport } from "@/lib/protocol/types/transport";
+import { wsTargetRoute } from "@/lib/nodes/target-reach";
+import { agentMavlinkWsUrl } from "@/stores/agent-connection/client-manager/mavlink-url";
 
 /** Re-check for a relay-eligible drone whose session isn't up yet (never
  * dialed, or dropped and awaiting retry). Independent of the enrollment
@@ -96,19 +98,17 @@ const TICKET_MINT_TIMEOUT_MS = 5000;
 /** True only when the node's WFB link is verified up. A missing or unproven
  * radio block is NOT up (no fabricated reading) — mirrors `RelayedDroneBridge`'s gate so
  * both bridges agree on when a relay is real. */
-function radioUpFor(status: CommandCloudStatus | undefined): boolean {
+function radioUpFor(status: CommandNodeStatus | undefined): boolean {
   const radio = status?.radio ? normalizeRadio(status.radio) : null;
   return radio != null && linkStateReach(radio.state) === "up";
 }
 
-/** Upgrade ws:// to wss:// when the GCS page is served over https, so the
- * dial isn't blocked as mixed content. Mirrors `AgentMavlinkBridge`'s helper. */
+/** Upgrade ws:// to wss:// when this page cannot dial it plain (see
+ * `wsTargetRoute`). Mirrors `AgentMavlinkBridge`'s helper. */
 function secureWsUrl(url: string): string | null {
   try {
     const u = new URL(url);
-    const pageSecure =
-      typeof window !== "undefined" && window.location.protocol === "https:";
-    if (pageSecure && u.protocol === "ws:") u.protocol = "wss:";
+    if (u.protocol === "ws:" && wsTargetRoute(url) === "blocked") u.protocol = "wss:";
     return u.toString();
   } catch {
     return null;
@@ -116,9 +116,9 @@ function secureWsUrl(url: string): string | null {
 }
 
 export function RelayedMavlinkBridge() {
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
+  const demoAgents = useDemoFleetStore((s) => s.agents);
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const cloudStatuses = useCommandFleetStore((s) => s.cloudStatuses);
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
 
   // nodeIds this bridge currently holds a live session for (with the system id
   // the session is confined to), and ones mid-dial (so a retry tick never
@@ -142,9 +142,8 @@ export function RelayedMavlinkBridge() {
       let transport: Transport | undefined;
       let handedOff = false;
       try {
-        const wsUrl = secureWsUrl(
-          `ws://${new URL(agent.agentUrl).hostname}:8765/`,
-        );
+        const derived = agentMavlinkWsUrl(agent.agentUrl);
+        const wsUrl = derived ? secureWsUrl(derived) : null;
         if (!wsUrl) return;
 
         const mintController = new AbortController();
@@ -192,7 +191,7 @@ export function RelayedMavlinkBridge() {
         // absent, `createFcAdapter` defaults to MAVLink — correct for an
         // unidentified or pre-fix agent.
         const fcVariant =
-          useCommandFleetStore.getState().cloudStatuses[droneDeviceId]
+          useCommandFleetStore.getState().nodeStatuses[droneDeviceId]
             ?.fcVariant;
         const { createFcAdapter } = await import(
           "@/lib/protocol/select-fc-adapter"
@@ -212,7 +211,7 @@ export function RelayedMavlinkBridge() {
         // drone that stopped being relay-eligible, or an unmount) must win.
         handedOff = true;
         const directlyPaired =
-          usePairingStore.getState().pairedDrones.some((d) => d.deviceId === droneDeviceId) ||
+          useDemoFleetStore.getState().agents.some((d) => d.deviceId === droneDeviceId) ||
           useLocalNodesStore.getState().nodes.some((n) => n.deviceId === droneDeviceId);
         if (
           disposed.current ||
@@ -256,7 +255,7 @@ export function RelayedMavlinkBridge() {
 
     function reconcile() {
       const directDeviceIds = new Set<string>();
-      for (const d of pairedDrones) directDeviceIds.add(d.deviceId);
+      for (const d of demoAgents) directDeviceIds.add(d.deviceId);
       for (const n of localNodes) directDeviceIds.add(n.deviceId);
 
       const slotsByGround = useFleetSlotsStore.getState().byGround;
@@ -266,7 +265,7 @@ export function RelayedMavlinkBridge() {
         if (profile !== "ground-station") return;
         if (seenGs.has(deviceId)) return;
         seenGs.add(deviceId);
-        const status = cloudStatuses[deviceId];
+        const status = nodeStatuses[deviceId];
         groundNodes.push({
           deviceId,
           nodeId: `node:${deviceId}`,
@@ -275,7 +274,7 @@ export function RelayedMavlinkBridge() {
           fleetSlots: slotsByGround[deviceId]?.slots,
         });
       };
-      for (const d of pairedDrones) addGs(d.deviceId, d.profile);
+      for (const d of demoAgents) addGs(d.deviceId, d.profile);
       for (const n of localNodes) addGs(n.deviceId, n.profile);
 
       const enrollments = planRelayedEnrollment({
@@ -356,7 +355,7 @@ export function RelayedMavlinkBridge() {
     reconcile();
     const timer = setInterval(reconcile, RETRY_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, [pairedDrones, localNodes, cloudStatuses]);
+  }, [demoAgents, localNodes, nodeStatuses]);
 
   // On unmount, tear down every session this bridge opened. Captures the Set
   // object itself at effect-setup time (it is mutated in place by the

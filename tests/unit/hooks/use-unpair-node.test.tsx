@@ -23,7 +23,7 @@ const harness: { start: () => Promise<unknown> } = { start: async () => undefine
 function Harness() {
   const { unpair, fallbackDialog } = useUnpairNode();
   useEffect(() => {
-    harness.start = () => unpair("node:dev-1", { convexId: null, name: "Alpha", onDone });
+    harness.start = () => unpair("node:dev-1", { name: "Alpha", onDone });
   });
   return <>{fallbackDialog}</>;
 }
@@ -51,7 +51,7 @@ describe("useUnpairNode", () => {
     expect(onDone).not.toHaveBeenCalled();
     const confirm = screen.getByRole("button", { name: en.nodesView.unpairUnreachable.forgetHere });
     await act(async () => fireEvent.click(confirm));
-    expect(forget).toHaveBeenLastCalledWith("node:dev-1", { convexId: null, localOnly: true });
+    expect(forget).toHaveBeenLastCalledWith("node:dev-1", { localOnly: true });
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 

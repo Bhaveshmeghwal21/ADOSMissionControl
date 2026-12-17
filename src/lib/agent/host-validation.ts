@@ -172,6 +172,20 @@ export function isPrivateIp(literal: string): boolean {
   return v4 !== null && isPrivateIpv4(v4);
 }
 
+/** True when `host` is a Tailscale MagicDNS name: at least one label before
+ * `.ts.net` (the bare `ts.net` apex is not a node). */
+export function isTailnetHostname(host: string): boolean {
+  const h = host.toLowerCase();
+  return h.endsWith(".ts.net") && h.length > ".ts.net".length && !h.includes(":");
+}
+
+/** True when `literal` is an IPv4 literal inside 100.64.0.0/10, the range
+ * Tailscale assigns to tailnet nodes. */
+export function isTailnetIpv4(literal: string): boolean {
+  const o = parseIpv4(literal);
+  return o !== null && o[0] === 100 && o[1] >= 64 && o[1] <= 127;
+}
+
 export type HostValidationResult =
   | { url: string; host: string; port: number; error?: never; message?: never }
   | { error: string; message: string; url?: never; host?: never; port?: never };
@@ -244,6 +258,9 @@ export function normaliseAndCheckHost(input: string): HostValidationResult {
   // is never mistaken for a private address.
   const v6 = ipv6Literal(host);
   const isMdns = v6 === null && host.endsWith(".local");
+  // A Tailscale MagicDNS name (`<node>.<tailnet>.ts.net`). The server proxy
+  // only fetches it after resolving it into 100.64.0.0/10 (see `_ipv4.ts`).
+  const isTailnetName = v6 === null && isTailnetHostname(host);
   const isLoopback =
     host === "localhost" ||
     host === "127.0.0.1" ||
@@ -258,11 +275,11 @@ export function normaliseAndCheckHost(input: string): HostValidationResult {
   // substring.
   const isPrivateV6 = v6 !== null && isPrivateV6Range(v6);
 
-  if (!isMdns && !isLoopback && !isPrivateV4 && !isPrivateV6) {
+  if (!isMdns && !isTailnetName && !isLoopback && !isPrivateV4 && !isPrivateV6) {
     return {
       error: "host_not_private",
       message:
-        "Only RFC1918, mDNS .local, loopback, or Tailscale (100.64.0.0/10) hosts are allowed",
+        "Use a local name (.local), a private IP, or a Tailscale name (.ts.net)",
     };
   }
 

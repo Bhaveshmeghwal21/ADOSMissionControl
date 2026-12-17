@@ -147,6 +147,13 @@ describe("target gate", () => {
     expect(res.status).toBe(502);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it("tells the browser to reach an https node itself", async () => {
+    const res = await call(pinStatusPost, { ...PIN, host: "https://drone-1.example-tailnet.ts.net" });
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("use_direct");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe("path gate", () => {

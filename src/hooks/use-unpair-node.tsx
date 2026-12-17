@@ -12,17 +12,16 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useForgetNode, type UseForgetNodeOptions } from "@/hooks/use-forget-node";
+import { useForgetNode } from "@/hooks/use-forget-node";
 import type { ForgetNodeResult } from "@/lib/agent/forget-node";
 
 interface PendingUnpair {
   nodeId: string;
   name: string;
-  convexId: string | null;
   onDone?: () => void;
 }
 
-export interface UnpairRequest extends Omit<UseForgetNodeOptions, "localOnly"> {
+export interface UnpairRequest {
   /** Node name for the fallback prompt. */
   name: string;
   /** Runs once the node is gone, through either path. */
@@ -39,11 +38,10 @@ export function useUnpairNode(): {
 
   const unpair = useCallback(
     async (nodeId: string, request: UnpairRequest) => {
-      const convexId = request.convexId ?? null;
-      const result = await forget(nodeId, { convexId });
+      const result = await forget(nodeId);
       if (result.ok) request.onDone?.();
       else if (result.reason === "agentUnreachable") {
-        setPending({ nodeId, name: request.name, convexId, onDone: request.onDone });
+        setPending({ nodeId, name: request.name, onDone: request.onDone });
       }
       return result;
     },
@@ -53,10 +51,7 @@ export function useUnpairNode(): {
   const forgetHere = async () => {
     if (!pending) return;
     setPending(null);
-    const result = await forget(pending.nodeId, {
-      convexId: pending.convexId,
-      localOnly: true,
-    });
+    const result = await forget(pending.nodeId, { localOnly: true });
     if (result.ok) pending.onDone?.();
   };
 

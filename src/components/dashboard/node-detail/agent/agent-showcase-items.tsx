@@ -10,9 +10,9 @@
 
 import {
   Activity,
-  Cloud,
   Eye,
   Gamepad2,
+  Globe,
   Puzzle,
   RadioTower,
   ScrollText,
@@ -31,7 +31,7 @@ export const AGENT_SHOWCASE_ITEMS: AgentShowcaseItem[] = [
   { key: "flightControl", icon: Gamepad2 },
   { key: "perception", icon: Eye },
   { key: "radioLink", icon: RadioTower },
-  { key: "fleetCloud", icon: Cloud },
+  { key: "remoteAccess", icon: Globe },
   { key: "extensions", icon: Puzzle },
   { key: "blackBox", icon: ScrollText },
   { key: "health", icon: Activity },

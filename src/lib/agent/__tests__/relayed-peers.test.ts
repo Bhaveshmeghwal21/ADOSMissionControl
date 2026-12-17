@@ -7,19 +7,36 @@
  * later direct pair upgrades the row in place rather than double-registering.
  */
 
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect } from "vitest";
 
 import {
   extractLinkedPeers,
   planRelayedEnrollment,
   type RelayGroundNode,
 } from "../relayed-peers";
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import type { RelayedPeerStatus } from "../relayed-status-client";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
+
+// The funneled feed resolves against the ground station's stored base.
+beforeEach(() => {
+  useLocalNodesStore.setState({
+    nodes: [
+      {
+        deviceId: "gs-1",
+        name: "Ground",
+        hostname: "http://192.168.1.50:8080",
+        apiKey: "k",
+        profile: "ground-station",
+        pairedAt: 0,
+      },
+    ],
+  });
+});
 
 const NOW = 1_700_000_000_000;
 
-function gsStatus(over: Partial<CommandCloudStatus> = {}): CommandCloudStatus {
+function gsStatus(over: Partial<CommandNodeStatus> = {}): CommandNodeStatus {
   return { deviceId: "gs-1", updatedAt: NOW, ...over };
 }
 

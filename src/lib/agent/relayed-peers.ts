@@ -20,7 +20,7 @@
  */
 
 import type {
-  CommandCloudStatus,
+  CommandNodeStatus,
   LinkedPeer,
 } from "@/stores/command-fleet-store";
 import { nodeIdForDevice } from "@/lib/agent/node-id";
@@ -35,7 +35,7 @@ export interface RelayGroundNode {
   /** The ground node's canonical `node:<deviceId>` id (the reach hop). */
   nodeId: string;
   /** The ground node's live status (peer, video, radio, freshness), if any. */
-  status: CommandCloudStatus | undefined;
+  status: CommandNodeStatus | undefined;
   /** True only when the ground node's WFB link is VERIFIED up. Gates the
    * funneled video honestly (a down/unproven link shows no feed). */
   radioUp: boolean;
@@ -71,7 +71,7 @@ export interface RelayedEnrollment {
    * funneled WHEP feed the ground node relays, so the drone's stream shows under
    * the drone, not the ground station.
    */
-  funneledStatus?: CommandCloudStatus;
+  funneledStatus?: CommandNodeStatus;
   /** True when the ground station has actually reported this peer's real
    * identity (its `profile` field). Distinct from `funneledStatus`, which is
    * only present for a relay-only drone. */
@@ -93,7 +93,7 @@ export interface RelayedEnrollment {
  * relay more than one drone). Entries with no device id are dropped.
  */
 export function extractLinkedPeers(
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): LinkedPeer[] {
   if (!status) return [];
   if (!Array.isArray(status.linkedPeers)) return [];
@@ -157,7 +157,7 @@ function funneledStatusFor(args: {
   droneDeviceId: string;
   groundDeviceId: string;
   peerRssiDbm: number | null;
-  groundStatus: CommandCloudStatus | undefined;
+  groundStatus: CommandNodeStatus | undefined;
   radioUp: boolean;
   /** True when the ground node's served video belongs to this drone. */
   servesThisVideo: boolean;
@@ -167,7 +167,7 @@ function funneledStatusFor(args: {
    * poll lands, or when the ground station reports nothing fresh for this
    * peer (absent, not zeroed). */
   relayedStatus?: RelayedPeerStatus;
-}): CommandCloudStatus {
+}): CommandNodeStatus {
   const {
     droneDeviceId,
     groundDeviceId,

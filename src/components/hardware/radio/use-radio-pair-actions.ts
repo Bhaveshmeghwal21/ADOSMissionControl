@@ -13,7 +13,6 @@ import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { useArmedOverrideConfirm } from "@/hooks/use-armed-override-confirm";
 import {
   fetchPairStatus,
-  setAutoPairOnRig,
   startLocalBind,
   unpairRig,
 } from "@/lib/api/radio-pairing";
@@ -36,7 +35,6 @@ export function useRadioPairActions(
   const [bindSession, setBindSession] = useState<LocalBindSession | null>(null);
   const [bindBusy, setBindBusy] = useState(false);
   const [unpairBusy, setUnpairBusy] = useState(false);
-  const [retryBusy, setRetryBusy] = useState(false);
 
   // Pair-state poller. Cheap (single GET against /api/wfb/pair); the
   // 2 Hz cadence is fine and matches the link-health poll above. Same
@@ -158,44 +156,13 @@ export function useRadioPairActions(
     }
   }, [agentUrl, apiKey, unpairBusy, toast, t, withArmedOverride]);
 
-  // Ask the rig's auto-pair supervisor to retry the local bind when the
-  // heartbeat says the link has failed over to the cloud relay. The agent
-  // answers whether anything will happen: a paired rig refuses a re-arm
-  // (rearm_blocked), and only an applied request queues a retry the loop
-  // consumes on its next tick.
-  const handleRetryLocal = useCallback(async () => {
-    if (retryBusy) return;
-    // Gate on the GS CLIENT as well as the URL: in demo `agentUrl` is the
-    // truthy non-HTTP string `mock://demo`, so a URL-only gate produced a
-    // continuous stream of failed fetches to an unsupported scheme.
-    if (!agentUrl || !groundStationApiFromAgent(agentUrl, apiKey)) return;
-    setRetryBusy(true);
-    try {
-      const res = await setAutoPairOnRig({ baseUrl: agentUrl, apiKey }, true);
-      if (res.rearm_blocked) {
-        toast(t("pairing.failover.retryBlockedPaired"), "warning");
-      } else if (!res.applied) {
-        toast(t("pairing.failover.retryNotApplied"), "error");
-      } else {
-        toast(t("pairing.failover.retrySuccess"), "success");
-      }
-    } catch (exc) {
-      const msg = exc instanceof Error ? exc.message : String(exc);
-      toast(t("pairing.errorAgentError", { message: msg }), "error");
-    } finally {
-      setRetryBusy(false);
-    }
-  }, [agentUrl, apiKey, retryBusy, toast, t]);
-
   return {
     pairStatus,
     bindSession,
     bindBusy,
     unpairBusy,
-    retryBusy,
     handleRetryPairStatus,
     handleOpenLocalBind,
     handleUnpair,
-    handleRetryLocal,
   };
 }

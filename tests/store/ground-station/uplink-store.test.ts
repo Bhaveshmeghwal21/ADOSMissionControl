@@ -22,7 +22,6 @@ const EMPTY_UPLINK: UplinkSlice = {
   health: null,
   failover_log: [],
   data_cap: null,
-  cloud_relay: null,
   shareUplinkApplied: null,
   shareUplinkAppliedReason: null,
   routeApplied: null,

@@ -35,7 +35,7 @@ vi.mock("@/hooks/use-drone-plugin-contributions", () => ({
   useDronePluginContributions: () => contributionsRef.value,
 }));
 
-// The iframe slot pulls in Convex; stub it to a marker that lists exactly the
+// The iframe slot pulls in the iframe host; stub it to a marker that lists exactly the
 // contributions the body hands it (the ones that would mount as iframes).
 vi.mock("@/components/plugins/PluginSlot", () => ({
   PluginSlot: (props: {

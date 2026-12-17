@@ -14,7 +14,7 @@
  *
  * Wire contract: discover returns ``{ agents: [{ host, ipv4, port, txt }] }``;
  * each host is probed for ``device_id / name / board / version /
- * pairing_code / paired / mdns_host``. Agents reporting ``paired === true``
+ * paired / mdns_host``. Agents reporting ``paired === true``
  * are filtered out since they are already owned.
  * @license GPL-3.0-only
  */
@@ -42,7 +42,6 @@ interface ProbeInfo {
   name?: string;
   board?: string;
   version?: string;
-  pairing_code?: string | null;
   paired?: boolean;
   mdns_host?: string;
   ipv4?: string;
@@ -101,7 +100,6 @@ async function discoverUnpaired(
       name: info.name || "ADOS Agent",
       board: info.board || "unknown",
       version: info.version || "",
-      pairingCode: info.pairing_code || "",
       mdnsHost: info.mdns_host || "",
       localIp: info.ipv4 || undefined,
     });

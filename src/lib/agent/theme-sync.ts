@@ -13,10 +13,19 @@
  */
 
 import { AgentClient } from "@/lib/agent/client";
-import type { PairedDrone } from "@/stores/pairing-store";
 import { isDemoMode } from "@/lib/utils";
 
 export type AgentTheme = "dark" | "light";
+
+/** The pairing-record fields a theme push needs (a `LocalNode` fits). */
+export interface ThemeSyncTarget {
+  deviceId: string;
+  apiKey?: string;
+  /** Normalised base URL (scheme + host + port), when stored. */
+  hostname?: string;
+  mdnsHost?: string;
+  ipv4?: string;
+}
 
 export interface ThemeSyncResult {
   /** Number of agents we tried to push to (drones with reachable URLs). */
@@ -28,19 +37,20 @@ export interface ThemeSyncResult {
 }
 
 /**
- * Build the best-known base URL for a paired drone. mDNS host is
- * preferred (stable across DHCP renewals); falls back to the last-seen
- * IP. Returns null when neither is available.
+ * Build the best-known base URL for a paired node: the stored base URL, then
+ * the mDNS host (stable across DHCP renewals), then the IPv4 address. Returns
+ * null when none is available.
  */
-function resolveBaseUrl(drone: PairedDrone): string | null {
+function resolveBaseUrl(drone: ThemeSyncTarget): string | null {
+  if (drone.hostname) return drone.hostname;
   if (drone.mdnsHost) {
     const host = drone.mdnsHost.endsWith(".local")
       ? drone.mdnsHost
       : `${drone.mdnsHost}.local`;
     return `http://${host}:8080`;
   }
-  if (drone.lastIp) {
-    return `http://${drone.lastIp}:8080`;
+  if (drone.ipv4) {
+    return `http://${drone.ipv4}:8080`;
   }
   return null;
 }
@@ -50,7 +60,7 @@ function resolveBaseUrl(drone: PairedDrone): string | null {
  * captured in the result and don't abort the rest of the broadcast.
  */
 export async function pushThemeToAllAgents(
-  drones: ReadonlyArray<PairedDrone>,
+  drones: ReadonlyArray<ThemeSyncTarget>,
   theme: AgentTheme,
   options?: {
     /** Inject a client factory in tests so we don't burn real fetches. */

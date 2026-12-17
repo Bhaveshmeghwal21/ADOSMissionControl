@@ -39,14 +39,13 @@ const client = {
 const attached = { nodeDeviceId: "dev-1" };
 // The node's arm state as the fleet reports it.
 const fleet = { armState: "disarmed" };
-// Whether the session is a cloud session (which builds no agent client).
-const session = { cloudMode: false };
+// Whether the session has an agent client (none while the node is unreachable).
+const session = { noClient: false };
 
 vi.mock("@/stores/agent-connection", () => ({
   useAgentConnectionStore: (sel: (s: unknown) => unknown) =>
     sel({
-      client: session.cloudMode ? null : client,
-      cloudMode: session.cloudMode,
+      client: session.noClient ? null : client,
       agentUrl: "http://192.168.1.50:8080",
       apiKey: "k",
       nodeDeviceId: attached.nodeDeviceId,
@@ -62,7 +61,7 @@ vi.mock("@/stores/agent-capabilities", () => ({
 }));
 vi.mock("@/stores/node-registry/use-fleet-drones", () => ({
   useFleetDrones: (sel: (drones: unknown[]) => unknown) =>
-    sel([{ id: "d1", cloudDeviceId: "dev-1", armState: fleet.armState }]),
+    sel([{ id: "d1", directDeviceId: "dev-1", armState: fleet.armState }]),
 }));
 vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
@@ -91,7 +90,7 @@ describe("CameraManagerTab · restart timer lifecycle", () => {
     useCameraManagerStore.setState({ byDrone: {} });
     attached.nodeDeviceId = "dev-1";
     fleet.armState = "disarmed";
-    session.cloudMode = false;
+    session.noClient = false;
   });
 
   afterEach(() => {
@@ -133,15 +132,14 @@ describe("CameraManagerTab · restart timer lifecycle", () => {
     expect(screen.queryByText(messages.cameras.empty)).toBeNull();
   });
 
-  it("in a cloud session says the node is unreachable, not that it has no cameras", async () => {
-    session.cloudMode = true;
+  it("with no agent client says the node is unreachable, not that it has no cameras", async () => {
+    session.noClient = true;
     render(wrap(<CameraManagerTab droneId="d1" />));
     await flush();
     expect(client.getCameraRoster).not.toHaveBeenCalled();
     expect(screen.getByText(messages.cameras.unavailable)).toBeTruthy();
     expect(screen.queryByText(messages.cameras.empty)).toBeNull();
     // One notice: the read-only note would stack on "unreachable".
-    expect(screen.queryByText(messages.cameras.readOnlyNotice)).toBeNull();
   });
 });
 
@@ -152,7 +150,7 @@ describe("CameraManagerTab · writes that restart video", () => {
     useCameraManagerStore.setState({ byDrone: {} });
     attached.nodeDeviceId = "dev-1";
     fleet.armState = "disarmed";
-    session.cloudMode = false;
+    session.noClient = false;
   });
 
   it("asks before removing a camera and writes only on confirm", async () => {

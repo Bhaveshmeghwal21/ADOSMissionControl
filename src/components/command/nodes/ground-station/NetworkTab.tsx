@@ -14,7 +14,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { PageIntro } from "@/components/hardware/PageIntro";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { isDemoMode } from "@/lib/utils";
@@ -213,7 +213,7 @@ export function NetworkTab({ nodeDeviceId }: NetworkTabProps) {
           title={tk("network")}
           description={tk("manageEveryUplinkPathWiFi")}
         />
-        <CloudModeLimitedNotice feature="network" />
+        <LinkUpPlaceholder variant="loading" />
       </div>
     );
   }

@@ -37,7 +37,6 @@ export function FcDisconnectedPlaceholder({
 }: FcDisconnectedPlaceholderProps) {
   const stalePairing = useAgentConnectionStore((s) => s.stalePairing);
   const connected = useAgentConnectionStore((s) => s.connected);
-  const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
   const mavlinkPairRequired = useAgentConnectionStore((s) => s.mavlinkPairRequired);
 
   // The box at this card's host is reachable but no longer the paired agent
@@ -63,7 +62,7 @@ export function FcDisconnectedPlaceholder({
   // The agent link itself is down for this LAN node — there is no flight
   // controller to plug into over USB, so route to reconnect / re-pair instead
   // of the misleading connect-FC prompt.
-  if (!connected && !cloudMode) {
+  if (!connected) {
     return <LinkUpPlaceholder variant="agent-offline" droneName={droneName} />;
   }
 

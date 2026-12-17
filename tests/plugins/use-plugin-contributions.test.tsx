@@ -7,7 +7,7 @@
  *   - contributions omitted until the bundle blob resolves
  *   - blob URLs revoked + handler factories disposed on unmount
  *   - slot filtering
- *   - [] when unauthenticated; only the demo inline mounts in demo mode
+ *   - [] before the agent answers; only the demo inline mounts in demo mode
  */
 
 import {
@@ -36,26 +36,24 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (k: string) => k,
 }));
 
-// Mutable auth flag so the unauthenticated path is exercisable.
-const { authState } = vi.hoisted(() => ({ authState: { value: true } }));
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: authState.value }),
+// The node's agent reports the install detail and serves the bundle.
+const useLocalAgentPluginsMock = vi.fn<(deviceId: string | null) => unknown>();
+vi.mock("@/hooks/use-local-agent-plugins", () => ({
+  useLocalAgentPlugins: (deviceId: string | null) => useLocalAgentPluginsMock(deviceId),
 }));
 
-const useConvexSkipQueryMock =
-  vi.fn<(...args: unknown[]) => unknown>();
-vi.mock("@/hooks/use-convex-skip-query", () => ({
-  useConvexSkipQuery: (...args: unknown[]) => useConvexSkipQueryMock(...args),
+const getGcsBundleMock = vi.fn<(pluginId: string, entrypoint: string) => Promise<string>>();
+vi.mock("@/lib/agent/plugin-client", () => ({
+  PluginAgentClient: class {
+    getGcsBundle(pluginId: string, entrypoint: string) {
+      return getGcsBundleMock(pluginId, entrypoint);
+    }
+  },
 }));
 
-const loadPluginBundleMock =
-  vi.fn<
-    (signedUrl: string) => Promise<{ blobUrl: string; revoke: () => void }>
-  >();
-vi.mock("@/lib/plugins/bundle-loader", () => ({
-  loadPluginBundle: (signedUrl: string) => loadPluginBundleMock(signedUrl),
-}));
+// Every minted blob URL is distinct; revocations are recorded.
+let blobSeq = 0;
+const revokeObjectURL = vi.fn<(url: string) => void>();
 
 const buildPluginHandlersMock =
   vi.fn<
@@ -86,7 +84,13 @@ const ROWS = [
       { slot: "node.detail.tab", panelId: "tab-main", order: 20 },
       { slot: "video.overlay", panelId: "overlay-main", title: "Overlay", order: 10 },
     ],
-    bundleUrl: "https://signed.example/bundle.zip",
+    bundle: {
+      kind: "agent",
+      agentUrl: "http://192.168.1.50:8080",
+      apiKey: "k",
+      isolation: "iframe",
+      entrypoint: "gcs/index.js",
+    },
   },
 ];
 
@@ -101,16 +105,18 @@ describe("usePluginContributions", () => {
 
   beforeEach(() => {
     useSettingsStore.setState({ demoMode: false });
-    authState.value = true;
-    useConvexSkipQueryMock.mockReset();
-    loadPluginBundleMock.mockReset();
+    useLocalAgentPluginsMock.mockReset();
+    getGcsBundleMock.mockReset();
     buildPluginHandlersMock.mockReset();
+    revokeObjectURL.mockReset();
+    blobSeq = 0;
+    vi.stubGlobal("URL", Object.assign(URL, {
+      createObjectURL: () => `blob:${++blobSeq}`,
+      revokeObjectURL,
+    }));
     // Sensible defaults; individual tests override as needed.
-    useConvexSkipQueryMock.mockReturnValue(undefined);
-    loadPluginBundleMock.mockResolvedValue({
-      blobUrl: "blob:default",
-      revoke: vi.fn(),
-    });
+    useLocalAgentPluginsMock.mockReturnValue(null);
+    getGcsBundleMock.mockResolvedValue("export default {}");
     buildPluginHandlersMock.mockReturnValue({
       handlers: { ping: () => ({ ok: true }) },
       dispose: vi.fn(),
@@ -119,31 +125,19 @@ describe("usePluginContributions", () => {
 
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     useSettingsStore.setState({ demoMode: false });
   });
 
-  it("returns [] before the query resolves (skip / loading)", () => {
-    useConvexSkipQueryMock.mockReturnValue(undefined);
+  it("returns [] before the agent answers", () => {
     const { result } = renderHook(() => usePluginContributions("drone-1"));
     expect(result.current).toEqual([]);
-  });
-
-  it("returns [] when unauthenticated and forwards enabled:false", () => {
-    authState.value = false;
-    useConvexSkipQueryMock.mockReturnValue(undefined);
-    const { result } = renderHook(() => usePluginContributions("drone-1"));
-    expect(result.current).toEqual([]);
-    const lastCall =
-      useConvexSkipQueryMock.mock.calls[
-        useConvexSkipQueryMock.mock.calls.length - 1
-      ];
-    const opts = lastCall[1] as { enabled?: boolean };
-    expect(opts.enabled).toBe(false);
+    expect(useLocalAgentPluginsMock).toHaveBeenCalledWith("drone-1");
   });
 
   it("mounts no installed plugin and no developer fixture in demo mode, only the demo inline pages", () => {
     useSettingsStore.setState({ demoMode: true });
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
     const { result } = renderHook(() => usePluginContributions("drone-1"));
     const rows = result.current.map((c) => [c.pluginId, c.slot, c.panelId, c.isolation]);
     expect(rows.every(([pluginId, , , isolation]) => DEMO_EXTENSIONS.has(pluginId ?? "") && isolation === "inline")).toBe(true);
@@ -153,7 +147,7 @@ describe("usePluginContributions", () => {
 
   it("adds the demo Follow-Me tab body and the extension pages on a demo drone", () => {
     useSettingsStore.setState({ demoMode: true });
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
     const { result } = renderHook(() => usePluginContributions("alpha-1", undefined, "drone"));
     expect(result.current.map((c) => [c.pluginId, c.slot, c.panelId, c.isolation])).toEqual([
       [FOLLOW_ME_PLUGIN_ID, "node.detail.tab", "follow-me-tab", "inline"],
@@ -169,23 +163,20 @@ describe("usePluginContributions", () => {
   });
 
   it("produces one contribution per matching gcsContributes entry", async () => {
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
     const handlers = { ping: () => ({ ok: true }) };
     buildPluginHandlersMock.mockReturnValue({ handlers, dispose: vi.fn() });
-    loadPluginBundleMock.mockResolvedValue({
-      blobUrl: "blob:demo",
-      revoke: vi.fn(),
-    });
 
     const { result } = renderHook(() => usePluginContributions("drone-1"));
-    await waitFor(() => expect(result.current.map((c) => c.bundleUrl)).toEqual(["blob:demo", "blob:demo"]));
+    await waitFor(() => expect(result.current.map((c) => c.bundleUrl)).toEqual(["blob:1", "blob:1"]));
+    expect(getGcsBundleMock).toHaveBeenCalledWith("com.example.demo", "gcs/index.js");
 
     // Sorted by manifest order asc: video.overlay (10) before node.detail.tab (20).
     const [first, second] = result.current;
     expect(first.slot).toBe("video.overlay");
     expect(first.panelId).toBe("overlay-main");
     expect(first.title).toBe("Overlay");
-    expect(first.bundleUrl).toBe("blob:demo");
+    expect(first.bundleUrl).toBe("blob:1");
     expect(first.handlers).toBe(handlers);
     expect(first.pluginInstallId).toBe("install-1");
     expect(first.grantedCapabilities).toBeInstanceOf(Set);
@@ -200,9 +191,9 @@ describe("usePluginContributions", () => {
   });
 
   it("lists contributions as loading, with no frame source, until the bundle blob loads", async () => {
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
-    let resolveLoad!: (v: { blobUrl: string; revoke: () => void }) => void;
-    loadPluginBundleMock.mockReturnValue(
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
+    let resolveLoad!: (js: string) => void;
+    getGcsBundleMock.mockReturnValue(
       new Promise((res) => {
         resolveLoad = res;
       }),
@@ -216,37 +207,31 @@ describe("usePluginContributions", () => {
     ]);
 
     await act(async () => {
-      resolveLoad({ blobUrl: "blob:late", revoke: vi.fn() });
+      resolveLoad("export default {}");
     });
-    await waitFor(() => expect(result.current[0]?.bundleUrl).toBe("blob:late"));
+    await waitFor(() => expect(result.current[0]?.bundleUrl).toBe("blob:1"));
     expect(result.current).toHaveLength(2);
     expect(result.current[0].frame).toBeUndefined();
   });
 
   it("revokes blob URLs and disposes handlers on unmount", async () => {
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
-    const revoke = vi.fn();
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
     const dispose = vi.fn();
-    loadPluginBundleMock.mockResolvedValue({ blobUrl: "blob:x", revoke });
     buildPluginHandlersMock.mockReturnValue({ handlers: {}, dispose });
 
     const { result, unmount } = renderHook(() =>
       usePluginContributions("drone-1"),
     );
-    await waitFor(() => expect(result.current[0]?.bundleUrl).toBe("blob:x"));
+    await waitFor(() => expect(result.current[0]?.bundleUrl).toBe("blob:1"));
 
     unmount();
-    expect(revoke).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:1");
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
   it("filters by slot when a slot is given", async () => {
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
-    loadPluginBundleMock.mockResolvedValue({
-      blobUrl: "blob:y",
-      revoke: vi.fn(),
-    });
-
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
     const { result } = renderHook(() =>
       usePluginContributions("drone-1", "video.overlay"),
     );
@@ -256,21 +241,19 @@ describe("usePluginContributions", () => {
   });
 
   it("loads nothing for a slot the install does not contribute to", async () => {
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
     const { result } = renderHook(() =>
       usePluginContributions("drone-1", "map.overlay"),
     );
     await act(async () => {});
     expect(result.current).toEqual([]);
-    expect(loadPluginBundleMock).not.toHaveBeenCalled();
+    expect(getGcsBundleMock).not.toHaveBeenCalled();
     expect(buildPluginHandlersMock).not.toHaveBeenCalled();
   });
 
   it("shares one bundle and one handler surface across slot hosts", async () => {
-    useConvexSkipQueryMock.mockReturnValue(ROWS);
-    const revoke = vi.fn();
+    useLocalAgentPluginsMock.mockReturnValue(ROWS);
     const dispose = vi.fn();
-    loadPluginBundleMock.mockResolvedValue({ blobUrl: "blob:shared", revoke });
     buildPluginHandlersMock.mockReturnValue({ handlers: {}, dispose });
 
     const overlay = renderHook(() =>
@@ -279,21 +262,21 @@ describe("usePluginContributions", () => {
     const tab = renderHook(() =>
       usePluginContributions("drone-1", "node.detail.tab"),
     );
-    await waitFor(() => expect(overlay.result.current[0]?.bundleUrl).toBe("blob:shared"));
-    await waitFor(() => expect(tab.result.current[0]?.bundleUrl).toBe("blob:shared"));
+    await waitFor(() => expect(overlay.result.current[0]?.bundleUrl).toBe("blob:1"));
+    await waitFor(() => expect(tab.result.current[0]?.bundleUrl).toBe("blob:1"));
     expect(overlay.result.current).toHaveLength(1);
     expect(tab.result.current).toHaveLength(1);
-    expect(loadPluginBundleMock).toHaveBeenCalledTimes(1);
+    expect(getGcsBundleMock).toHaveBeenCalledTimes(1);
     expect(buildPluginHandlersMock).toHaveBeenCalledTimes(1);
-    expect(tab.result.current[0].bundleUrl).toBe("blob:shared");
+    expect(tab.result.current[0].bundleUrl).toBe("blob:1");
 
     // The remaining host still holds the blob and the surface.
     overlay.unmount();
-    expect(revoke).not.toHaveBeenCalled();
+    expect(revokeObjectURL).not.toHaveBeenCalled();
     expect(dispose).not.toHaveBeenCalled();
 
     tab.unmount();
-    expect(revoke).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledTimes(1);
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 });

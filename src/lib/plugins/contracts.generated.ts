@@ -15,9 +15,9 @@ export const CONTRACT_VERSIONS = {
   "aux.frame": 1,
   "aux.node_status": 2,
   "aux.link_feedback": 1,
+  "radio.caps": 1,
   "state.v1": 1,
   "ws_ticket": 1,
-  "cloud-publish": 1,
   "sensor.v1": 1,
   "plugin.events": 1,
   "pilot.v1": 6,
@@ -29,16 +29,17 @@ export const CONTRACT_VERSIONS = {
 } as const;
 
 export const SIDECAR_VERSIONS = {
-  "cloud-link": 1,
   "offload-link": 1,
-  "wfb-stats": 2,
+  "wfb-stats": 3,
   "hop-supervisor": 1,
   "peer-presence": 1,
+  "channel-survey": 1,
+  "tailscale-status": 1,
+  "air-relay": 1,
   "mgmt-link": 1,
   "mgmt-failover": 1,
   "usb-rehome": 1,
   "wifi-powersave": 1,
-  "wfb_failover": 1,
   "wfb-pair-proof": 1,
   "bind-state": 1,
   "wfb-adapters": 1,
@@ -69,8 +70,6 @@ export const SIDECAR_VERSIONS = {
   "plugin-loopback-guard": 1,
   "plugin-state": 1,
   "ap-guard": 1,
-  "logd-push-request": 1,
-  "logd-push-result": 1,
   "lcd-latency": 1,
   "lcd-fb-stats": 1,
   "lcd-state": 1,
@@ -191,6 +190,13 @@ export const CONTRACT_CATALOG: Record<string, ContractMeta> = {
     status: "active",
     description: "Ground-measured video-link quality reported back to the transmitting drone, so its adaptive bitrate ladder steps on a real loss sample instead of the sentinel a transmit-only radio can never leave.",
   },
+  "radio.caps": {
+    version: 1,
+    wire: "binary",
+    transport: "udp",
+    status: "active",
+    description: "The userspace radio's capability advertisement on control port 1 (46 bytes, magic ADRC): u8 version, u8 flags (bit0 width switch pending), u8 widths (bit 0..4 = 5/10/20/40/80 MHz), u8 ldpc, u8 stbc, u8 max_nss, u32 hop_us, 8-byte device id hash, u64 sender slot clock in microseconds, all big-endian, then the first 16 bytes of an HMAC-SHA256 under the hop pair key. Sent every second (every 100 ms while a data-plane width switch is pending or echoed) by nodes on the userspace radio backend; kernel-path nodes drop it by length. A feature is used toward a peer only while its advertisement is under 5 s old.",
+  },
   "state.v1": {
     version: 1,
     wire: "newline-json",
@@ -204,13 +210,6 @@ export const CONTRACT_CATALOG: Record<string, ContractMeta> = {
     transport: "websocket-subprotocol",
     status: "metadata",
     description: "String-tagged (v2) single-use HMAC-SHA256 WebSocket auth ticket; the version is a string tag, not a wire integer.",
-  },
-  "cloud-publish": {
-    version: 1,
-    wire: "msgpack",
-    transport: "unix-stream",
-    status: "active",
-    description: "Plugin data leaving the node through the cloud relay: the plugin host forwards a gated stream message (QoS 0 broker publish) or keyed JSON record (cloud record upsert) to ados-cloud over a root-only socket, one length-prefixed msgpack request and reply per exchange.",
   },
   "sensor.v1": {
     version: 1,
@@ -271,13 +270,6 @@ export const CONTRACT_CATALOG: Record<string, ContractMeta> = {
 };
 
 export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
-  "cloud-link": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/cloud-link.json",
-    status: "sidecar",
-    description: "Cloud relay link state: broker session confirmed up, and the outcome of the last agent status POST.",
-  },
   "offload-link": {
     version: 1,
     wire: "json",
@@ -286,11 +278,11 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     description: "Drone perception offload-link state: a paired reachable workstation the drone is offloading to, feeding the perception-tier decision.",
   },
   "wfb-stats": {
-    version: 2,
+    version: 3,
     wire: "json",
     transport: "/run/ados/wfb-stats.json",
     status: "sidecar",
-    description: "WFB link statistics: RSSI, packet counters, derived link state, and per-adapter receive counters with the diversity block.",
+    description: "WFB link statistics: RSSI, packet counters, derived link state, per-adapter receive counters with the diversity block, and the radio path (kernel or userspace backend, radio driver version, last retune time).",
   },
   "hop-supervisor": {
     version: 1,
@@ -305,6 +297,27 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     transport: "/run/ados/peer-presence.json",
     status: "sidecar",
     description: "The drone's view of its one ground peer from the presence beacon: the peer's channel and when it was last heard.",
+  },
+  "channel-survey": {
+    version: 1,
+    wire: "json",
+    transport: "/run/ados/channel-survey.json",
+    status: "sidecar",
+    description: "Channel activity a survey-role adapter measured on the userspace radio driver, one entry per surveyed channel (CCA busy events, false alarms and frames per second, and the busy score the hop target ranks by, lower is quieter). Rewritten after every pass over the channels.",
+  },
+  "tailscale-status": {
+    version: 1,
+    wire: "json",
+    transport: "/run/ados/tailscale.json",
+    status: "sidecar",
+    description: "Tailscale state on this node: installed and version, backend state, pending login URL, MagicDNS name and tailnet, tailnet IPs, whether the tailnet issues HTTPS certificates, the HTTPS publish (serve) state and mode, and the install job. Rewritten every ten seconds and right after every remote-access action.",
+  },
+  "air-relay": {
+    version: 1,
+    wire: "json",
+    transport: "/run/ados/air-relay.json",
+    status: "sidecar",
+    description: "The airborne relay on a drone running video.wfb.role relay: the relayed upstream slot, the upstream and downstream adapters and channels, and cumulative counts of frames forwarded each way and duplicates dropped. Rewritten every two seconds while the relay runs.",
   },
   "mgmt-link": {
     version: 1,
@@ -333,13 +346,6 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     transport: "/run/ados/wifi-powersave.json",
     status: "sidecar",
     description: "WiFi power-save runtime reconciler state per station interface.",
-  },
-  "wfb_failover": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/wfb_failover.json",
-    status: "sidecar",
-    description: "Local-bind to cloud-relay failover state.",
   },
   "wfb-pair-proof": {
     version: 1,
@@ -550,20 +556,6 @@ export const SIDECAR_CATALOG: Record<string, ContractMeta> = {
     transport: "/run/ados/ap-guard.json",
     status: "sidecar",
     description: "The setup access-point guard's last decision and the interface it resolved.",
-  },
-  "logd-push-request": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/logd-push-request.json",
-    status: "sidecar",
-    description: "An operator's log-push request for the cloud service to consume: the window selector and a request id.",
-  },
-  "logd-push-result": {
-    version: 1,
-    wire: "json",
-    transport: "/run/ados/logd-push-result.json",
-    status: "sidecar",
-    description: "The cloud service's outcome for the last log-push request, keyed by its request id.",
   },
   "lcd-latency": {
     version: 1,

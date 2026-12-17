@@ -8,7 +8,7 @@
 import type { FirmwareType } from "@/lib/protocol/types";
 
 export interface ConnectionMeta {
-  type: "serial" | "websocket" | "mqtt-mavlink" | "udp-proxy" | "tcp" | "ble";
+  type: "serial" | "websocket" | "udp-proxy" | "tcp" | "ble";
   baudRate?: number;
   url?: string;
   portVendorId?: number;

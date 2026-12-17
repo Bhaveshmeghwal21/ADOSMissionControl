@@ -51,23 +51,6 @@ export function isLoopbackHost(base: string): boolean {
   return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
 }
 
-/** Whether this browser can ask for a loopback reach at all. Chrome and
- *  Electron carry the field on `Request`; Firefox and Safari do not, and there
- *  the hosted page keeps its existing secure-page behaviour for these nodes. */
-export function supportsLoopbackReach(): boolean {
-  return "targetAddressSpace" in Request.prototype;
-}
-
-/**
- * `init`, with the loopback declaration added when `url` is a loopback target.
- * Every request the GCS sends to a node goes through this, so the grant is
- * declared once and never forgotten at a call site.
- */
-export function loopbackInit(url: string, init: RequestInit = {}): RequestInit {
-  if (!isLoopbackHost(url)) return init;
-  return { ...init, targetAddressSpace: "loopback" };
-}
-
 /** What the operator is told when their browser refused the loopback grant. */
 export const LOOPBACK_PERMISSION_MESSAGE =
   "Allow this site to connect to apps on this device when your browser asks, then try again.";

@@ -25,6 +25,11 @@ export interface MeshHealth {
   selected_gateway: string | null;
   partition: boolean;
   mesh_id: string | null;
+  /** The carrier the mesh runs on (`raw` when it fell back to raw injection
+   * on the radio driver); null when the snapshot names none. */
+  carrier: string | null;
+  /** The batman-adv hard interface (`adosmesh0` on the raw carrier). */
+  mesh_iface: string | null;
 }
 
 export interface MeshNeighbor {
@@ -54,18 +59,28 @@ export interface MeshGatewayPreferenceUpdate {
   pinned_mac?: string | null;
 }
 
+/** The mesh L2 carrier: 802.11s or IBSS on a kernel-driven radio, or raw
+ * injection on a radio driver adapter (no join, on `raw_channel`, or on the
+ * video link's adapter at `share_pct` when the mesh has none of its own). */
+export type MeshCarrier = "802.11s" | "ibss" | "raw";
+
 export interface MeshConfig {
   mesh_id: string | null;
-  carrier: "802.11s" | "ibss";
+  carrier: MeshCarrier;
   channel: number;
+  /** 5 GHz channel of the raw carrier. */
+  raw_channel: number;
+  /** Percent of each cycle the raw carrier transmits on a shared adapter. */
+  share_pct: number;
   bat_iface: string;
   interface_override: string | null;
 }
 
 export interface MeshConfigUpdate {
   mesh_id?: string;
-  carrier?: "802.11s" | "ibss";
+  carrier?: MeshCarrier;
   channel?: number;
+  raw_channel?: number;
 }
 
 /** `GET .../wfb/relay/status` (ados-control `gs_status.rs`

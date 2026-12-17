@@ -10,10 +10,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { usePairedWhepKey } from "@/hooks/use-whep-key";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 
 const initialLocal = useLocalNodesStore.getState();
-const initialPairing = usePairingStore.getState();
 
 function seedLocal(deviceId: string, apiKey: string) {
   useLocalNodesStore.setState({
@@ -24,7 +22,6 @@ function seedLocal(deviceId: string, apiKey: string) {
 describe("usePairedWhepKey", () => {
   afterEach(() => {
     useLocalNodesStore.setState(initialLocal, true);
-    usePairingStore.setState(initialPairing, true);
   });
 
   it("returns the local pairing key for the node's own front", () => {
@@ -33,16 +30,6 @@ describe("usePairedWhepKey", () => {
       usePairedWhepKey("dev-1", "http://192.168.1.50:8080/whep", "192.168.1.50"),
     );
     expect(result.current).toBe("local-key");
-  });
-
-  it("falls back to the cloud pairing record", () => {
-    usePairingStore.setState({
-      pairedDrones: [{ deviceId: "dev-2", apiKey: "cloud-key" }],
-    } as never);
-    const { result } = renderHook(() =>
-      usePairedWhepKey("dev-2", "http://192.168.1.51:8080/whep", "192.168.1.51"),
-    );
-    expect(result.current).toBe("cloud-key");
   });
 
   it("withholds the key from an absolute URL on another host", () => {

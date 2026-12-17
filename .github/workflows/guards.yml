@@ -19,6 +19,13 @@ on:
 permissions:
   contents: read
 
+# A newer run on the same ref supersedes an in-flight one, but only for pull
+# requests: their trailer scan covers the whole base..head range. A push run
+# scans only before..head, so cancelling one would leave its commits unscanned.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   leak-guard:
     name: Tree and commit hygiene
@@ -240,7 +247,7 @@ jobs:
           echo "checking $rows mirrored file(s)"
           if ! sha256sum -c mirror-rows.sha256; then
             echo
-            echo "FAIL: a generated file under src/lib/ or convex/lib/ differs from what the agent's"
+            echo "FAIL: a generated file under src/lib/ differs from what the agent's"
             echo "  codegen produces. Never edit these by hand: regenerate in the agent repo"
             echo "  (cargo run -p ados-capabilities-codegen) and commit the output here."
             exit 1
@@ -252,7 +259,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      # Every .ts/.tsx under src/, electron/ and convex/ is held to 500 lines;
+      # Every .ts/.tsx under src/ and electron/ is held to 500 lines;
       # the files already past it are listed in .file-size-baseline and may
       # shrink but never grow.
       - uses: actions/checkout@v7
@@ -276,204 +283,3 @@ jobs:
 
       - name: Source sizes are within the ratchet
         run: node scripts/check-file-size.mjs
-
-  convex-exposure:
-    name: Convex exposure and authorization
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      # The authorization-parity and twin-exposure gates for the Convex
-      # backend live outside this repository and therefore never ran on a push
-      # here. That is precisely how a first-user-becomes-admin bootstrap with
-      # no allowlist survived in this tree while the production twin had one:
-      # both gates compared the two trees and neither could see inside a
-      # handler. These checks look inside, on this tree alone.
-      - name: Convex exposure invariants
-        env:
-          CONVEX_DIR: convex
-        run: |
-          set -uo pipefail
-          mkdir -p "$RUNNER_TEMP/guard"
-          cat > "$RUNNER_TEMP/guard/convex-guard.mjs" <<'GUARD'
-          import { readFileSync, readdirSync } from 'node:fs';
-          import { join } from 'node:path';
-
-          const dir = process.env.CONVEX_DIR || 'convex';
-          const files = readdirSync(dir).filter((f) => f.endsWith('.ts'));
-          let failed = 0;
-          const fail = (m) => { console.log('FAIL: ' + m); failed = 1; };
-
-          // ---- invariant 1: the private research corpus never reaches this tree.
-          // Expressed as a prefix on tables and functions; the tripwire is that
-          // the prefix appears at all. Recursive, so helpers under convex/lib/
-          // are scanned too; the generated API stubs are not source.
-          const RESEARCH = /research_/;
-          const allFiles = readdirSync(dir, { recursive: true })
-            .map(String)
-            .filter((f) => f.endsWith('.ts') && !f.split(/[\\/]/).includes('_generated'));
-          if (!allFiles.some((f) => /[\\/]/.test(f))) {
-            fail('the research_ scan found no file below the top level of convex/; the recursive read stopped working');
-          }
-          for (const f of allFiles) {
-            if (RESEARCH.test(readFileSync(join(dir, f), 'utf8'))) {
-              fail(`${f} references the private research_ prefix`);
-            }
-          }
-
-          // ---- invariant 2: the first-profile admin bootstrap is gated, and
-          // the gate is a deployment-supplied allowlist rather than a
-          // compiled-in list of mailboxes.
-          //
-          // The defect this pins has two halves. (a) "the first profile in the
-          // table becomes admin" with no gate at all, on a tree every
-          // self-host deploys fresh, where admin reads every profile and every
-          // contact submission. (b) the gate being a hardcoded array of real
-          // mailboxes, which publishes who holds admin on the hosted
-          // deployment and leaves a self-host with no reachable admin at all.
-          const profilesPath = join(dir, 'profiles.ts');
-          const profiles = readFileSync(profilesPath, 'utf8');
-          const mints = [...profiles.matchAll(/role\s*=\s*["']admin["']/g)];
-          if (mints.length === 0) {
-            fail('profiles.ts has no admin-mint path at all; this check has stopped measuring anything');
-          }
-          // The guard must be in the ENCLOSING CONDITION, and comments do not
-          // count. The first version of this check looked back 400 characters
-          // for the word "allowlist" and was satisfied by the comment block
-          // that sits directly above the mint explaining the allowlist — so
-          // deleting the actual `&& firstProfileMintsAdmin(...)` from the `if`
-          // still passed. Strip comments, then require the identifier inside
-          // the nearest preceding `if (`.
-          // Blanks comments in place: every non-newline character becomes a
-          // space, so offsets and line numbers still line up with the source.
-          const stripComments = (s) =>
-            s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-             .replace(/(^|[^:])\/\/[^\n]*/g, (m, p1) => p1 + ' '.repeat(m.length - p1.length));
-          const lineAt = (offset) => profiles.slice(0, offset).split('\n').length;
-          const source = stripComments(profiles);
-          const GUARD_ID = /(firstProfileMintsAdmin|isBootstrapAdminEmail)/;
-          for (const m of mints) {
-            const before = source.slice(0, m.index);
-            const ifAt = before.lastIndexOf('if (');
-            const cond = ifAt < 0 ? '' : before.slice(ifAt);
-            const line = lineAt(m.index);
-            if (ifAt < 0) {
-              fail(`profiles.ts:${line}: admin is minted with no enclosing conditional at all`);
-            } else if (!GUARD_ID.test(cond)) {
-              fail(`profiles.ts:${line}: admin is minted from a condition that does not consult the bootstrap allowlist`);
-            }
-          }
-          // The allowlist itself must come from the deployment environment.
-          // Without this clause the check above stays green if someone
-          // reintroduces `const ADMINS = [<a mailbox literal>]` and keeps
-          // calling the helper, which is exactly the shape the removed list
-          // had.
-          if (!/ADOS_BOOTSTRAP_ADMIN_EMAILS/.test(source)) {
-            fail('profiles.ts no longer reads the bootstrap allowlist from ADOS_BOOTSTRAP_ADMIN_EMAILS');
-          }
-          // No mailbox literal in executable source. Comments are blanked
-          // first, so a doc comment may spell out an example address while
-          // source may not.
-          const EMAIL_LITERAL = /["'][A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}["']/g;
-          for (const hit of source.matchAll(EMAIL_LITERAL)) {
-            fail(`profiles.ts:${lineAt(hit.index)}: mailbox literal ${hit[0]} in source; the bootstrap allowlist belongs in the deployment environment`);
-          }
-
-          // ---- invariant 3: no NEW publicly-callable function without a
-          // recognised authorization guard.
-          //
-          // A ratchet, not a blanket rule. 27 functions are publicly callable
-          // with no guard matched by this pattern today; most are deliberately
-          // public (the community changelog, the plugin catalog, the contact
-          // form) and several authorise by verifying a device credential in a
-          // shape this matcher does not recognise. Auditing them is real work
-          // and belongs in the tree, not here. What this pins is the thing that
-          // must never happen again: a brand-new unauthenticated mutation
-          // appearing beside the credential-issuing ones without review.
-          //
-          // Removing a name from this list is always correct. Adding one
-          // requires reviewing the function first.
-          const KNOWN_UNGUARDED = new Set(`
-          clientConfig.ts:getClientConfig
-          cmdMcpReach.ts:verifyCredential
-          cmdMcpReach.ts:listNodes
-          cmdMcpReach.ts:getStatus
-          cmdMcpReach.ts:enqueue
-          cmdMcpReach.ts:getCommandStatus
-          cmdMcpReach.ts:recordAudit
-          cmdPairing.ts:issueBrowserSession
-          comments.ts:countByTarget
-          comments.ts:countByTargets
-          communityChangelog.ts:list
-          communityChangelog.ts:listPaginated
-          communityChangelog.ts:listRecent
-          communityChangelog.ts:listCount
-          communityChangelog.ts:getByVersion
-          communityChangelog.ts:getById
-          communityChangelog.ts:reactionCounts
-          communityItems.ts:list
-          communityItems.ts:get
-          communityItems.ts:listByStatus
-          contactSubmissions.ts:submit
-          paramRegistry.ts:getSnapshot
-          pluginRegistry.ts:listPlugins
-          pluginRegistry.ts:getPlugin
-          pluginRegistry.ts:getVersion
-          pluginRegistry.ts:getDownloadUrl
-          pluginRegistry.ts:getRevokedList
-          `.trim().split('\n').map((s) => s.trim()).filter(Boolean));
-
-          // optionalUser, requireUser and requireAdmin (lib/callerAuth) are the
-          // shared caller-auth entry points; each calls getAuthUserId. A query
-          // that takes optionalUser returns its empty value for a null caller and
-          // scopes every read to the returned user id.
-          // requireGcsAccess (pluginRecords), assertOwnsDevice (cmdVideoRelayTokens),
-          // requireOwnedDroneByDeviceId and requireOwnedCommand (cmdDroneAccess) are
-          // local helpers that call getAuthUserId and check the grant or ownership.
-          // listCommentsFor and createCommentFor (comments), updateMyProfileWith,
-          // setProfileRole and ensureProfileWith (profiles) are the shared bodies
-          // both Convex twins call; each calls getAuthUserId first.
-          // claimForUser (lib/pairingClaim) calls getAuthUserId and throws before
-          // any read. claimForBrowser (lib/pairingClaim) resolves the caller's
-          // server-minted browser-session secret with resolveBrowserOwner and
-          // returns invalid_browser_session before any pairing row is read or
-          // written; that session is the anonymous path's caller identity.
-          // requireCommandForDevice is deliberately absent: it only matches a
-          // command to a device id and authenticates no caller.
-          const AUTH = /getAuthUserId|optionalUser|requireAdmin|requireRole|requireUser|assertAdmin|ctx\.auth\.getUserIdentity|requireGcsAccess|assertOwnsDevice|requireOwnedDroneByDeviceId|requireOwnedCommand|listCommentsFor|createCommentFor|updateMyProfileWith|setProfileRole|ensureProfileWith|claimForUser|claimForBrowser/;
-          const DECL = /export const (\w+)\s*=\s*(internalMutation|internalQuery|internalAction|mutation|query|action|httpAction)\s*\(/g;
-
-          let total = 0;
-          let unguarded = 0;
-          const fresh = [];
-          for (const f of files) {
-            const src = readFileSync(join(dir, f), 'utf8');
-            for (const m of src.matchAll(DECL)) {
-              const [, name, kind] = m;
-              if (kind.startsWith('internal')) continue;
-              total++;
-              const next = src.indexOf('\nexport const', m.index + 10);
-              const body = src.slice(m.index, next < 0 ? src.length : next);
-              if (AUTH.test(body)) continue;
-              unguarded++;
-              const key = `${f}:${name}`;
-              if (!KNOWN_UNGUARDED.has(key)) fresh.push(key);
-            }
-          }
-
-          // The declaration matcher engaging is itself an assertion: a syntax
-          // or naming change that stops it matching would turn this into a
-          // guard that inspects nothing and passes.
-          if (total < 50) {
-            fail(`only ${total} public functions found; the declaration matcher stopped working`);
-          }
-          for (const k of fresh) {
-            fail(`${k} is publicly callable with no recognised authorization guard, and is not on the reviewed list`);
-          }
-
-          console.log(`public functions: ${total}, unguarded: ${unguarded}, new-unguarded: ${fresh.length}`);
-          if (!failed) console.log('PASS: Convex exposure invariants hold');
-          process.exit(failed);
-          GUARD
-          node "$RUNNER_TEMP/guard/convex-guard.mjs"

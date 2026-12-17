@@ -1,5 +1,6 @@
 /**
- * Tests for the core Settings pages (Profile / Cloud / Advanced).
+ * Tests for the core Settings pages (Advanced) and the Cloudflare tunnel half
+ * of the Remote access page.
  *
  * The Advanced page renders the board override read-only: it is file-sourced
  * (`/etc/ados/board_override`, injected onto GET only) and is not a writable
@@ -14,10 +15,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../helpers/intl-wrapper";
 
-import {
-  AdvancedPage,
-  CloudPage,
-} from "@/components/command/settings/CorePages";
+import { AdvancedPage } from "@/components/command/settings/CorePages";
+import { RemoteAccessPage } from "@/components/command/settings/remote-access/RemoteAccessPage";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const initialConnection = useAgentConnectionStore.getState();
@@ -59,12 +58,12 @@ describe("AdvancedPage board override", () => {
   });
 });
 
-function renderCloud(
+function renderRemote(
   config: Record<string, unknown>,
   setValue: (key: string, value: string) => Promise<void> = async () => {},
 ) {
   renderWithIntl(
-    <CloudPage
+    <RemoteAccessPage
       nodeDeviceId="node-1"
       config={config}
       readOnly={false}
@@ -73,62 +72,11 @@ function renderCloud(
   );
 }
 
-describe("CloudPage backend URL", () => {
-  it("binds the backend row to server.self_hosted.url in self-hosted mode", () => {
-    renderCloud({
-      server: {
-        mode: "self_hosted",
-        self_hosted: { url: "https://convex.myco.example" },
-        cloud: { url: "https://convex-site.altnautica.com" },
-      },
-    });
-
-    expect(screen.getByText("Backend URL")).toBeTruthy();
-    expect(screen.getByText("https://convex.myco.example")).toBeTruthy();
-    // Never the wrong-mode URL.
-    expect(
-      screen.queryByText("https://convex-site.altnautica.com"),
-    ).toBeNull();
-  });
-
-  it("binds the backend row to server.cloud.url in cloud mode", () => {
-    renderCloud({
-      server: {
-        mode: "cloud",
-        self_hosted: { url: "" },
-        cloud: { url: "https://convex-site.altnautica.com" },
-      },
-    });
-
-    expect(
-      screen.getByText("https://convex-site.altnautica.com"),
-    ).toBeTruthy();
-  });
-
-  it("shows no backend row in local mode (there is no backend)", () => {
-    renderCloud({
-      server: {
-        mode: "local",
-        self_hosted: { url: "" },
-        cloud: { url: "https://convex-site.altnautica.com" },
-      },
-    });
-
-    expect(screen.queryByText("Backend URL")).toBeNull();
-    expect(
-      screen.queryByText("https://convex-site.altnautica.com"),
-    ).toBeNull();
-  });
-});
-
-describe("CloudPage remote access", () => {
+describe("Remote access page, Cloudflare tunnel", () => {
   it("turns the tunnel off only after a confirmation, through the node's config", async () => {
     const setValue = vi.fn(async () => {});
-    renderCloud(
-      {
-        server: { mode: "local" },
-        remote_access: { provider: "cloudflare", cloudflare: { enabled: true } },
-      },
+    renderRemote(
+      { remote_access: { provider: "cloudflare", cloudflare: { enabled: true } } },
       setValue,
     );
     fireEvent.click(screen.getByRole("switch", { name: "Cloudflare tunnel active" }));
@@ -145,8 +93,7 @@ describe("CloudPage remote access", () => {
   });
 
   it("says the tunnel state is not measured without a connection to the node", () => {
-    renderCloud({
-      server: { mode: "local" },
+    renderRemote({
       remote_access: { provider: "cloudflare", cloudflare: { enabled: true } },
     });
     expect(screen.getByText("Not measured")).toBeTruthy();
@@ -167,18 +114,17 @@ describe("CloudPage remote access", () => {
             error: "",
           },
         })),
+        getTailscaleStatus: vi.fn(() => new Promise(() => {})),
       },
     } as never);
-    renderCloud({
-      server: { mode: "local" },
+    renderRemote({
       remote_access: { provider: "cloudflare", cloudflare: { enabled: false } },
     });
     await waitFor(() => expect(screen.getByText("Running")).toBeTruthy());
   });
 
   it("shows the published tunnel endpoints read-only when present", () => {
-    renderCloud({
-      server: { mode: "local" },
+    renderRemote({
       remote_access: {
         provider: "cloudflare",
         cloudflare: {

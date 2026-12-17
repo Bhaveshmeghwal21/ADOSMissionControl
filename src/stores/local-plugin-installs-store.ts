@@ -1,12 +1,12 @@
 /**
  * @module LocalPluginInstallsStore
  * @description Browser-local record of GCS-only plugins (no agent half) the
- * operator installed from the registry without a cloud (Convex) session.
+ * operator installed from the registry.
  * Mirrors `local-nodes-store`: the GCS works fully local-first, so a
  * GCS-only plugin is remembered here and its GCS half mounts from a local
- * source — never requiring sign-in.
+ * source.
  *
- * This is the LOCAL counterpart to the Convex `cmd_pluginInstalls` row for
+ * It records only
  * a plugin no node holds. A plugin with an agent half is never recorded
  * here: the node's own install list (`GET /api/plugins`) is the source of
  * truth for what is installed on a node, however it got there.
@@ -55,7 +55,7 @@ export interface LocalPluginInstall {
   gcsParameters?: PluginParameter[];
   /** Capability ids the operator approved at install. */
   grantedCaps: string[];
-  /** Manifest hash, for de-dup + reconciliation against Convex on sign-in. */
+  /** Manifest hash, for de-dup. */
   manifestHash: string;
   bundle: LocalPluginBundleSource;
   installedAt: number;

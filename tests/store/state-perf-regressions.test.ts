@@ -154,8 +154,8 @@ describe("fleet projection preserves identity", () => {
     const project = createFleetDronesProjector();
     const nodes = useNodeRegistryStore.getState().nodes;
 
-    const first = project({ nodes, cloudStatuses: {}, now: NOW });
-    const second = project({ nodes, cloudStatuses: {}, now: NOW });
+    const first = project({ nodes, nodeStatuses: {}, now: NOW });
+    const second = project({ nodes, nodeStatuses: {}, now: NOW });
 
     // Array identity is what `useFleetDrones` selectors compare, so a
     // fresh array on an unchanged tick would re-render every consumer.
@@ -168,7 +168,7 @@ describe("fleet projection preserves identity", () => {
     seedNode("node:b", "Bravo");
     const project = createFleetDronesProjector();
     const nodes = useNodeRegistryStore.getState().nodes;
-    const first = project({ nodes, cloudStatuses: {}, now: NOW });
+    const first = project({ nodes, nodeStatuses: {}, now: NOW });
 
     useNodeRegistryStore
       .getState()
@@ -176,7 +176,7 @@ describe("fleet projection preserves identity", () => {
 
     const second = project({
       nodes: useNodeRegistryStore.getState().nodes,
-      cloudStatuses: {},
+      nodeStatuses: {},
       now: NOW,
     });
 
@@ -194,10 +194,10 @@ describe("fleet projection preserves identity", () => {
     const nodes = useNodeRegistryStore.getState().nodes;
     const memoized = createFleetDronesProjector()({
       nodes,
-      cloudStatuses: {},
+      nodeStatuses: {},
       now: NOW,
     });
-    expect(memoized).toEqual(selectFleetDrones({ nodes, cloudStatuses: {}, now: NOW }));
+    expect(memoized).toEqual(selectFleetDrones({ nodes, nodeStatuses: {}, now: NOW }));
   });
 
   it("notices a removed node even though no surviving row changed", () => {
@@ -206,7 +206,7 @@ describe("fleet projection preserves identity", () => {
     const project = createFleetDronesProjector();
     const first = project({
       nodes: useNodeRegistryStore.getState().nodes,
-      cloudStatuses: {},
+      nodeStatuses: {},
       now: NOW,
     });
     expect(first).toHaveLength(2);
@@ -216,7 +216,7 @@ describe("fleet projection preserves identity", () => {
 
     const second = project({
       nodes: useNodeRegistryStore.getState().nodes,
-      cloudStatuses: {},
+      nodeStatuses: {},
       now: NOW,
     });
     expect(second).toHaveLength(1);

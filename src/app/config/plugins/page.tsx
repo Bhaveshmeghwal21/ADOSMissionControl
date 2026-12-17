@@ -5,9 +5,6 @@ import { useTranslations } from "next-intl";
 
 import { RegistryPluginGrid } from "@/components/dashboard/drone-plugins/RegistryPluginGrid";
 import { PluginDeveloperModeToggle } from "@/components/plugins/PluginDeveloperModeToggle";
-import { communityApi } from "@/lib/community-api";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalPluginInstallsStore } from "@/stores/local-plugin-installs-store";
 import { useLanNodePluginLists } from "@/hooks/use-node-plugin-list";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
@@ -35,10 +32,6 @@ interface NodeInstallGroup {
  */
 export default function PluginsIndexPage() {
   const t = useTranslations("plugins");
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const cloudInstalls = useConvexSkipQuery(communityApi.plugins.listMine, {
-    enabled: isAuthenticated,
-  });
   const localInstalls = useLocalPluginInstallsStore((s) => s.installs);
   const nodeLists = useLanNodePluginLists();
   const fleetNodes = useFleetNodes();
@@ -56,14 +49,10 @@ export default function PluginsIndexPage() {
     return m;
   }, [demoDrones, fleetNodes]);
 
-  // Merge cloud, node-reported and local-first installs into one list.
-  // Cloud rows win on a collision (they carry the detail link). A LAN-paired
-  // node's own install list covers whatever is on it, however it got there;
-  // a GCS-only local install renders with a neutral pill so a signed-out
-  // operator still sees what they added.
-  const installs = useMemo<InstalledRow[] | undefined>(() => {
-    // Still loading the cloud list (signed in, query pending).
-    if (isAuthenticated && cloudInstalls === undefined) return undefined;
+  // Merge node-reported and local installs into one list. A directly
+  // reached node's own install list covers whatever is on it, however it got
+  // there; a GCS-only local install renders with a neutral pill.
+  const installs = useMemo<InstalledRow[]>(() => {
     const byKey = new Map<string, InstalledRow>();
     const keyOf = (deviceId: string | null, pluginId: string) =>
       `${deviceId ?? "fleet"}::${pluginId}`;
@@ -108,26 +97,12 @@ export default function PluginsIndexPage() {
         }
       }
     }
-    for (const c of cloudInstalls ?? []) {
-      const deviceId = c.droneId ?? null;
-      const key = keyOf(deviceId, c.pluginId);
-      byKey.set(key, {
-        key,
-        cloudId: c._id,
-        pluginId: c.pluginId,
-        name: c.name,
-        version: c.version,
-        status: c.status,
-        deviceId,
-      });
-    }
     return Array.from(byKey.values());
-  }, [isAuthenticated, cloudInstalls, localInstalls, nodeLists, demoDrones, demoPlugins]);
+  }, [localInstalls, nodeLists, demoDrones, demoPlugins]);
 
   // Group by node so the fleet-wide table answers "what is installed
   // where" rather than a flat, node-agnostic list.
   const groups = useMemo<NodeInstallGroup[]>(() => {
-    if (!installs) return [];
     const byDevice = new Map<string | null, InstalledRow[]>();
     for (const row of installs) {
       const list = byDevice.get(row.deviceId) ?? [];
@@ -156,11 +131,7 @@ export default function PluginsIndexPage() {
         </p>
       </header>
 
-      {installs === undefined ? (
-        <p className="py-12 text-center text-sm text-text-tertiary">
-          {t("loadingInstalls")}
-        </p>
-      ) : groups.length === 0 ? (
+      {groups.length === 0 ? (
         <EmptyState />
       ) : (
         <div className="space-y-4">

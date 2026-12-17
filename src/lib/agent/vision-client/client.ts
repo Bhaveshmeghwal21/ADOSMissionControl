@@ -20,6 +20,7 @@
  */
 
 import { timedFetch } from "@/lib/agent/agent-client/timeout";
+import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 import { contentDigestHeader, uploadRefusalCopy } from "../upload-digest";
 import { selectDetectorInstalling } from "../vision-detector-select";
 import {
@@ -55,25 +56,28 @@ import {
  *  sockets for as long as the peer stays half-open. */
 const MODEL_UPLOAD_TIMEOUT_MS = 600_000;
 
+/** `timedFetch` to the node, with the address-space declaration its base
+ * needs (loopback, or Local Network Access from a secure page). */
+function agentFetch(url: string, init: RequestInit, timeoutMs?: number): Promise<Response> {
+  return timedFetch(url, nodeFetchInit(url, init), timeoutMs);
+}
+
 export class VisionAgentClient implements VisionClient {
   private readonly baseUrl: string;
   private readonly apiKey: string | null;
   /**
-   * On an HTTPS origin (a hosted GCS) the browser blocks a direct fetch to the
-   * plain-HTTP LAN agent (mixed content), so the model-registry READS route
-   * through Mission Control's own `/api/lan-pair/vision-models` proxy — the
-   * same server-side hop the write seam (`setEngineDetector` / `uploadModel`)
-   * uses. On an HTTP origin (local dev) or Electron the direct fetch is kept
-   * (one round-trip, no server in the loop). Computed once: SSR has no window,
-   * so it stays direct there too.
+   * A plain-HTTP agent this secure page cannot fetch direct (mixed content, no
+   * Local Network Access) has its model-registry READS routed through Mission
+   * Control's own `/api/lan-pair/vision-models` proxy. An https (Tailscale)
+   * or loopback agent, a Local Network Access target, and any agent from a
+   * plain page or the desktop app are fetched direct. Computed once.
    */
   private readonly useProxy: boolean;
 
   constructor(baseUrl: string, apiKey: string | null = null) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
     this.apiKey = apiKey;
-    this.useProxy =
-      typeof window !== "undefined" && window.location.protocol === "https:";
+    this.useProxy = typeof window !== "undefined" && viaSameOriginProxy(this.baseUrl);
   }
 
   private headers(): Record<string, string> {
@@ -92,7 +96,7 @@ export class VisionAgentClient implements VisionClient {
     init: RequestInit,
   ): Promise<Response> {
     if (!this.useProxy) {
-      return timedFetch(`${this.baseUrl}${directPath}`, init);
+      return agentFetch(`${this.baseUrl}${directPath}`, init);
     }
     const modelId = directPath.match(/\/api\/vision\/models\/([^/]+)\//)?.[1];
     return timedFetch("/api/lan-pair/vision-models", {
@@ -146,7 +150,7 @@ export class VisionAgentClient implements VisionClient {
   private async putDetector(
     modelId: string,
   ): Promise<VisionSetDetectorResult & { notInstalled?: boolean }> {
-    const res = await timedFetch(`${this.baseUrl}/api/vision/detector`, {
+    const res = await agentFetch(`${this.baseUrl}/api/vision/detector`, {
       method: "PUT",
       headers: { ...this.headers(), "Content-Type": "application/json" },
       body: JSON.stringify({ model_id: modelId }),
@@ -190,7 +194,7 @@ export class VisionAgentClient implements VisionClient {
         board_match: meta.boardMatch,
       }),
     );
-    const res = await timedFetch(
+    const res = await agentFetch(
       `${this.baseUrl}/api/vision/models/upload`,
       {
         method: "POST",
@@ -283,7 +287,7 @@ export class VisionAgentClient implements VisionClient {
     if (opts?.classLabel) body.class_label = opts.classLabel;
     if (typeof opts?.confidence === "number") body.confidence = opts.confidence;
     const data = await this.json(
-      await timedFetch(`${this.baseUrl}/api/vision/designate`, {
+      await agentFetch(`${this.baseUrl}/api/vision/designate`, {
         method: "POST",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -314,7 +318,7 @@ export class VisionAgentClient implements VisionClient {
     // only when it differs.
     if (kind !== "detection") body.kind = kind;
     const data = await this.json(
-      await timedFetch(`${this.baseUrl}/api/vision/demand`, {
+      await agentFetch(`${this.baseUrl}/api/vision/demand`, {
         method: "POST",
         headers: { ...this.headers(), "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -338,7 +342,7 @@ export class VisionAgentClient implements VisionClient {
    * any other failed read and the caller shows the unknown status.
    */
   async getEngineStatus(): Promise<EngineStatus> {
-    const res = await timedFetch(`${this.baseUrl}/api/vision/status`, {
+    const res = await agentFetch(`${this.baseUrl}/api/vision/status`, {
       headers: this.headers(),
     });
     const body = await this.json(res);

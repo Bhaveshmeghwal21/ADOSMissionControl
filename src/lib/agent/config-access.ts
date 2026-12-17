@@ -5,13 +5,9 @@
  * @description The single shared resolution for "does this surface have a
  * working path to the node it is rendered for, and over which transport?".
  *
- * Historically every config-adjacent surface re-derived its own
- * `cloudMode || !client` clamp, which conflated two different facts: the
- * session being in cloud mode, and there being no transport at all. Cloud
- * mode always detaches the direct client, but a node that was ever paired
- * over the LAN still has a stored host + pairing key — and the
- * `/api/lan-pair/config` proxy can carry the config surface to it from any
- * origin (the mixed-content hop happens server-side). So the truthful
+ * A node with no attached client can still have a stored host + pairing
+ * key, and the `/api/lan-pair/config` proxy can carry the config surface to
+ * it from any origin (the mixed-content hop happens server-side). So the
  * resolution is four-way:
  *
  *  - `direct` — a live agent client is attached; call it.
@@ -45,13 +41,14 @@
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { isDemoMode } from "@/lib/utils";
-import { usePairingStore, type PairedDrone } from "@/stores/pairing-store";
 import type { RelayReach } from "@/lib/nodes/relay-reach";
 import {
   configWriteRefusalBody,
   type ConfigWriteResult,
 } from "@/lib/agent/config-write";
 import { timedFetch } from "@/lib/agent/agent-client/timeout";
+import { normaliseHost } from "@/lib/agent/local-pair/transport";
+import { connectionCandidates, nodeFetchInit, targetRoute } from "@/lib/nodes/target-reach";
 import {
   armedRefusalFrom,
   type ArmedOverrideOptions,
@@ -99,23 +96,20 @@ export type ConfigAccess =
  * callers omit the argument and the current store state is read. */
 export interface PairingRecords {
   localNodes: readonly LocalNode[];
-  pairedDrones: readonly PairedDrone[];
 }
 
 function currentRecords(): PairingRecords {
   return {
     localNodes: useLocalNodesStore.getState().nodes,
-    pairedDrones: usePairingStore.getState().pairedDrones,
   };
 }
 
 /**
- * Find a proxy-reachable LAN target for `deviceId` from the pairing
- * records. Unlike the direct-fetch resolver in the connection store, this
- * does NOT null out on an HTTPS origin: the proxy exists precisely so an
- * HTTPS Mission Control can reach a plain-HTTP LAN agent. The browser-local
- * record wins (it is the LAN-pairing truth source); the cloud pairing
- * record is the fallback.
+ * Find the config target for `deviceId` from the pairing records: the first
+ * base this page reaches direct (the Tailscale HTTPS address on a secure
+ * page), else the stored LAN host for the server-side proxy, which exists so
+ * an HTTPS Mission Control on the operator's own network can reach a
+ * plain-HTTP LAN agent. The browser-local record is the pairing truth source.
  */
 export function resolveConfigProxyTarget(
   deviceId: string | null,
@@ -124,13 +118,11 @@ export function resolveConfigProxyTarget(
   if (!deviceId) return null;
   const localNode = records.localNodes.find((n) => n.deviceId === deviceId);
   if (localNode) {
-    const host = localNode.hostname || localNode.mdnsHost || localNode.ipv4;
+    const lanHost = localNode.hostname || localNode.mdnsHost || localNode.ipv4;
+    const host = lanHost
+      ? (connectionCandidates({ hostname: lanHost, tailnetUrl: localNode.tailnetUrl })[0] ?? lanHost)
+      : localNode.tailnetUrl;
     if (host) return { host, apiKey: localNode.apiKey ?? null };
-  }
-  const pairedDrone = records.pairedDrones.find((d) => d.deviceId === deviceId);
-  if (pairedDrone) {
-    const host = pairedDrone.mdnsHost || pairedDrone.lastIp;
-    if (host) return { host, apiKey: pairedDrone.apiKey ?? null };
   }
   return null;
 }
@@ -227,11 +219,9 @@ export function configAccessFrom(
 /**
  * Whether an operation only the direct LAN client serves (camera roster,
  * OTA, log streaming — endpoints the config proxy does not forward) has a
- * working path. Cloud mode always sets the client to null, so the old
- * `cloudMode || !client` clamp collapses to this one check — kept here so
+ * working path: a direct agent client is attached. Kept here so
  * every surface derives the decision from the shared resolution instead
- * of re-deriving the pair. A future cloud transport that attaches a real
- * client makes these surfaces light up with no per-site change.
+ * of re-deriving it.
  *
  * The `relay` lane does NOT widen this, and the gate is unchanged on
  * purpose. Two independent reasons, both of which must hold for a surface
@@ -268,11 +258,20 @@ interface ProxyEnvelope {
   peerDeviceId?: string;
 }
 
-/** POST the envelope to the server-side config proxy and surface the
- * upstream response the way a direct `agentRequest` would: non-2xx throws
- * with the upstream message, a 2xx body is returned for the caller's own
- * `{error}` check. Identical on the LAN and relay lanes, so a 422 validation
- * message or an `{error}` payload from the drone reads the same either way. */
+/** Upstream config paths, matching the server-side proxy's fixed mapping. */
+const CONFIG_PATHS = {
+  GET: "/api/config",
+  PUT: "/api/config",
+  POST: "/api/v1/setup/apply",
+} as const;
+
+/** Send the envelope's config call and surface the upstream response the way
+ * a direct `agentRequest` would: non-2xx throws with the upstream message, a
+ * 2xx body is returned for the caller's own `{error}` check. Identical on the
+ * LAN and relay lanes, so a 422 validation message or an `{error}` payload
+ * from the drone reads the same either way. A host the browser fetches itself
+ * (an https Tailscale address, a loopback node, a Local Network Access target
+ * from a secure page) is called direct; any other rides the server proxy. */
 async function proxyConfigRequest(
   envelope: ProxyEnvelope,
   method: "GET" | "PUT" | "POST",
@@ -284,23 +283,45 @@ async function proxyConfigRequest(
     (envelope.peerDeviceId !== undefined
       ? CONFIG_PROXY_RELAY_UPSTREAM_TIMEOUT_MS
       : CONFIG_PROXY_UPSTREAM_TIMEOUT_MS) + CONFIG_PROXY_CLIENT_MARGIN_MS;
-  const res = await timedFetch(
-    "/api/lan-pair/config",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        host: envelope.target.host,
-        ...(envelope.target.apiKey ? { apiKey: envelope.target.apiKey } : {}),
+  const host = envelope.target.host;
+  let res: Response;
+  if (targetRoute(host) === "direct") {
+    const prefix =
+      envelope.peerDeviceId !== undefined
+        ? `/api/v1/ground-station/relay-proxy/${encodeURIComponent(envelope.peerDeviceId)}`
+        : "";
+    const url = `${normaliseHost(host)}${prefix}${CONFIG_PATHS[method]}`;
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (envelope.target.apiKey) headers["X-ADOS-Key"] = envelope.target.apiKey;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    res = await timedFetch(
+      url,
+      nodeFetchInit(url, {
         method,
-        ...(envelope.peerDeviceId !== undefined
-          ? { peerDeviceId: envelope.peerDeviceId }
-          : {}),
-        ...(body !== undefined ? { body } : {}),
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       }),
-    },
-    timeoutMs,
-  );
+      timeoutMs,
+    );
+  } else {
+    res = await timedFetch(
+      "/api/lan-pair/config",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host,
+          ...(envelope.target.apiKey ? { apiKey: envelope.target.apiKey } : {}),
+          method,
+          ...(envelope.peerDeviceId !== undefined
+            ? { peerDeviceId: envelope.peerDeviceId }
+            : {}),
+          ...(body !== undefined ? { body } : {}),
+        }),
+      },
+      timeoutMs,
+    );
+  }
   const text = await res.text().catch(() => "");
   let json: unknown = null;
   try {

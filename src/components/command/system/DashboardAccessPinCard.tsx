@@ -21,6 +21,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, KeyRound, Lock } from "lucide-react";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
+import { connectionCandidates } from "@/lib/nodes/target-reach";
 import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +40,9 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
     nodeDeviceId ? (s.nodes.find((n) => n.deviceId === nodeDeviceId) ?? null) : null,
   );
   const { toast } = useToast();
-  const host = node?.hostname ?? null;
+  // The base this page reaches the node at: its LAN host, or its Tailscale
+  // HTTPS address where that is the reachable one.
+  const host = node ? (connectionCandidates(node)[0] ?? node.hostname) : null;
   const apiKey = node?.apiKey ?? null;
 
   // The status read is tagged with the host it was issued for, so a late
@@ -86,7 +89,7 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
     if (pin.length !== PIN_LENGTH || busy) return;
     setBusy(true);
     try {
-      await setDashboardPin(node.hostname, node.apiKey, pin);
+      await setDashboardPin(host ?? node.hostname, node.apiKey, pin);
       toast(tk("dashboardPINSet"), "success");
       setPin("");
       await refresh();
@@ -101,7 +104,7 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
     if (busy) return;
     setBusy(true);
     try {
-      await clearDashboardPin(node.hostname, node.apiKey);
+      await clearDashboardPin(host ?? node.hostname, node.apiKey);
       toast(tk("dashboardPINCleared"), "success");
       setConfirmingReset(false);
       await refresh();
@@ -112,7 +115,7 @@ export function DashboardAccessPinCard({ nodeDeviceId }: { nodeDeviceId: string 
     }
   };
 
-  const reachUrl = node.hostname; // already http://<host>:8080
+  const reachUrl = host ?? node.hostname; // a normalised base URL
 
   return (
     <section className="rounded border border-border-default bg-bg-secondary p-5">

@@ -27,7 +27,7 @@ import { decode } from "@msgpack/msgpack";
 import type { SweepFrame } from "@/lib/reconstruct/sweep-cloud";
 import { deviceIdFromNodeId } from "@/lib/agent/node-id";
 import { parseOccupancyLive, type OccupancyLive } from "@/lib/hud/nav-types";
-import { isHttpsOrigin, pluginClientForReach, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";
+import { pluginClientForReach, reachNeedsProxy, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";
 import { isDemoMode } from "@/lib/utils";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useReconstructStreamStore } from "@/stores/reconstruct-stream-store";
@@ -285,9 +285,8 @@ export function liveWorldStreamDeps(droneDeviceId: string): WorldStreamDeps {
       return computeNodeIdOf(await res.json());
     },
     async dial(nodeId) {
-      if (isHttpsOrigin()) return null;
       const reach = resolveNodeAgentReach(nodeId);
-      if (!reach) return null;
+      if (!reach || reachNeedsProxy(reach)) return null;
       return pluginClientForReach(reach).openPluginSocket(RECONSTRUCT_PLUGIN_ID, worldStreamPath(droneDeviceId));
     },
   };

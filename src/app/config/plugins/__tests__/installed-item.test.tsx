@@ -20,7 +20,7 @@ vi.mock("@/stores/drone-manager", () => ({
 }));
 vi.mock("@/stores/node-registry/use-fleet-drones", () => ({
   useFleetDrones: (sel: (drones: unknown[]) => unknown) =>
-    sel([{ id: "drone-7", cloudDeviceId: "dev-7" }]),
+    sel([{ id: "drone-7", directDeviceId: "dev-7" }]),
 }));
 
 import { InstalledItem, pillLabelFor, type InstalledRow } from "../installed-item";

@@ -41,9 +41,6 @@ vi.mock("@/components/command/AgentMavlinkBridge", () => ({
 vi.mock("@/components/command/AgentBridges", () => ({
   AgentBridges: () => <i data-testid="bridge-agent" />,
 }));
-vi.mock("@/components/dashboard/CloudDroneBridge", () => ({
-  CloudDroneBridge: () => <i data-testid="bridge-cloud-drone" />,
-}));
 vi.mock("@/components/dashboard/LocalDroneBridge", () => ({
   LocalDroneBridge: () => <i data-testid="bridge-local-drone" />,
 }));
@@ -60,7 +57,6 @@ import { useSettingsStore } from "@/stores/settings-store";
 const BRIDGES = [
   "bridge-agent-mavlink",
   "bridge-agent",
-  "bridge-cloud-drone",
   "bridge-local-drone",
   "bridge-relayed-drone",
   "bridge-relayed-mavlink",

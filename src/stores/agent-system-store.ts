@@ -46,8 +46,8 @@ interface AgentSystemState {
 interface AgentSystemActions {
   setStatus: (status: AgentStatus) => void;
   /** Fetch and store the agent's status. Resolves `true` when a reading
-   * landed, `false` when the request failed or no request was made (cloud
-   * mode, no client). The poll loop derives its success/failure verdict from
+   * landed, `false` when the request failed or no request was made (no
+   * client). The poll loop derives its success/failure verdict from
    * these, so a swallowed error must never read as a success. */
   fetchStatus: () => Promise<boolean>;
   /** @see fetchStatus */
@@ -55,11 +55,9 @@ interface AgentSystemActions {
   /** @see fetchStatus */
   fetchResources: () => Promise<boolean>;
   fetchLogs: (level?: string) => Promise<void>;
-  /** Restart one agent unit. Resolves with the agent's confirmation, or null
-   * when the request was queued over the cloud relay (its outcome arrives as
-   * a command result). Rejects with the agent's reason on a failed, refused
+  /** Restart one agent unit. Resolves with the agent's confirmation. Rejects with the agent's reason on a failed, refused
    * or unconfirmed restart; `opts.force` carries the armed override. */
-  restartService: (name: string, opts?: ArmedOverrideOptions) => Promise<string | null>;
+  restartService: (name: string, opts?: ArmedOverrideOptions) => Promise<string>;
   /** Restart the supervisor, cycling every agent service. Needs a direct
    * client; rejects with the agent's reason when it cannot be scheduled. */
   restartAll: (opts?: ArmedOverrideOptions) => Promise<string>;
@@ -88,8 +86,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   async fetchStatus() {
     const link = agentConnectionLink();
     if (!link) return false;
-    const { client, cloudMode } = link;
-    if (cloudMode) return false; // Cloud status arrives via reactive query
+    const { client } = link;
     if (!client) return false;
     try {
       const status = await client.getStatus();
@@ -106,13 +103,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   async fetchServices() {
     const link = agentConnectionLink();
     if (!link) return false;
-    const { client, cloudMode } = link;
-    if (cloudMode) {
-      // A queued cloud command is a dispatch, not an answer, so it is not a
-      // reading this poll can claim.
-      link.sendCloudCommand("get_services");
-      return false;
-    }
+    const { client } = link;
     if (!client) return false;
     try {
       const services = await client.getServices();
@@ -129,8 +120,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   async fetchResources() {
     const link = agentConnectionLink();
     if (!link) return false;
-    const { client, cloudMode } = link;
-    if (cloudMode) return false; // Cloud resources arrive via status push
+    const { client } = link;
     if (!client) return false;
     try {
       const resources = await client.getSystemResources();
@@ -161,11 +151,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   async fetchLogs(level?: string) {
     const link = agentConnectionLink();
     if (!link) return;
-    const { client, cloudMode } = link;
-    if (cloudMode) {
-      link.sendCloudCommand("get_logs", { level, limit: 200 });
-      return;
-    }
+    const { client } = link;
     if (!client) return;
     // The durable store reader; every agent client (real and mock) carries
     // the `logging` surface.
@@ -195,11 +181,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   async restartService(name: string, opts?: ArmedOverrideOptions) {
     const link = agentConnectionLink();
     if (!link) throw new Error("Agent not connected");
-    const { client, cloudMode } = link;
-    if (cloudMode) {
-      link.sendCloudCommand("restart_service", { name });
-      return null;
-    }
+    const { client } = link;
     if (!client) throw new Error("Agent not connected");
     try {
       const res = await client.restartService(name, opts);
@@ -213,8 +195,8 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   async restartAll(opts?: ArmedOverrideOptions) {
     const link = agentConnectionLink();
     if (!link) throw new Error("Agent not connected");
-    const { client, cloudMode } = link;
-    if (cloudMode || !client) throw new Error("Agent not connected");
+    const { client } = link;
+    if (!client) throw new Error("Agent not connected");
     const res = await client.restartSupervisor(opts);
     return res.message;
   },
@@ -222,11 +204,7 @@ export const useAgentSystemStore = create<AgentSystemStore>((set, get) => ({
   async sendCommand(cmd: string, args?: unknown[]) {
     const link = agentConnectionLink();
     if (!link) return null;
-    const { client, cloudMode } = link;
-    if (cloudMode) {
-      link.sendCloudCommand("send_command", { cmd, args });
-      return null;
-    }
+    const { client } = link;
     if (!client) return null;
     try {
       return await client.sendCommand(cmd, args);

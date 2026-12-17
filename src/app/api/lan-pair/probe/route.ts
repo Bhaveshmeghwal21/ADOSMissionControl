@@ -41,6 +41,8 @@ export async function POST(req: NextRequest) {
     target: host.target,
     path: "/api/pairing/info",
     method: "GET",
+    // A shared node link carries the node's key; the agent answers for it.
+    apiKey: String(env.payload.apiKey ?? "").trim() || undefined,
     timeoutMs: LAN_PAIR_UPSTREAM_TIMEOUT_MS,
   });
   if ("reject" in reply) return reply.reject;

@@ -12,7 +12,6 @@ import { indexedDBStorage } from "@/lib/storage";
 import { migrateSettings } from "./settings-store/migrations";
 import { createDisplayActions, displayDefaults } from "./settings/display-slice";
 import { createNetworkActions, networkDefaults } from "./settings/network-slice";
-import { authDefaults, createAuthActions } from "./settings/auth-slice";
 import { commandTabDefaults, createCommandTabActions } from "./settings/command-tab-slice";
 import { createVideoActions, videoDefaults } from "./settings/video-slice";
 import { createProtocolActions, protocolDefaults } from "./settings/protocol-slice";
@@ -38,7 +37,6 @@ export const useSettingsStore = create<SettingsStoreState>()(
     (set, get) => ({
       ...(displayDefaults as SettingsStoreState),
       ...(networkDefaults as SettingsStoreState),
-      ...(authDefaults as SettingsStoreState),
       ...(commandTabDefaults as SettingsStoreState),
       ...(videoDefaults as SettingsStoreState),
       ...(keybindingsDefaults as SettingsStoreState),
@@ -47,7 +45,6 @@ export const useSettingsStore = create<SettingsStoreState>()(
       ...(pluginsDefaults as SettingsStoreState),
       ...createDisplayActions(set, get),
       ...createNetworkActions(set, get),
-      ...createAuthActions(set, get),
       ...createCommandTabActions(set, get),
       ...createVideoActions(set, get),
       ...createKeybindingsActions(set, get),
@@ -58,7 +55,7 @@ export const useSettingsStore = create<SettingsStoreState>()(
     {
       name: "altcmd:settings",
       storage: createJSONStorage(indexedDBStorage.storage),
-      version: 58,
+      version: 59,
       migrate: migrateSettings,
       // Runs after a successful rehydrate AND after a failed one (state is
       // undefined then): either way the persisted read is over and every gate

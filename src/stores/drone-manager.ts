@@ -196,7 +196,7 @@ export const useDroneManager = create<DroneManagerState>((set, get) => ({
     registry.attachFc(id, id);
     const metaType = connectionMeta?.type;
     registry.updateConnection(id, {
-      ...(metaType === "websocket" || metaType === "mqtt-mavlink"
+      ...(metaType === "websocket"
         ? { transport: metaType, mavlinkUrl: connectionMeta?.url }
         : {}),
       fcConnected: true,

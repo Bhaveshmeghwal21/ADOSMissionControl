@@ -2,28 +2,22 @@
 
 /**
  * @module RemoteAccessStrip
- * @description Collapsible "Reach drones from outside this network"
- * disclosure for the disconnected page. Default collapsed so the
- * surface stays focused on the pair input above; expand reveals the
- * one-liner pitch and a sign-in button.
- *
- * Folded out of the prior `AddNodeCard` sign-in branch when the
- * disconnected page was collapsed onto a single focused surface.
- * Cloud relay is orthogonal to local pair, so it lives below the
- * primary entry point rather than next to it.
+ * @description Collapsible "Reach nodes from outside this network"
+ * disclosure for the disconnected page. Default collapsed so the surface
+ * stays focused on the pair input above; expanding it explains that remote
+ * reach is the operator's own network (Tailscale) and links to the setup
+ * guide.
  * @license GPL-3.0-only
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, CloudOff } from "lucide-react";
+import { ChevronDown, ChevronRight, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface RemoteAccessStripProps {
-  onSignIn: () => void;
-}
+const REMOTE_ACCESS_DOCS_URL = "https://docs.altnautica.com/mission-control/remote-access";
 
-export function RemoteAccessStrip({ onSignIn }: RemoteAccessStripProps) {
+export function RemoteAccessStrip() {
   const t = useTranslations("command.addNode");
   const [open, setOpen] = useState(false);
 
@@ -35,14 +29,14 @@ export function RemoteAccessStrip({ onSignIn }: RemoteAccessStripProps) {
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-bg-tertiary transition-colors"
       >
         <div className="w-8 h-8 rounded-full bg-bg-tertiary flex items-center justify-center shrink-0">
-          <CloudOff size={14} className="text-text-secondary" />
+          <Globe size={14} className="text-text-secondary" />
         </div>
         <div className="flex-1">
           <p className="text-sm font-medium text-text-primary">
-            {t("signInForRemote")}
+            {t("remoteAccessTitle")}
           </p>
           <p className="text-[10px] text-text-tertiary">
-            {t("signInDescription")}
+            {t("remoteAccessDescription")}
           </p>
         </div>
         <ChevronDown
@@ -57,16 +51,17 @@ export function RemoteAccessStrip({ onSignIn }: RemoteAccessStripProps) {
       {open && (
         <div className="px-4 pb-4 space-y-3">
           <p className="text-xs text-text-secondary leading-relaxed">
-            {t("signInBody")}
+            {t("remoteAccessBody")}
           </p>
-          <button
-            type="button"
-            onClick={onSignIn}
+          <a
+            href={REMOTE_ACCESS_DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="w-full px-4 py-2 text-xs font-medium bg-accent-primary text-accent-foreground rounded hover:bg-accent-primary/90 transition-colors inline-flex items-center justify-center gap-1.5"
           >
-            {t("signInButton")}
+            {t("remoteAccessButton")}
             <ChevronRight size={12} />
-          </button>
+          </a>
         </div>
       )}
     </div>

@@ -72,18 +72,6 @@ export interface AgentCapabilities extends NodeFlags {
    * configured cool-down. The GCS surfaces a banner when the count
    * crosses an unhealthy threshold. Undefined until reported. */
   videoRestartAttempts?: number;
-  /** Optional. Agent-authoritative pairing-code expiry (epoch
-   * seconds). Mirrors the timer the agent's local wizard is showing
-   * so the cloud-side countdown matches the physical device. Null
-   * when the agent has no pending code; undefined until reported. */
-  pairingCodeExpiresAt?: number | null;
-  /** Optional. Tracks how the agent is currently servicing the
-   * pairing/uplink path. "local" is the steady state on the wireless
-   * radio link. "cloud_relay" means the local pairing supervisor
-   * fell over to the cloud heartbeat path; the GCS surfaces a notice
-   * with a retry control. "failed" means both local and cloud paths
-   * are unavailable. Undefined until reported. */
-  wfbFailoverState?: "local" | "cloud_relay" | "failed";
   /** Optional. Camera + vision navigation capability advertised every
    * heartbeat. Drives the fleet GPS-denied pill, the pre-arm vision
    * row, and the Vision Navigation tab. Undefined when the agent has

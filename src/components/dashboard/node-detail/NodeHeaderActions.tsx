@@ -72,18 +72,11 @@ export function NodeHeaderActions({
     }
   };
 
-  // One atomic forget across every source (Convex cloud row first, then the
-  // agent connection, managed FC, LAN credential and registry presence), so a
-  // removed node cannot re-feed from the reactive cloud query. `convexId` is
-  // the cloud doc id when the node is cloud-paired.
+  // One atomic forget across every source (agent connection, managed FC, LAN
+  // credential and registry presence).
   const handleDelete = async () => {
     setDeleteOpen(false);
-    const convexId =
-      usePairingStore
-        .getState()
-        .pairedDrones.find((d) => nodeIdForDevice(d.deviceId) === droneId)?._id ?? null;
     await unpair(droneId, {
-      convexId,
       name: displayName,
       onDone: () => {
         toast(t("nodeRemoved", { name: displayName }), "warning");

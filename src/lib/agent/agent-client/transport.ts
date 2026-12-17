@@ -8,7 +8,7 @@
  */
 
 import type { z } from "zod";
-import { loopbackInit } from "@/lib/nodes/loopback";
+import { nodeFetchInit } from "@/lib/nodes/target-reach";
 import { AGENT_FETCH_TIMEOUT_MS, withTimeoutSignal } from "./timeout";
 
 export interface RequestContext {
@@ -245,7 +245,7 @@ export async function agentRequest<T>(
   // disconnect watchdog. Bound every request with a deadline.
   const res = await fetch(
     `${ctx.baseUrl}${path}`,
-    loopbackInit(`${ctx.baseUrl}${path}`, {
+    nodeFetchInit(`${ctx.baseUrl}${path}`, {
       ...fetchInit,
       headers,
       signal: withTimeoutSignal(timeoutMs, signal ?? null),

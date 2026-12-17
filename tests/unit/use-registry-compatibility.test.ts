@@ -18,7 +18,7 @@ function report(
   deviceId: string,
   board: { name: string; soc: string; profile?: string; version?: string },
 ): void {
-  useCommandFleetStore.getState().upsertCloudStatuses([
+  useCommandFleetStore.getState().upsertNodeStatuses([
     {
       deviceId,
       version: board.version ?? "0.36.2",

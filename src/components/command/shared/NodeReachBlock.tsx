@@ -38,7 +38,6 @@ import { useTranslations } from "next-intl";
 import { ArrowRight, KeyRound, ShieldAlert, Wifi, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocalNodesStore, useReachOkLiveStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import { getFreshness, useClockTick } from "@/lib/agent/freshness";
 import { openPairNode } from "@/components/shared/link-up/link-up-actions";
 import {
@@ -68,7 +67,6 @@ export function NodeReachBlock({ deviceId }: NodeReachBlockProps) {
   const setNodeHostname = useLocalNodesStore((s) => s.setNodeHostname);
   // The persisted stamp is coalesced; the live one moves on every success.
   const liveOkAt = useReachOkLiveStore((s) => (deviceId ? s.at[deviceId] : undefined));
-  const cloudPaired = usePairingStore((s) => s.pairedDrones);
   const loopbackPermission = useLoopbackPermission();
 
   // Not a LAN-paired node: say nothing.
@@ -77,7 +75,7 @@ export function NodeReachBlock({ deviceId }: NodeReachBlockProps) {
   const host = reachDisplayHost(node.hostname);
 
   let notice: ReactNode = null;
-  if (lanBlockedOnSecurePage(deviceId, cloudPaired)) {
+  if (lanBlockedOnSecurePage(deviceId)) {
     notice = <ReachNotice icon={<ShieldAlert size={12} />} text={t("securePageBlocked")} />;
   } else if (isLoopbackHost(node.hostname) && loopbackPermission === "denied") {
     // The browser asked and the operator (or a previous session) said no: the

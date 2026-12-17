@@ -16,7 +16,7 @@ import { resolveRelayReach } from "@/lib/nodes/relay-reach";
 import { useDroneManager } from "@/stores/drone-manager";
 import { fleetFieldsEqual, selectFleet, useFleetDrones } from "@/stores/node-registry/use-fleet-drones";
 
-const FLEET_EQUAL = fleetFieldsEqual(["name", "cloudDeviceId", "reachedVia"]);
+const FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId", "reachedVia"]);
 
 export default function AircraftSetupPage() {
   const t = useTranslations("aircraftSetup");
@@ -39,7 +39,7 @@ export default function AircraftSetupPage() {
     () =>
       drones.filter(
         (d) =>
-          d.cloudDeviceId != null ||
+          d.directDeviceId != null ||
           resolveRelayReach({ agentDeviceId: null, reachedVia: d.reachedVia, droneDeviceId: d.id }) !== null,
       ),
     [drones],

@@ -30,18 +30,10 @@ const INSTALL_ROWS = [
   },
 ];
 
-// The install table answers by exact device id, as the Convex index does.
-vi.mock("@/hooks/use-convex-skip-query", () => ({
-  useConvexSkipQuery: (
-    _ref: unknown,
-    opts?: { args?: { deviceId?: string }; enabled?: boolean },
-  ) => (opts?.enabled && opts.args?.deviceId === "abc" ? INSTALL_ROWS : undefined),
+// The node's agent answers by exact device id.
+vi.mock("@/hooks/use-local-agent-plugins", () => ({
+  useLocalAgentPlugins: (deviceId: string | null) => (deviceId === "abc" ? INSTALL_ROWS : null),
 }));
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: true }),
-}));
-vi.mock("@/hooks/use-local-agent-plugins", () => ({ useLocalAgentPlugins: () => null }));
 vi.mock("@/hooks/use-plugin-contributions", () => ({ usePluginContributions: () => [] }));
 vi.mock("@/components/vision/ModelPicker", () => ({ ModelPicker: () => null }));
 vi.mock("@/components/plugins/parameters/PluginParametersPanel", () => ({

@@ -212,7 +212,7 @@ export class MockAgentClient extends MockAgentClientSigning {
     return [
       { name: "mavlink-proxy", status: "running", pid: 1201, cpu_percent: jitter(8, 3), memory_mb: jitter(45, 5), uptime_seconds: uptime },
       { name: "video-pipeline", status: "running", pid: 1202, cpu_percent: jitter(22, 5), memory_mb: jitter(120, 10), uptime_seconds: uptime },
-      { name: "mqtt-gateway", status: "running", pid: 1203, cpu_percent: jitter(3, 1.5), memory_mb: jitter(28, 4), uptime_seconds: uptime },
+      { name: "remote-access", status: "running", pid: 1203, cpu_percent: jitter(1, 0.5), memory_mb: jitter(18, 3), uptime_seconds: uptime },
       { name: "suite-runtime", status: "running", pid: 1204, cpu_percent: jitter(5, 2), memory_mb: jitter(64, 8), uptime_seconds: uptime },
       { name: "script-executor", status: "running", pid: 1205, cpu_percent: jitter(1, 0.5), memory_mb: jitter(18, 3), uptime_seconds: uptime },
       { name: "sensor-manager", status: "running", pid: 1206, cpu_percent: jitter(6, 2), memory_mb: jitter(35, 5), uptime_seconds: uptime },
@@ -350,7 +350,6 @@ export class MockAgentClient extends MockAgentClientSigning {
       role: null,
       runtime_mode: "native",
       paired: true,
-      pairing_code: null,
       owner_id: "demo-user",
       paired_at: startTime,
       mdns_host: "ados-alpha-1.local",

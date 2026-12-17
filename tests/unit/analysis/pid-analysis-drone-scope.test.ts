@@ -32,7 +32,6 @@ describe("PID analysis store drone scope", () => {
       previousResult: result,
       aiRecommendations: [rec],
       aiSummary: "A",
-      aiRemainingUses: 3,
     });
 
     usePidAnalysisStore.getState().bindDrone("drone-b");
@@ -43,8 +42,6 @@ describe("PID analysis store drone scope", () => {
     expect(s.previousResult).toBeNull();
     expect(s.aiRecommendations).toEqual([]);
     expect(s.aiSummary).toBe("");
-    // Usage quota is per account, not per drone.
-    expect(s.aiRemainingUses).toBe(3);
   });
 
   it("keeps the analysis when the same drone's panel mounts again", () => {

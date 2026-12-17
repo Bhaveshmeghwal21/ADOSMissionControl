@@ -18,7 +18,7 @@
  * populated once at module load from three static arrays, and `resolveSurfaces`
  * is a pure synchronous function of `SurfaceContext` — which is what makes the
  * profile/capability/role gates unit-testable without a store or a network.
- * Plugin tabs are per-node async data (a Convex query joined with signed bundle
+ * Plugin tabs are per-node async data (the node agent's plugin detail joined with bundle
  * blobs), so routing them through here would mean mutating module-global state
  * from a network-driven effect, keying registrations per node rather than per
  * profile, and reconciling a static list against one that arrives later. The

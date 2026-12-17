@@ -36,12 +36,10 @@ export function pillLabelFor(status: string): DronePluginStatusLabel {
   return PILL_LABELS.has(status) ? (status as DronePluginStatusLabel) : "disabled";
 }
 
-/** One row in the fleet-wide installed-by-node table (cloud + local-first merged). */
+/** One row in the fleet-wide installed-by-node table (node-reported and local merged). */
 export interface InstalledRow {
   /** Stable list key. */
   key: string;
-  /** Convex install id when this came from the cloud (links to detail). */
-  cloudId?: string;
   pluginId: string;
   name: string;
   version: string;
@@ -55,7 +53,7 @@ export function InstalledItem({ install }: { install: InstalledRow }) {
   const router = useRouter();
   const selectDrone = useDroneManager((s) => s.selectDrone);
   const fleetNodeId = useFleetDrones(
-    (drones) => drones.find((d) => d.cloudDeviceId === install.deviceId)?.id ?? null,
+    (drones) => drones.find((d) => d.directDeviceId === install.deviceId)?.id ?? null,
   );
   const scopeLabel = install.deviceId ? t("scopeDrone") : t("scopeGcs");
   const body = (
@@ -79,19 +77,8 @@ export function InstalledItem({ install }: { install: InstalledRow }) {
       </div>
     </div>
   );
-  // Cloud rows link to their detail page (permission grant/revoke, events).
-  // A node row without one opens that node's Agent › Extensions with the row
-  // revealed, where it is enabled or removed. A GCS-only install has no node.
-  if (install.cloudId) {
-    return (
-      <Link
-        href={`/config/plugins/${install.cloudId}`}
-        className="block transition-colors hover:bg-bg-tertiary"
-      >
-        {body}
-      </Link>
-    );
-  }
+  // A node row opens that node's Agent › Extensions with the row revealed,
+  // where it is enabled or removed. A GCS-only install has no node.
   if (!install.deviceId) return body;
   const deviceId = install.deviceId;
   const openOnNode = () => {

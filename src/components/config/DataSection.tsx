@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { BackupCard } from "./BackupCard";
 import { OfflineMapManager } from "./OfflineMapManager";
 
 export function DataSection() {
@@ -9,6 +10,7 @@ export function DataSection() {
   return (
     <div className="space-y-4">
       <h2 className="text-sm font-semibold text-text-primary">{t("title")}</h2>
+      <BackupCard />
       <OfflineMapManager />
     </div>
   );

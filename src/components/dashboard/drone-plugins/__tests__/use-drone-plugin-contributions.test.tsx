@@ -2,7 +2,7 @@
  * @license GPL-3.0-only
  *
  * Tests for the per-drone plugin contributions hook. Covers:
- *   - demo-mode fixture path (no Convex required)
+ *   - demo-mode fixture path (no node required)
  *   - empty agentId returns empty array
  *   - sort order: by manifest order asc, ties broken by pluginId
  */
@@ -11,26 +11,16 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vites
 import { useSettingsStore } from "@/stores/settings-store";
 import { renderHook } from "@testing-library/react";
 
-// Mutable mock state so the non-demo (Convex) path is exercisable:
-// `authState` drives `isAuthenticated`, `installsRef` is what
-// `useConvexSkipQuery` returns (the install rows). Demo-mode tests
-// short-circuit before either is read.
-const { authState, installsRef } = vi.hoisted(() => ({
-  authState: { value: false },
+// Mutable mock state so the non-demo path is exercisable: `installsRef` is
+// what the node's agent reports installed. Demo-mode tests short-circuit
+// before it is read. Demo mode is toggled per-test through the settings
+// store, which is what `isDemoMode` reads once the store has hydrated.
+const { installsRef } = vi.hoisted(() => ({
   installsRef: { value: undefined as unknown },
 }));
 
-// Demo mode is toggled per-test through the settings store, which is what
-// `isDemoMode` reads once the store has hydrated.
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: authState.value }),
-}));
-
-// useConvexSkipQuery returns the staged install rows. We still need to
-// mock it so the import resolves without pulling in ConvexClientProvider.
-vi.mock("@/hooks/use-convex-skip-query", () => ({
-  useConvexSkipQuery: () => installsRef.value,
+vi.mock("@/hooks/use-local-agent-plugins", () => ({
+  useLocalAgentPlugins: () => installsRef.value ?? null,
 }));
 
 import { useDronePluginContributions } from "@/hooks/use-drone-plugin-contributions";
@@ -43,7 +33,6 @@ describe("useDronePluginContributions", () => {
 
   beforeEach(() => {
     useSettingsStore.setState({ demoMode: true });
-    authState.value = false;
     installsRef.value = undefined;
   });
 
@@ -112,9 +101,8 @@ describe("useDronePluginContributions", () => {
     ]);
   });
 
-  it("projects only node.detail.tab gcsContributes entries from listForDeviceWithDetail", () => {
+  it("projects only node.detail.tab gcsContributes entries from the node's plugin detail", () => {
     useSettingsStore.setState({ demoMode: false });
-    authState.value = true;
     installsRef.value = [
       {
         installId: "install-1",
@@ -165,9 +153,8 @@ describe("useDronePluginContributions", () => {
     expect(b.icon).toBe("x");
   });
 
-  it("surfaces gcsParameters from listForDeviceWithDetail on the tab", () => {
+  it("surfaces gcsParameters from the node's plugin detail on the tab", () => {
     useSettingsStore.setState({ demoMode: false });
-    authState.value = true;
     installsRef.value = [
       {
         installId: "install-p",
@@ -202,7 +189,6 @@ describe("useDronePluginContributions", () => {
 
   it("profile-narrows a node.detail.tab to the node's profile", () => {
     useSettingsStore.setState({ demoMode: false });
-    authState.value = true;
     installsRef.value = [
       {
         installId: "install-gs",

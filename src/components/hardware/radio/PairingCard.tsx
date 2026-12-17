@@ -31,9 +31,6 @@ export interface PairingCardProps {
   unpairBusy: boolean;
   onOpenLocalBind: () => void;
   onUnpair: () => void;
-  wfbFailoverState: "local" | "cloud_relay" | "failed" | undefined;
-  onRetryLocal: () => void;
-  retryBusy: boolean;
 }
 
 export function PairingCard({
@@ -44,9 +41,6 @@ export function PairingCard({
   unpairBusy,
   onOpenLocalBind,
   onUnpair,
-  wfbFailoverState,
-  onRetryLocal,
-  retryBusy,
 }: PairingCardProps) {
   const t = useTranslations("hardware.radio");
   const unknown = pairStatus == null;
@@ -180,47 +174,6 @@ export function PairingCard({
           {t("pairing.title")}
         </h3>
       </div>
-
-      {wfbFailoverState === "cloud_relay" ? (
-        <div
-          role="alert"
-          className="mb-3 flex items-start gap-2 rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm"
-        >
-          <AlertTriangle className="size-4 shrink-0 mt-0.5 text-status-warning" />
-          <div className="flex-1">
-            <p className="font-medium text-text-primary">
-              {t("pairing.failover.cloudRelay.title")}
-            </p>
-            <p className="text-xs text-text-secondary">
-              {t("pairing.failover.cloudRelay.message")}
-            </p>
-            <button
-              type="button"
-              onClick={onRetryLocal}
-              disabled={retryBusy}
-              className="mt-2 inline-flex items-center rounded border border-border-default bg-bg-tertiary px-2.5 py-1 text-xs font-medium text-text-primary hover:bg-bg-secondary disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {retryBusy
-                ? t("pairing.failover.retrying")
-                : t("pairing.failover.retryButton")}
-            </button>
-          </div>
-        </div>
-      ) : null}
-
-      {wfbFailoverState === "failed" ? (
-        <div
-          role="alert"
-          className="mb-3 flex items-start gap-2 rounded-md border border-status-error/40 bg-status-error/10 px-3 py-2 text-sm"
-        >
-          <AlertTriangle className="size-4 shrink-0 mt-0.5 text-status-error" />
-          <div className="flex-1">
-            <p className="font-medium text-text-primary">
-              {t("pairing.failover.failed")}
-            </p>
-          </div>
-        </div>
-      ) : null}
 
       {unknown ? (
         <div className="flex flex-col gap-3">

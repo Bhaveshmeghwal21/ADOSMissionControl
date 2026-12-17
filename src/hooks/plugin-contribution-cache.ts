@@ -15,7 +15,6 @@
  * @license GPL-3.0-only
  */
 
-import { loadPluginBundle } from "@/lib/plugins/bundle-loader";
 import { PluginAgentClient } from "@/lib/agent/plugin-client";
 import {
   fetchRegistryArchive,
@@ -27,18 +26,16 @@ import {
   loadInlineFromNode,
   type InlineBundle,
 } from "@/lib/plugins/inline-loader";
-import { buildIframeHtml } from "@/components/plugins/transports/finalize-gcs-install";
+import { buildIframeHtml } from "@/components/plugins/transports/iframe-html";
 import { parseManifestYaml } from "@/lib/plugins/manifest/manifest-parse";
 import type { BridgeHandler } from "@/lib/plugins/bridge";
 
-/** Where an install's GCS bundle comes from. Cloud installs hand back a
- * short-lived signed Convex URL (iframe only); local-first drone installs are
- * served by the LAN agent that unpacked the archive; local-first fleet /
- * GCS-only installs come from the published archive via the same-origin
- * proxy (its manifest says iframe or inline); an inline module on a node is
- * always loaded from that node's agent under its attestation. */
+/** Where an install's GCS bundle comes from. Drone installs are served by
+ * the agent that unpacked the archive; fleet / GCS-only installs come from the
+ * published archive via the same-origin proxy (its manifest says iframe or
+ * inline); an inline module on a node is always loaded from that node's agent
+ * under its attestation. */
 export type BundleSource =
-  | { kind: "url"; url: string }
   | {
       kind: "agent";
       agentUrl: string;
@@ -74,16 +71,12 @@ function wrapAsBlob(bundleJs: string): HeldBundle {
  * Load an install's GCS bundle. An iframe bundle becomes a null-origin blob
  * URL: the agent serves the raw ESM module and the archive carries it; the
  * sandboxed iframe needs an HTML document, so both are wrapped in the same
- * shell the cloud upload path uses. An archive must match the hash and signer
+ * shell. An archive must match the hash and signer
  * pinned at install before anything in it runs: a release asset replaced
  * after install would otherwise run under the grants the operator gave the
  * original. An inline module is imported only after the inline trust gate.
  */
 async function loadBundle(src: BundleSource, signal: AbortSignal): Promise<HeldBundle> {
-  if (src.kind === "url") {
-    const loaded = await loadPluginBundle(src.url, signal);
-    return { view: { kind: "frame", blobUrl: loaded.blobUrl }, release: loaded.revoke };
-  }
   if (src.kind === "agent") {
     const client = new PluginAgentClient(src.agentUrl, src.apiKey);
     return wrapAsBlob(await client.getGcsBundle(src.pluginId, src.entrypoint));

@@ -32,7 +32,8 @@ vi.hoisted(() => {
 import { connectLocalNode } from "../node-click-handler";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
-import { usePairingStore, type PairedDrone } from "@/stores/pairing-store";
+import { usePairingStore } from "@/stores/pairing-store";
+import { SECURE_PAGE_LAN_MESSAGE } from "@/lib/nodes/target-reach";
 
 const HOST = "http://192.168.0.5:8080";
 const KEY = "real-key";
@@ -85,9 +86,6 @@ describe("connectLocalNode", () => {
     const connect = vi
       .spyOn(useAgentConnectionStore.getState(), "connect")
       .mockResolvedValue(undefined as unknown as void);
-    const connectCloud = vi
-      .spyOn(useAgentConnectionStore.getState(), "connectCloud")
-      .mockImplementation(() => {});
     vi.spyOn(useAgentConnectionStore.getState(), "disconnect").mockImplementation(
       () => {},
     );
@@ -99,7 +97,6 @@ describe("connectLocalNode", () => {
     expect(select).toHaveBeenCalledWith(`node:${DEV}`);
     // The whole point: real LAN creds + deviceId, never connect("","").
     expect(connect).toHaveBeenCalledWith(HOST, KEY, DEV);
-    expect(connectCloud).not.toHaveBeenCalled();
 
     vi.restoreAllMocks();
   });
@@ -155,15 +152,6 @@ describe("connectLocalNode", () => {
 
 describe("connectLocalNode on an https page", () => {
   const dom = (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM;
-  const cloudRow: PairedDrone = {
-    _id: "cloud-row",
-    userId: "u",
-    deviceId: DEV,
-    name: "drone",
-    apiKey: "",
-    pairedAt: 1,
-  };
-
   beforeEach(() => {
     dom.setURL("https://gcs.example.com/");
     seed({});
@@ -172,37 +160,17 @@ describe("connectLocalNode on an https page", () => {
 
   afterEach(() => {
     dom.setURL("http://localhost:3000/");
-    usePairingStore.setState({ pairedDrones: [] });
     useAgentConnectionStore.setState({ connectionError: null });
     vi.restoreAllMocks();
   });
 
-  it("never moves a LAN-only node onto the cloud relay, and says why", async () => {
-    usePairingStore.setState({ pairedDrones: [] });
-    const connectCloud = vi
-      .spyOn(useAgentConnectionStore.getState(), "connectCloud")
-      .mockImplementation(() => {});
+  it("blocks a LAN node on a secure page, and says why", async () => {
     const onError = vi.fn();
 
     const outcome = await connectLocalNode(DEV, { onFocusAgent: () => {}, onError });
 
     expect(outcome).toBe("blocked");
-    expect(connectCloud).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledWith("lan_blocked_by_https");
-    expect(useAgentConnectionStore.getState().connectionError).toBe(
-      "This secure page can't reach LAN nodes directly. Open Mission Control over http on the local network, or use the desktop app.",
-    );
-  });
-
-  it("uses the cloud relay for a node the operator also cloud-paired", async () => {
-    usePairingStore.setState({ pairedDrones: [cloudRow] });
-    const connectCloud = vi
-      .spyOn(useAgentConnectionStore.getState(), "connectCloud")
-      .mockImplementation(() => {});
-
-    const outcome = await connectLocalNode(DEV, { onFocusAgent: () => {} });
-
-    expect(outcome).toBe("cloud");
-    expect(connectCloud).toHaveBeenCalledWith(DEV);
+    expect(useAgentConnectionStore.getState().connectionError).toBe(SECURE_PAGE_LAN_MESSAGE);
   });
 });

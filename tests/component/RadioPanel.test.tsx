@@ -51,14 +51,6 @@ vi.mock("@/stores/ground-station-store", () => ({
     }),
 }));
 
-vi.mock("@/hooks/use-convex-skip-query", () => ({
-  useConvexSkipQuery: () => null,
-}));
-
-vi.mock("@/lib/community-api-drones", () => ({
-  cmdDroneStatusApi: { listMyCloudStatuses: "stub" },
-}));
-
 vi.mock("@/lib/api/ground-station-api", () => ({
   groundStationApiFromAgent: () => null,
 }));

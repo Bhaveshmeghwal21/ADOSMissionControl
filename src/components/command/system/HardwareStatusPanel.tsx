@@ -91,9 +91,6 @@ const INSTALL_STATUS_LABEL: Record<InstallStatus, string> = {
   failed: "Install failed",
   unknown: "Install unknown",
 };
-/** A scan handed to the cloud relay reports back through the command bridge;
- * past this with no result the spinner stops and the panel says so. */
-const CLOUD_SCAN_TIMEOUT_MS = 20_000;
 
 export function HardwareStatusPanel() {
   const tq = useTranslations("command.hardwareStatusPanel");
@@ -112,23 +109,11 @@ export function HardwareStatusPanel() {
   const [hwScanning, setHwScanning] = useState(false);
   const [scanFailed, setScanFailed] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
-  const cloudScanTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Every scan ends: a LAN scan when its read resolves, a cloud-dispatched scan
-  // when its result lands (peripherals appear) or the timeout passes.
   const runScan = async () => {
     setHwScanning(true);
     setScanFailed(false);
     const outcome: PeripheralScanOutcome = await scanPeripherals();
-    if (outcome === "dispatched") {
-      clearTimeout(cloudScanTimer.current ?? undefined);
-      cloudScanTimer.current = setTimeout(() => {
-        cloudScanTimer.current = null;
-        setHwScanning(false);
-        setScanFailed(true);
-      }, CLOUD_SCAN_TIMEOUT_MS);
-      return;
-    }
     setHwScanning(false);
     setScanFailed(outcome === "failed");
   };
@@ -138,15 +123,6 @@ export function HardwareStatusPanel() {
   useEffect(() => {
     if (connected && peripherals.length === 0) void runScanRef.current();
   }, [connected, peripherals.length]);
-
-  useEffect(() => {
-    if (peripherals.length === 0) return;
-    clearTimeout(cloudScanTimer.current ?? undefined);
-    cloudScanTimer.current = null;
-    setHwScanning(false);
-  }, [peripherals.length]);
-
-  useEffect(() => () => clearTimeout(cloudScanTimer.current ?? undefined), []);
 
   // Category chips (All / Compute / Video / ...) derived from the live device
   // set so the operator can filter a flat browse of everything the agent found.

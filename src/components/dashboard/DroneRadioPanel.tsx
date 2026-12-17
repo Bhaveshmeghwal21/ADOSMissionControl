@@ -93,9 +93,6 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
   const radio = useAgentCapabilitiesStore(
     (s) => selectDeviceCapabilities(s, nodeDeviceId)?.radio ?? null,
   );
-  const wfbFailoverState = useAgentCapabilitiesStore(
-    (s) => selectDeviceCapabilities(s, nodeDeviceId)?.wfbFailoverState,
-  );
   const receivedAt = useAgentCapabilitiesStore(
     (s) => selectDeviceCapabilities(s, nodeDeviceId)?.receivedAt ?? null,
   );
@@ -325,7 +322,7 @@ export function DroneRadioPanel({ droneId, nodeDeviceId }: DroneRadioPanelProps)
         </dl>
       </section>
 
-      <DronePairingTile t={t} radio={radio} wfbFailoverState={wfbFailoverState} />
+      <DronePairingTile t={t} radio={radio} />
 
       <section className="rounded border border-border-default bg-bg-secondary p-5">
         <h3 className="mb-1 text-sm font-semibold text-text-primary">
@@ -388,13 +385,11 @@ function StatRow({ label, value, valueClass, hint }: StatRowProps) {
 interface DronePairingTileProps {
   t: ReturnType<typeof useTranslations>;
   radio: RadioState;
-  wfbFailoverState: "local" | "cloud_relay" | "failed" | undefined;
 }
 
 function DronePairingTile({
   t,
   radio,
-  wfbFailoverState,
 }: DronePairingTileProps) {
   // Read-only mirror of the GS-side card. The drone-side panel does
   // not initiate bind sessions because the drone runs the bind
@@ -435,18 +430,6 @@ function DronePairingTile({
                 ? t("pairing.statusAutoArmed")
                 : t("pairing.statusUnpaired")}
           </span>
-          {wfbFailoverState === "cloud_relay" ? (
-            <span className="inline-flex items-center gap-1.5 rounded border border-status-warning/40 bg-status-warning/10 px-2.5 py-1 text-xs text-status-warning">
-              <AlertTriangle size={12} />
-              {t("pairing.failover.cloudRelay.title")}
-            </span>
-          ) : null}
-          {wfbFailoverState === "failed" ? (
-            <span className="inline-flex items-center gap-1.5 rounded border border-status-error/40 bg-status-error/10 px-2.5 py-1 text-xs text-status-error">
-              <AlertTriangle size={12} />
-              {t("pairing.failover.failed")}
-            </span>
-          ) : null}
         </div>
         {fingerprint ? (
           <p className="font-mono text-xs text-text-secondary">

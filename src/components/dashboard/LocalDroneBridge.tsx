@@ -25,9 +25,9 @@ export function LocalDroneBridge() {
   // presence for nodes that disappear from the local store.
   const trackedIds = useRef<Set<string>>(new Set());
   const nodes = useLocalNodesStore((s) => s.nodes);
-  // cloudStatuses carry the freshest LAN poll timestamp; we read them to set a
+  // nodeStatuses carry the freshest LAN poll timestamp; we read them to set a
   // truthful presence heartbeat (lastSeenAt is the pair time fallback).
-  const cloudStatuses = useCommandFleetStore((s) => s.cloudStatuses);
+  const nodeStatuses = useCommandFleetStore((s) => s.nodeStatuses);
 
   useEffect(() => {
     const registry = useNodeRegistryStore.getState();
@@ -36,7 +36,7 @@ export function LocalDroneBridge() {
     for (const node of nodes) {
       const nodeId = resolveNodeId(node.deviceId);
       current.add(nodeId);
-      const status = cloudStatuses[node.deviceId];
+      const status = nodeStatuses[node.deviceId];
       const lastHeartbeat = Math.max(
         status?.updatedAt ?? 0,
         node.lastSeenAt ?? 0,
@@ -52,10 +52,10 @@ export function LocalDroneBridge() {
           role: node.role ?? null,
           // A LAN-paired node is reached over the LAN; its posture is local
           // unless the cloud bridge later overrides it with an authoritative
-          // value. cloudDeviceId carries the agent device id for the
+          // value. directDeviceId carries the agent device id for the
           // connect-on-select path (it is a LAN id, not a relay id).
           cloudPosture: "local",
-          cloudDeviceId: node.deviceId,
+          directDeviceId: node.deviceId,
           agentIdentityKnown: true,
           lastHeartbeat,
         },
@@ -72,7 +72,7 @@ export function LocalDroneBridge() {
         trackedIds.current.delete(nodeId);
       }
     }
-  }, [nodes, cloudStatuses]);
+  }, [nodes, nodeStatuses]);
 
   useEffect(() => {
     const tracked = trackedIds.current;

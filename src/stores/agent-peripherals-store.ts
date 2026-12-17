@@ -12,11 +12,9 @@ interface AgentPeripheralsState {
   peripherals: PeripheralInfo[];
 }
 
-/** How a hardware scan ended: the list was read (`done`, possibly empty), the
- * read failed or no client was attached (`failed`), or the scan was handed to
- * the cloud relay and its result arrives later through the command bridge
- * (`dispatched`). */
-export type PeripheralScanOutcome = "done" | "failed" | "dispatched";
+/** How a hardware scan ended: the list was read (`done`, possibly empty), or
+ * the read failed or no client was attached (`failed`). */
+export type PeripheralScanOutcome = "done" | "failed";
 
 interface AgentPeripheralsActions {
   fetchPeripherals: () => Promise<void>;
@@ -32,11 +30,7 @@ export const useAgentPeripheralsStore = create<AgentPeripheralsStore>((set) => (
   async fetchPeripherals() {
     const link = agentConnectionLink();
     if (!link) return;
-    const { client, cloudMode } = link;
-    if (cloudMode) {
-      link.sendCloudCommand("get_peripherals");
-      return;
-    }
+    const { client } = link;
     if (!client) return;
     try {
       const peripherals = await client.getPeripherals();
@@ -47,11 +41,7 @@ export const useAgentPeripheralsStore = create<AgentPeripheralsStore>((set) => (
   async scanPeripherals() {
     const link = agentConnectionLink();
     if (!link) return "failed";
-    const { client, cloudMode } = link;
-    if (cloudMode) {
-      link.sendCloudCommand("scan_peripherals");
-      return "dispatched";
-    }
+    const { client } = link;
     if (!client) return "failed";
     try {
       const peripherals = await client.scanPeripherals();

@@ -72,6 +72,37 @@ interface ElectronLocalNodesAPI {
   decrypt: (sealed: string) => Promise<string>;
 }
 
+/** One USB radio sidecar the desktop app supervises. */
+interface ElectronRadioSidecar {
+  name: string;
+  running: boolean;
+  starts: number;
+  lastExitCode: number | null;
+}
+
+/** The USB radio sidecars: the radio driver and the desktop ground link. */
+export interface ElectronRadioStatus {
+  /** False when this build carries no radio binaries. */
+  bundled: boolean;
+  sidecars: ElectronRadioSidecar[];
+  /** Where the ground link sends vehicle MAVLink. */
+  mavlink: { host: string; port: number };
+}
+
+/** How a desktop bind ended. */
+export interface ElectronBindResult {
+  paired: boolean;
+  drone_version?: string;
+  fingerprint?: string;
+  error?: string;
+}
+
+interface ElectronRadioAPI {
+  status: () => Promise<ElectronRadioStatus>;
+  /** Bind a drone over the USB radio (up to 90 s). */
+  bind: () => Promise<ElectronBindResult>;
+}
+
 interface ElectronAPI {
   isElectron: true;
   platform: "darwin" | "win32" | "linux";
@@ -80,6 +111,8 @@ interface ElectronAPI {
   net?: ElectronNetAPI;
   /** Paired-node key sealing — desktop builds only (absent in browsers). */
   localNodes?: ElectronLocalNodesAPI;
+  /** USB radio sidecars — desktop builds only (absent in browsers). */
+  radio?: ElectronRadioAPI;
 }
 
 declare global {

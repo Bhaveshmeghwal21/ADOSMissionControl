@@ -18,6 +18,10 @@ export interface PadStatus {
   usable: boolean;
   /** True when the pad layout is not standard and has no calibration. */
   needsCalibration: boolean;
+  /** The pad is an RC transmitter: switches fire pilot actions, DS4 bindings stay off. */
+  rc: boolean;
+  /** Why the RC arm switch is refused (`controls.rc.blocked.*` key suffix), or null. */
+  rcArmBlock: string | null;
 }
 
 export const usePadStatusStore = create<PadStatus & { set: (p: Partial<PadStatus>) => void }>(
@@ -27,6 +31,8 @@ export const usePadStatusStore = create<PadStatus & { set: (p: Partial<PadStatus
     name: null,
     usable: false,
     needsCalibration: false,
+    rc: false,
+    rcArmBlock: null,
     set: (p) => set(p),
   }),
 );

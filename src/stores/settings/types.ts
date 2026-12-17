@@ -140,7 +140,7 @@ export interface SettingsStoreState {
 
   // video preferences
   videoWhepUrl: string;
-  videoTransportMode: "auto" | "lan-whep" | "p2p-mqtt" | "off";
+  videoTransportMode: "auto" | "lan-whep" | "off";
 
   // MAVLink link protocol
   /** The GCS requests telemetry stream rates on connect, restore and FC reboot. Off: never sends a rate request. */
@@ -247,7 +247,7 @@ export interface SettingsStoreState {
   // video actions
   setVideoWhepUrl: (url: string) => void;
   setVideoTransportMode: (
-    mode: "auto" | "lan-whep" | "p2p-mqtt" | "off",
+    mode: "auto" | "lan-whep" | "off",
   ) => void;
 
   // MAVLink link protocol actions

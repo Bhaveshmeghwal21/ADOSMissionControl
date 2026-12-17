@@ -21,7 +21,7 @@
 import { useTranslations } from "next-intl";
 import { useClockTick } from "@/lib/agent/freshness";
 import { useDemoMode } from "@/hooks/use-demo-mode";
-import { CLOUD_ROW_MAX_AGE_MS } from "@/components/hardware/radio/cloud-radio";
+import { STATUS_ROW_MAX_AGE_MS } from "@/components/hardware/radio/status-radio";
 
 export type GsSliceFreshness = "fresh" | "stale" | "unread";
 
@@ -36,7 +36,7 @@ export function useGsSliceFreshness(fetchedAt: number | null): GsSliceFreshness 
   if (fetchedAt === null || !Number.isFinite(fetchedAt) || fetchedAt <= 0) {
     return "unread";
   }
-  return Date.now() - fetchedAt <= CLOUD_ROW_MAX_AGE_MS ? "fresh" : "stale";
+  return Date.now() - fetchedAt <= STATUS_ROW_MAX_AGE_MS ? "fresh" : "stale";
 }
 
 /** Header chip naming why a card's values are not a current reading. */

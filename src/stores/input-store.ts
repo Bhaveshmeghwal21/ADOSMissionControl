@@ -2,10 +2,19 @@ import { create } from "zustand";
 import type { InputController } from "@/lib/types";
 
 import { safeLocalRead } from "@/lib/storage/safe-parse";
+import { RC_DEFAULTS, RC_SPEC } from "@/lib/input/rc-pad";
+import { validateRcSettings, type RcSettings } from "@/lib/input/rc-transmitter";
 
 const CAL_STORAGE_KEY = "ados-gamepad-cal";
 const TX_MODE_STORAGE_KEY = "ados-gamepad-tx-mode";
 const DEADZONE_STORAGE_KEY = "ados-gamepad-deadzone";
+const RC_STORAGE_KEY = "ados-mc-rc-settings";
+
+/** Read the persisted RC transmitter setup, falling back to the spec's defaults when absent or invalid. */
+const loadRc = (): RcSettings => {
+  const r = validateRcSettings(safeLocalRead<unknown>(RC_STORAGE_KEY, null), RC_SPEC);
+  return r.ok ? r.settings : { ...RC_DEFAULTS, reverse: [...RC_DEFAULTS.reverse] };
+};
 
 /** Radial deadzone bounds the Controls slider offers. */
 export const DEADZONE_MIN = 0.04;
@@ -43,6 +52,8 @@ export interface GamepadFrame {
    * but `axesAt` is not refreshed and the transmit gate refuses it.
    */
   live: boolean;
+  /** An RC transmitter's CH1..CH32 (-1..1), or null for any other pad. */
+  rcChannels: number[] | null;
 }
 
 function sameButtons(a: readonly boolean[], b: readonly boolean[]): boolean {
@@ -159,6 +170,12 @@ interface InputStoreState {
   sticksCaptured: boolean;
   /** The mapped throttle axis at the moment the sticks were captured. */
   capturedThrottle: number;
+  /** An RC transmitter's channels from the last read, or null with no radio. */
+  rcChannels: number[] | null;
+  /** The RC transmitter's channel and switch setup, persisted across sessions. */
+  rc: RcSettings;
+  /** Store a valid RC setup; an invalid one is refused with its error, else null. */
+  setRc: (rc: RcSettings) => string | null;
 
   setController: (controller: InputController) => void;
   setAxes: (axes: [number, number, number, number]) => void;
@@ -200,6 +217,8 @@ export const useInputStore = create<InputStoreState>((set) => ({
   manualControlLinkBlock: null,
   sticksCaptured: false,
   capturedThrottle: 0,
+  rcChannels: null,
+  rc: loadRc(),
 
   setController: (activeController) => set({ activeController }),
   setAxes: (axes) => set({ axes, axesAt: Date.now() }),
@@ -216,6 +235,7 @@ export const useInputStore = create<InputStoreState>((set) => ({
       triggers:
         s.triggers[0] === frame.triggers[0] && s.triggers[1] === frame.triggers[1] ? s.triggers : frame.triggers,
       axesAt: frame.live ? Date.now() : s.axesAt,
+      rcChannels: frame.rcChannels,
     })),
   setTxMode: (txMode) => {
     localStorage.setItem(TX_MODE_STORAGE_KEY, JSON.stringify(txMode));
@@ -227,6 +247,13 @@ export const useInputStore = create<InputStoreState>((set) => ({
     set({ deadzone: clamped });
   },
   setExpo: (expo) => set({ expo }),
+  setRc: (rc) => {
+    const r = validateRcSettings(rc, RC_SPEC);
+    if (!r.ok) return r.error;
+    localStorage.setItem(RC_STORAGE_KEY, JSON.stringify(r.settings));
+    set({ rc: r.settings });
+    return null;
+  },
   setCalibration: (gamepadId, cal) =>
     set((s) => {
       const calibrations = { ...s.calibrations, [gamepadId]: cal };
@@ -261,6 +288,7 @@ export const useInputStore = create<InputStoreState>((set) => ({
       rightStick: [0, 0],
       buttons: new Array(16).fill(false),
       triggers: [0, 0],
+      rcChannels: null,
       // The reason belongs to a link that is no longer being written to.
       manualControlLinkBlock: null,
       // Losing the controller revokes the opt-in. Re-attaching one must be an

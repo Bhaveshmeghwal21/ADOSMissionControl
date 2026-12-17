@@ -46,7 +46,6 @@ afterEach(() => {
   cleanup();
   useCommandFleetStore.getState().clear();
   useLocalNodesStore.setState({ nodes: [] });
-  usePairingStore.setState({ pairedDrones: [] });
 });
 
 /** Register a ground node over the LAN so "via <name>" resolves. */
@@ -68,7 +67,6 @@ function nameGroundNode() {
 function relayedDrone(over: Partial<FleetNodeEntry> = {}): FleetNodeEntry {
   return {
     _id: "node:drone-a",
-    userId: "relayed",
     deviceId: "drone-a",
     name: "Drone A",
     apiKey: "",
@@ -107,7 +105,7 @@ const noneReach: NodeReachDescriptor = {
 describe("ReachCell — WFB bearer", () => {
   it("shows the WFB bearer via its ground node and the heard RSSI", () => {
     nameGroundNode();
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useCommandFleetStore.getState().upsertNodeStatuses([
       { deviceId: "drone-a", peerDeviceId: "gs-1", peerRssiDbm: -51, updatedAt: NOW },
     ]);
 
@@ -140,7 +138,7 @@ describe("ReachCell — WFB bearer", () => {
 
   it("reads down and hides the reading on an offline relayed drone", () => {
     nameGroundNode();
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useCommandFleetStore.getState().upsertNodeStatuses([
       { deviceId: "drone-a", peerDeviceId: "gs-1", peerRssiDbm: -51, updatedAt: NOW },
     ]);
 

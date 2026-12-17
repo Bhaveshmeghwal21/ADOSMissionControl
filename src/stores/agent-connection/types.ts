@@ -8,7 +8,6 @@ import type { StateCreator } from "zustand";
 import type { AgentClient } from "@/lib/agent/client";
 import type { AgentStatus } from "@/lib/agent/types";
 import type { RelayRefusal } from "@/lib/agent/agent-client/transport";
-import type { RelayCommandName } from "../../../convex/commandVocabulary";
 
 /**
  * Why a locally-paired card could not connect even though the box is reachable:
@@ -48,7 +47,7 @@ export interface LocalState {
   /** MAVLink WebSocket URL derived from agent heartbeat or direct connection. */
   mavlinkUrl: string | null;
   /** Stable device identity of the focused node, set on every connect path
-   * (local LAN, cloud relay). Mode-independent; the MAVLink bridge derives a
+   * (local LAN or ground-station relay). Mode-independent; the MAVLink bridge derives a
    * deterministic fleet-card id from it instead of minting a timestamp id. */
   nodeDeviceId: string | null;
   /** Set when a connect attempt against a locally-paired card failed because
@@ -64,8 +63,7 @@ export interface LocalState {
   mavlinkPairRequired: boolean;
   /** Control-plane round-trip time to the agent in milliseconds, measured on
    * the LAN-direct poll (the GET /api/ping echo, or the status request when
-   * ping is unavailable). Null until the first successful measurement, or in
-   * cloud-relay mode where there is no direct timing surface. */
+   * ping is unavailable). Null until the first successful measurement. */
   controlRttMs: number | null;
   /** True when `agentUrl` is a ground station's relay-proxy prefix rather than
    * the agent's own origin, i.e. every request crosses a half-duplex radio.
@@ -80,16 +78,6 @@ export interface LocalState {
 }
 
 /**
- * Cloud-mode state: device ID, MQTT readiness, last cloud heartbeat.
- */
-export interface CloudState {
-  cloudMode: boolean;
-  cloudDeviceId: string | null;
-  mqttConnected: boolean;
-  lastCloudUpdate: number | null;
-}
-
-/**
  * Local-state setters and the staleness cascade callbacks.
  */
 export interface LocalActions {
@@ -100,27 +88,6 @@ export interface LocalActions {
   setControlRttMs: (rttMs: number | null) => void;
   noteFetchSuccess: () => void;
   noteFetchFailure: () => void;
-}
-
-/**
- * Cloud-mode setters and command relay.
- */
-export interface CloudActions {
-  connectCloud: (deviceId: string) => void;
-  /**
-   * Queue a command for the selected drone over the cloud relay.
-   *
-   * The name is the closed relay vocabulary, not a free string. The Convex
-   * mutation validates it at insert time, but that rejection surfaces as a
-   * console warning on a fire-and-forget dispatch, so a typo would read as a
-   * control that silently does nothing. Typing it here fails the build instead.
-   */
-  sendCloudCommand: (
-    command: RelayCommandName,
-    args?: Record<string, unknown>,
-  ) => void;
-  setCloudStatus: (status: AgentStatus, dataTimestamp?: number) => void;
-  setMqttConnected: (connected: boolean) => void;
 }
 
 /**
@@ -142,12 +109,10 @@ export interface ClientManagerActions {
 }
 
 export type LocalStateSlice = LocalState & LocalActions;
-export type CloudStateSlice = CloudState & CloudActions;
 export type ClientManagerSlice = ClientManagerActions;
 
 export type AgentConnectionStore =
   & LocalStateSlice
-  & CloudStateSlice
   & ClientManagerSlice;
 
 export type AgentConnectionSliceCreator<T> = StateCreator<

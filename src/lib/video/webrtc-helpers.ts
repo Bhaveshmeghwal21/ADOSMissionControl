@@ -72,8 +72,8 @@ export function classifyError(err: unknown): { code: TransportErrorCode; message
     return { code: "aborted", message };
   }
   // Cascade-level timeouts come from withTimeout in the cascade hook and
-  // look like "LAN Direct timeout after 4000ms" or "P2P MQTT timeout after 14000ms"
-  if (lower.match(/^(lan direct|p2p mqtt|cloud whep|cloud mse) timeout/)) {
+  // look like "LAN Direct timeout after 10s"
+  if (lower.match(/^lan direct timeout/)) {
     return { code: "cascade-timeout", message };
   }
   if (lower.includes("ice gather") || lower.includes("ice gathering")) {
@@ -81,15 +81,6 @@ export function classifyError(err: unknown): { code: TransportErrorCode; message
   }
   if (lower.includes("disconnect") && lower.includes("ice")) {
     return { code: "ice-disconnect", message };
-  }
-  if (lower.includes("mqtt") && lower.includes("timeout")) {
-    return { code: "mqtt-answer-timeout", message };
-  }
-  if (lower.includes("mqtt broker connect")) {
-    return { code: "mqtt-connect-timeout", message };
-  }
-  if (lower.includes("subscribe")) {
-    return { code: "mqtt-subscribe-failed", message };
   }
   if (lower.includes("ontrack") || lower.includes("video track")) {
     return { code: "ontrack-timeout", message };

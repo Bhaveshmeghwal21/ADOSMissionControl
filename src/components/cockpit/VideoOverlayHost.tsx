@@ -171,7 +171,7 @@ export function VideoOverlayHost({
 
   // When the cockpit does not hand explicit contributions, resolve the
   // live `video.overlay` set from this drone's installed plugins. Tests
-  // pass `contributions` directly to skip the producer + Convex. Plugin
+  // pass `contributions` directly to skip the producer. Plugin
   // install rows are keyed by the node's bare device id, not the
   // `node:<deviceId>` selection id the detection stores use.
   const pluginDeviceId = deviceIdFromNodeId(droneId) ?? droneId;

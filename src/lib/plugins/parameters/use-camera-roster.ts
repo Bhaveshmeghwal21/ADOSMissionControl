@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import { coerceRoster } from "@/lib/agent/camera-roster";
 import { timedFetch } from "@/lib/agent/agent-client/timeout";
 import type { RosterCamera } from "@/lib/agent/camera-roster-types";
-import { isHttpsOrigin, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";
+import { reachNeedsProxy, resolveNodeAgentReach } from "@/lib/plugins/node-agent-reach";
 import { relayProxyBaseUrl } from "@/lib/nodes/relay-reach";
 import { isDemoMode } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ async function fetchRoster(deviceId: string): Promise<RosterCamera[] | null> {
     return getMockCameraRoster();
   }
   const reach = resolveNodeAgentReach(deviceId);
-  if (!reach || isHttpsOrigin()) return null;
+  if (!reach || reachNeedsProxy(reach)) return null;
   const base = reach.peerDeviceId
     ? relayProxyBaseUrl({
         baseUrl: reach.hostUrl,

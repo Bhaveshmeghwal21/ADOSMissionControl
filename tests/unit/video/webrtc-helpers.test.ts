@@ -28,7 +28,6 @@ describe("classifyError", () => {
 
   it("maps cascade-level timeouts to cascade-timeout", () => {
     expect(classifyError(new Error("LAN Direct timeout after 4000ms")).code).toBe("cascade-timeout");
-    expect(classifyError(new Error("P2P MQTT timeout after 14000ms")).code).toBe("cascade-timeout");
   });
 
   it("maps ICE gather timeouts to ice-gather-timeout", () => {
@@ -37,18 +36,6 @@ describe("classifyError", () => {
 
   it("maps ICE disconnect to ice-disconnect", () => {
     expect(classifyError(new Error("ICE peer disconnect")).code).toBe("ice-disconnect");
-  });
-
-  it("maps MQTT timeouts to mqtt-answer-timeout", () => {
-    expect(classifyError(new Error("MQTT answer timeout after 12s")).code).toBe("mqtt-answer-timeout");
-  });
-
-  it("maps MQTT broker connect failures to mqtt-connect-timeout", () => {
-    expect(classifyError(new Error("MQTT broker connect refused")).code).toBe("mqtt-connect-timeout");
-  });
-
-  it("maps MQTT subscribe failures to mqtt-subscribe-failed", () => {
-    expect(classifyError(new Error("subscribe error: NACK")).code).toBe("mqtt-subscribe-failed");
   });
 
   it("maps ontrack timeouts to ontrack-timeout", () => {

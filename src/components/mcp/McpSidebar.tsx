@@ -1,10 +1,8 @@
 /**
  * @module components/mcp/McpSidebar
  * @description The MCP tab's grouped left rail. Top-level destinations (Overview,
- * Connect, Audit) plus two management segments — Access control (Credentials,
- * Scopes & roles) and Catalog (Built-in tools) — with a pinned "Add to Claude
- * Code" affordance. Access control, built-in tools and plugin tools are
- * first-class segments.
+ * Connect) plus the Access (Scopes & roles), Catalog (Built-in tools) and
+ * Plugins segments, with a pinned "Add to Claude Code" affordance.
  * @license GPL-3.0-only
  */
 
@@ -14,12 +12,10 @@ import { useTranslations } from "next-intl";
 import {
   BadgeCheck,
   Bot,
-  KeyRound,
   LayoutDashboard,
   type LucideIcon,
   Plug,
   Puzzle,
-  ScrollText,
   ShieldCheck,
   ShieldQuestion,
   Wrench,
@@ -31,7 +27,7 @@ import {
   useMcpPluginTools,
 } from "@/lib/plugins/mcp-plugin-tools";
 
-export function McpSidebar({ credentialCount }: { credentialCount: number }) {
+export function McpSidebar() {
   const t = useTranslations("mcp");
   const view = useMcpTabStore((s) => s.view);
   const navigate = useMcpTabStore((s) => s.navigate);
@@ -42,7 +38,7 @@ export function McpSidebar({ credentialCount }: { credentialCount: number }) {
   const exposedCount = countExposedPlugins(plugins);
   const activePluginId = view.kind === "plugin" ? view.pluginId : null;
 
-  const item = (target: McpView, Icon: LucideIcon, label: string, count?: number) => {
+  const item = (target: McpView, Icon: LucideIcon, label: string) => {
     const active = view.kind === target.kind;
     return (
       <button
@@ -57,11 +53,6 @@ export function McpSidebar({ credentialCount }: { credentialCount: number }) {
       >
         <Icon size={15} className="shrink-0" />
         <span className="flex-1 truncate">{label}</span>
-        {count !== undefined && count > 0 ? (
-          <span className="rounded bg-bg-tertiary px-1.5 text-[10px] tabular-nums text-text-tertiary">
-            {count}
-          </span>
-        ) : null}
       </button>
     );
   };
@@ -81,7 +72,6 @@ export function McpSidebar({ credentialCount }: { credentialCount: number }) {
       {item({ kind: "connect" }, Plug, t("sections.connect"))}
 
       {segment(t("groups.access"))}
-      {item({ kind: "credentials" }, KeyRound, t("sections.credentials"), credentialCount)}
       {item({ kind: "scopes" }, ShieldCheck, t("sections.scopes"))}
 
       {segment(t("groups.catalog"))}
@@ -141,10 +131,6 @@ export function McpSidebar({ credentialCount }: { credentialCount: number }) {
             ) : null}
           </button>
         ))}
-      </div>
-
-      <div className="mt-2 border-t border-border-default pt-2">
-        {item({ kind: "audit" }, ScrollText, t("sections.audit"))}
       </div>
 
       <button

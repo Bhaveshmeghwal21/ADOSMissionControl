@@ -84,9 +84,9 @@ export const NAV_SECTIONS: NavSectionSpec[] = [
     items: ["cameras", "video", "vision", "vision-perception"],
   },
   {
-    key: "cloud",
-    labelKey: "nodeSettings.groups.cloud",
-    items: ["cloud"],
+    key: "remoteAccess",
+    labelKey: "nodeSettings.groups.remoteAccess",
+    items: ["remote-access"],
   },
   {
     key: "system",

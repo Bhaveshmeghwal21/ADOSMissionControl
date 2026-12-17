@@ -25,10 +25,10 @@ import { noteModeOnSuccess } from "@/lib/skills/flight-facts";
 /** A fleet drone as a command target, with its relay facts: a drone that
  *  names a ground node it is linked through and holds no agent identity of
  *  its own (no LAN or cloud pairing) is seen only through that relay. */
-function commandTarget(drone: Pick<FleetDrone, "id" | "reachedVia" | "cloudDeviceId">): CommandTargetNode {
+function commandTarget(drone: Pick<FleetDrone, "id" | "reachedVia" | "directDeviceId">): CommandTargetNode {
   return {
     deviceId: deviceIdFromNodeId(drone.id) ?? drone.id,
-    isRelayed: drone.reachedVia !== undefined && drone.cloudDeviceId === undefined,
+    isRelayed: drone.reachedVia !== undefined && drone.directDeviceId === undefined,
     reachedVia: drone.reachedVia,
   };
 }
@@ -43,7 +43,7 @@ function commandTarget(drone: Pick<FleetDrone, "id" | "reachedVia" | "cloudDevic
  * flight controller's own RTL.
  */
 export function returnOneToLaunch(
-  drone: Pick<FleetDrone, "id" | "reachedVia" | "cloudDeviceId">,
+  drone: Pick<FleetDrone, "id" | "reachedVia" | "directDeviceId">,
   protocol: { returnToLaunch(): Promise<CommandResult> },
 ): Promise<CommandResult> {
   if (sticksRouteToPilot(drone.id) && pilotLive(drone.id)) {

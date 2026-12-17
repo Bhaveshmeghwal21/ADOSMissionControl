@@ -55,7 +55,6 @@ beforeEach(() => {
   // dial the station's plain-HTTP relay-proxy), no pairing record of its own.
   useAgentConnectionStore.setState({ client: null, nodeDeviceId: DRONE });
   useLocalNodesStore.setState({ nodes: [] });
-  usePairingStore.setState({ pairedDrones: [] });
   vi.stubGlobal(
     "fetch",
     vi.fn((_url: string, init: RequestInit) => {
@@ -211,7 +210,6 @@ describe("useNodeConfig across node switches and store churn", () => {
     // A presence stamp or a cloud-sync update replaces the arrays without
     // changing which transport reaches this node.
     act(() => {
-      usePairingStore.setState({ pairedDrones: [] });
       useLocalNodesStore.setState({ nodes: [] });
     });
     const settled = Promise.withResolvers<void>();

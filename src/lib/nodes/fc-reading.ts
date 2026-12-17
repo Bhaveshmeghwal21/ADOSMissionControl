@@ -16,7 +16,7 @@
 
 import { isFcReachable } from "@/lib/agent/mavlink-link";
 import { nodeLiveness, type CommandAgentLiveness, type NodePresence } from "./presence";
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 import { showsFcSurfaces, type NodeProfile } from "@/lib/nodes/node-profile";
 
 /** How much a node's last-pushed reading is worth right now. */
@@ -75,7 +75,7 @@ export interface FcNode extends NodePresence {
  */
 export function nodeFcReachable(
   node: Pick<FcNode, "fcConnected">,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): boolean {
   return isFcReachable({
     fcConnected: status?.fcConnected ?? node.fcConnected,
@@ -88,7 +88,7 @@ export function nodeFcReachable(
 /** The FC reading for a fleet node straight from its membership and status. */
 export function nodeFcReading(
   node: FcNode,
-  status: CommandCloudStatus | undefined,
+  status: CommandNodeStatus | undefined,
 ): FcReading {
   return fcReading({
     liveness: nodeLiveness(node, status),

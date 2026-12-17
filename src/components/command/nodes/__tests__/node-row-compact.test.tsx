@@ -21,7 +21,6 @@ import { useNodePersonalizationStore } from "@/stores/node-personalization-store
 function node(over: Partial<FleetNodeEntry> = {}): FleetNodeEntry {
   return {
     _id: "node:n1",
-    userId: "u",
     deviceId: "n1",
     name: "Alpha",
     apiKey: "",
@@ -100,7 +99,7 @@ describe("NodeMetaLine", () => {
 
   it("appends a live drone's battery, red below 15 %", () => {
     useCommandFleetStore.setState({
-      cloudStatuses: { n1: { deviceId: "n1", updatedAt: Date.now(), telemetry: { battery: { remaining: 12 } } } },
+      nodeStatuses: { n1: { deviceId: "n1", updatedAt: Date.now(), telemetry: { battery: { remaining: 12 } } } },
     } as never);
     wrap(<NodeMetaLine node={node()} effProfile="drone" />);
     const battery = screen.getByTestId("node-meta-battery");
@@ -110,7 +109,7 @@ describe("NodeMetaLine", () => {
 
   it("hides the battery once the drone is not live", () => {
     useCommandFleetStore.setState({
-      cloudStatuses: { n1: { deviceId: "n1", updatedAt: Date.now(), telemetry: { battery: { remaining: 80 } } } },
+      nodeStatuses: { n1: { deviceId: "n1", updatedAt: Date.now(), telemetry: { battery: { remaining: 80 } } } },
     } as never);
     wrap(<NodeMetaLine node={node({ lastSeen: Date.now() - 50_000 })} effProfile="drone" />);
     expect(screen.queryByTestId("node-meta-battery")).toBeNull();
@@ -120,7 +119,7 @@ describe("NodeMetaLine", () => {
     // A refused agent (401/403) still counts as heard from, so presence stays
     // fresh, but its status row stops at the last value it wrote.
     useCommandFleetStore.setState({
-      cloudStatuses: {
+      nodeStatuses: {
         n1: { deviceId: "n1", updatedAt: Date.now() - 50_000, telemetry: { battery: { remaining: 64 } } },
       },
     } as never);

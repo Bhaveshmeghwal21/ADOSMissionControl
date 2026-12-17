@@ -20,16 +20,13 @@ import {
   normalizeCrsf,
 } from "./normalizer";
 import {
-  deriveCloudRelayUrl,
   deriveCloudflareUrl,
   deriveManualConnectionUrls,
-  derivePairingCodeExpiresAt,
   deriveProfile,
   deriveProfileSource,
   deriveRole,
   deriveSetupState,
   deriveVideoRestartAttempts,
-  deriveWfbFailoverState,
 } from "./derivers";
 import type {
   AgentCapabilitiesState,
@@ -68,10 +65,7 @@ const INITIAL_STATE: AgentCapabilitiesState = {
   usbRehomeAttempts: undefined,
   usbRehomeLastResult: undefined,
   videoRestartAttempts: undefined,
-  pairingCodeExpiresAt: null,
-  wfbFailoverState: undefined,
   manualConnectionUrls: null,
-  cloudRelayUrl: null,
   cloudflareUrl: null,
   navigation: undefined,
   peerDeviceId: null,
@@ -188,11 +182,8 @@ export const useAgentCapabilitiesStore = create<AgentCapabilitiesStore>(
       // always sets these explicitly, so this branch only matters
       // when an /api/capabilities call lands without them.
       const videoRestartAttempts = deriveVideoRestartAttempts(caps);
-      const pairingCodeExpiresAt = derivePairingCodeExpiresAt(caps);
       const manualConnectionUrls = deriveManualConnectionUrls(caps);
-      const cloudRelayUrl = deriveCloudRelayUrl(caps);
       const cloudflareUrl = deriveCloudflareUrl(caps);
-      const wfbFailoverState = deriveWfbFailoverState(caps);
 
       const raw = caps as Record<string, unknown>;
       set((state) => {
@@ -319,20 +310,10 @@ export const useAgentCapabilitiesStore = create<AgentCapabilitiesStore>(
         // /api/capabilities call lands without them.
         videoRestartAttempts:
           videoRestartAttempts ?? prior.videoRestartAttempts,
-        pairingCodeExpiresAt:
-          pairingCodeExpiresAt === undefined
-            ? prior.pairingCodeExpiresAt
-            : pairingCodeExpiresAt,
-        wfbFailoverState:
-          wfbFailoverState === undefined
-            ? prior.wfbFailoverState
-            : wfbFailoverState,
         manualConnectionUrls:
           manualConnectionUrls === undefined
             ? prior.manualConnectionUrls
             : manualConnectionUrls,
-        cloudRelayUrl:
-          cloudRelayUrl === undefined ? prior.cloudRelayUrl : cloudRelayUrl,
         cloudflareUrl:
           cloudflareUrl === undefined ? prior.cloudflareUrl : cloudflareUrl,
         // Peer presence — sparse heartbeats preserve the prior value

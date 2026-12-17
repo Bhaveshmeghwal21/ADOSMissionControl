@@ -68,10 +68,6 @@ interface PidAnalysisState {
   aiLoading: boolean;
   error: string | null;
 
-  // AI usage tracking
-  aiRemainingUses: number | null;
-  aiWeeklyLimit: number | null;
-
   // UI state
   wizardStep: WizardStep;
   analysisMode: AnalysisMode;
@@ -102,9 +98,6 @@ interface PidAnalysisActions {
   applyRecommendation: (id: string, target: SuggestionTarget) => ApplySummary;
   applyAllRecommended: (target: SuggestionTarget) => ApplySummary;
 
-  // Usage tracking
-  setAiUsageInfo: (remaining: number | null, weeklyLimit: number | null) => void;
-
   // UI actions
   setWizardStep: (step: WizardStep) => void;
   setAnalysisMode: (mode: AnalysisMode) => void;
@@ -124,8 +117,6 @@ const initialState: PidAnalysisState = {
   analyzeProgress: null,
   aiLoading: false,
   error: null,
-  aiRemainingUses: null,
-  aiWeeklyLimit: null,
   wizardStep: "upload",
   analysisMode: "wizard",
   logFileName: null,
@@ -146,9 +137,8 @@ export const usePidAnalysisStore = create<PidAnalysisState & PidAnalysisActions>
         activeWorker.terminate();
         activeWorker = null;
       }
-      // Usage counters are per account, not per drone.
-      const { aiRemainingUses, aiWeeklyLimit, analysisMode } = get();
-      set({ ...initialState, droneId, aiRemainingUses, aiWeeklyLimit, analysisMode });
+      const { analysisMode } = get();
+      set({ ...initialState, droneId, analysisMode });
     },
 
     startAnalysis: (file: File) => {
@@ -277,18 +267,8 @@ export const usePidAnalysisStore = create<PidAnalysisState & PidAnalysisActions>
         // answer describes the previous vehicle's log.
         if (get().droneId !== droneId) return;
 
-        if (result.needsAuth) {
-          set({ aiLoading: false });
-          window.dispatchEvent(new CustomEvent("open-signin"));
-          return;
-        }
-
         if (result.error) {
-          set({
-            error: result.error,
-            aiLoading: false,
-            ...(result.rateLimited ? { aiRemainingUses: 0, aiWeeklyLimit: result.weeklyLimit } : {}),
-          });
+          set({ error: result.error, aiLoading: false });
           return;
         }
 
@@ -296,8 +276,6 @@ export const usePidAnalysisStore = create<PidAnalysisState & PidAnalysisActions>
           aiRecommendations: result.recommendations,
           aiSummary: result.summary,
           aiLoading: false,
-          aiRemainingUses: result.remaining,
-          aiWeeklyLimit: result.weeklyLimit,
         });
       } catch (err) {
         if (get().droneId !== droneId) return;
@@ -315,11 +293,6 @@ export const usePidAnalysisStore = create<PidAnalysisState & PidAnalysisActions>
 
     applyAllRecommended: (target: SuggestionTarget) =>
       applySuggestions(get().aiRecommendations.filter((r) => r.confidence >= 80), target),
-
-    // ── Usage tracking ──────────────────────────────────────────────────
-
-    setAiUsageInfo: (remaining: number | null, weeklyLimit: number | null) =>
-      set({ aiRemainingUses: remaining, aiWeeklyLimit: weeklyLimit }),
 
     // ── UI actions ────────────────────────────────────────────────────────
 

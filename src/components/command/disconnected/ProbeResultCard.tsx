@@ -13,7 +13,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { useMutation, useConvexAuth } from "convex/react";
 import { AlertTriangle, Check, Eraser, Loader2, Radio, X } from "lucide-react";
 import {
   pairLocally,
@@ -24,17 +23,11 @@ import {
 import { connectLocalNode } from "@/lib/agent/node-click-handler";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
-import { useConvexAvailable } from "@/hooks/use-convex-available";
-import { cmdPairingApi } from "@/lib/community-api-drones";
-
-/** How far the post-pair connect got: the agent answered on the LAN, or the
- * relay subscription is open and the node has yet to report over it. */
-export type PairedReach = "connected" | "cloud";
 
 interface ProbeResultCardProps {
   probe: ProbeResult;
-  /** Fired only once the node is paired and reachable (or relay-bound). */
-  onPaired: (deviceId: string, reach: PairedReach) => void;
+  /** Fired only once the node is paired and its agent answered. */
+  onPaired: (deviceId: string) => void;
   onCancel: () => void;
 }
 
@@ -93,34 +86,11 @@ function BindStateBadge({
   return null;
 }
 
-/**
- * Convex-aware wrapper. `useConvexAuth()` hard-throws when no auth provider
- * is mounted (the local-first / "Local only" case, where ConvexClientProvider
- * mounts a bare ConvexProvider with no auth context). So read the auth flag
- * ONLY when Convex is available, and feed `isAuthenticated` down as a prop —
- * the inner body never calls the throwing hook. In local-only mode the
- * operator is anonymous, so `isAuthenticated` is false (cloud wipe skipped).
- */
-export function ProbeResultCard(props: ProbeResultCardProps) {
-  const convexAvailable = useConvexAvailable();
-  return convexAvailable ? (
-    <ProbeResultCardWithAuth {...props} />
-  ) : (
-    <ProbeResultCardInner {...props} isAuthenticated={false} />
-  );
-}
-
-function ProbeResultCardWithAuth(props: ProbeResultCardProps) {
-  const { isAuthenticated } = useConvexAuth();
-  return <ProbeResultCardInner {...props} isAuthenticated={isAuthenticated} />;
-}
-
-function ProbeResultCardInner({
+export function ProbeResultCard({
   probe,
   onPaired,
   onCancel,
-  isAuthenticated,
-}: ProbeResultCardProps & { isAuthenticated: boolean }) {
+}: ProbeResultCardProps) {
   const t = useTranslations("command.addNode");
   const [pairing, setPairing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,12 +100,6 @@ function ProbeResultCardInner({
   // strings to decide whether to show the button.
   const [showWipe, setShowWipe] = useState(false);
   const [wiping, setWiping] = useState(false);
-  // The cloud wipe is sign-in-gated (it clears the Convex pair rows for a
-  // device the authenticated user owns). In local-first mode the operator is
-  // anonymous, so calling it throws "Not authenticated"; skip it and do only
-  // the local cleanup, which is all a LAN-paired node needs. `isAuthenticated`
-  // is threaded in from the wrapper so this body never calls useConvexAuth().
-  const wipePairState = useMutation(cmdPairingApi.wipePairStateForOwnedDevice);
   const addNode = useLocalNodesStore((s) => s.addNode);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
@@ -157,11 +121,6 @@ function ProbeResultCardInner({
     setWiping(true);
     setError(null);
     try {
-      // Cloud wipe only when signed in; the anonymous local-first path has no
-      // Convex pair state to clear and the mutation would throw.
-      if (isAuthenticated) {
-        await wipePairState({ deviceId: probe.deviceId });
-      }
       // Drop any leftover local entry for this device so the next
       // probe + pair cycle starts from a clean slate.
       useLocalNodesStore.getState().removeNode(probe.deviceId);
@@ -220,8 +179,7 @@ function ProbeResultCardInner({
       });
       // The canonical local-node path: tear down whatever session was
       // attached, select this node, then connect on the LAN. An HTTPS page
-      // cannot reach a LAN-only node and says so (`blocked`); it uses the
-      // relay only for a node that is also cloud-paired. connect() reports
+      // cannot reach a LAN-only node and says so (`blocked`). connect() reports
       // failure through the store rather than by throwing, so the outcome is
       // what says whether the node is live.
       const outcome = await connectLocalNode(claim.deviceId, { onFocusAgent: () => {} });
@@ -232,7 +190,7 @@ function ProbeResultCardInner({
         setError(t("pairedButConnectFailed", { error: reason }));
         return;
       }
-      onPaired(claim.deviceId, outcome);
+      onPaired(claim.deviceId);
     } catch (e) {
       if (!mountedRef.current) return;
       if (e instanceof AgentAlreadyPairedError) {

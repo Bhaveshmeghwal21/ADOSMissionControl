@@ -29,7 +29,6 @@ function seedFleet() {
     role: null,
   }));
   useLocalNodesStore.setState({ nodes: nodes as never });
-  usePairingStore.setState({ pairedDrones: [] });
 }
 
 let lists: FleetNodeEntry[][] = [];
@@ -76,7 +75,7 @@ describe("useFleetNodes render budget (24 nodes)", () => {
     const first = lists[lists.length - 1];
     act(() => {
       useCommandFleetStore.setState((s) => ({
-        cloudStatuses: { ...s.cloudStatuses, "dev-3": { fcConnected: true } as never },
+        nodeStatuses: { ...s.nodeStatuses, "dev-3": { fcConnected: true } as never },
       }));
     });
     const next = lists[lists.length - 1];

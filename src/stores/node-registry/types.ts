@@ -52,7 +52,7 @@ export type NodeCloudPosture = "local" | "cloud" | "self_hosted";
 /**
  * MAVLink transport binding for the node's connection sub-state.
  */
-export type NodeTransport = "websocket" | "mqtt-mavlink";
+export type NodeTransport = "websocket";
 
 /**
  * Arming state mirrored from the attached FC. `"unknown"` once the FC link is
@@ -78,10 +78,10 @@ export interface NodePresence {
   /** Cloud posture as reported by the agent. */
   cloudPosture?: NodeCloudPosture;
   /** Cloud device id used for relay pairing; present for cloud-seen nodes. */
-  cloudDeviceId?: string;
+  directDeviceId?: string;
   /** True once ANY source has confirmed this node runs a real companion-
-   * computer agent, distinct from `cloudDeviceId` ("the GCS can address this
-   * device directly"). A relay-only node has no `cloudDeviceId` but can still
+   * computer agent, distinct from `directDeviceId` ("the GCS can address this
+   * device directly"). A relay-only node has no `directDeviceId` but can still
    * report this true once the ground station relays the peer's identity.
    * Monotonic in `mergePresence` — never regresses once true (see there). */
   agentIdentityKnown?: boolean;

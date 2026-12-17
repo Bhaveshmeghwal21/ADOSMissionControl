@@ -11,12 +11,14 @@
  * writer the plugin parameter panel + the model picker call.
  *
  * It resolves the LAN-paired agent for the drone from `local-nodes-store` (the
- * same lookup `plugin-config-writer` uses) and writes through Mission Control's
- * own `/api/lan-pair/vision-detector` proxy route, so the cross-protocol hop
- * works from an HTTPS deployment (the browser can't fetch a plain-HTTP LAN agent
- * directly). Returns `false` honestly when the drone has no LAN seam — the
- * caller surfaces that rather than acting on the wrong agent. Custom-model
- * sideload rides the sibling `/api/lan-pair/vision-upload` proxy.
+ * same lookup `plugin-config-writer` uses). A target the browser fetches direct
+ * (an https Tailscale address, a loopback node, a Local Network Access target
+ * from a secure page) is written direct; a plain-HTTP LAN target goes through
+ * Mission Control's own `/api/lan-pair/vision-detector` proxy route, which
+ * also resolves `.local` names the browser cannot. Returns `false` honestly
+ * when the drone has no LAN seam — the caller surfaces that rather than acting
+ * on the wrong agent. Custom-model sideload follows the same split with the
+ * sibling `/api/lan-pair/vision-upload` proxy.
  *
  * @module skills/vision-detector-writer
  * @license GPL-3.0-only
@@ -24,6 +26,7 @@
 
 import { AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS, timedFetch } from "@/lib/agent/agent-client/timeout";
 import { resolveLocalAgentForDrone } from "@/lib/agent/resolve-agent";
+import { nodeFetchInit, targetRoute } from "@/lib/nodes/target-reach";
 import type { VisionUploadMeta } from "@/lib/agent/vision-client";
 
 /** Set the engine's active detector for a drone over its LAN agent. Returns
@@ -40,19 +43,31 @@ export async function setEngineDetector(input: {
   const agent = resolveLocalAgentForDrone(input.droneId);
   if (!agent) return false;
 
-  const res = await timedFetch(
-    "/api/lan-pair/vision-detector",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        host: agent.agentUrl,
-        apiKey: agent.apiKey,
-        modelId: input.modelId,
-      }),
-    },
-    AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS,
-  );
+  const directUrl = `${agent.agentUrl}/api/vision/detector`;
+  const res =
+    targetRoute(agent.agentUrl) === "direct"
+      ? await timedFetch(
+          directUrl,
+          nodeFetchInit(directUrl, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json", "X-ADOS-Key": agent.apiKey },
+            body: JSON.stringify({ model_id: input.modelId }),
+          }),
+          AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS,
+        )
+      : await timedFetch(
+          "/api/lan-pair/vision-detector",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              host: agent.agentUrl,
+              apiKey: agent.apiKey,
+              modelId: input.modelId,
+            }),
+          },
+          AGENT_SERVICE_RESTART_CLIENT_TIMEOUT_MS,
+        );
   const text = await res.text().catch(() => "");
   let body: Record<string, unknown> = {};
   try {
@@ -87,27 +102,32 @@ export async function uploadEngineModel(input: {
   const agent = resolveLocalAgentForDrone(input.droneId);
   if (!agent) return null;
 
-  const form = new FormData();
-  form.append("host", agent.agentUrl);
-  form.append("apiKey", agent.apiKey);
-  form.append("file", input.file, input.file.name);
-  form.append(
-    "metadata",
-    JSON.stringify({
-      name: input.meta.name,
-      classes: input.meta.classes,
-      head: input.meta.head,
-      input_w: input.meta.inputWidth,
-      input_h: input.meta.inputHeight,
-      runtime: input.meta.runtime,
-      board_match: input.meta.boardMatch,
-    }),
-  );
-
-  const res = await fetch("/api/lan-pair/vision-upload", {
-    method: "POST",
-    body: form,
+  const metadata = JSON.stringify({
+    name: input.meta.name,
+    classes: input.meta.classes,
+    head: input.meta.head,
+    input_w: input.meta.inputWidth,
+    input_h: input.meta.inputHeight,
+    runtime: input.meta.runtime,
+    board_match: input.meta.boardMatch,
   });
+  const form = new FormData();
+  let res: Response;
+  if (targetRoute(agent.agentUrl) === "direct") {
+    form.append("file", input.file, input.file.name);
+    form.append("metadata", metadata);
+    const url = `${agent.agentUrl}/api/vision/models/upload`;
+    res = await fetch(
+      url,
+      nodeFetchInit(url, { method: "POST", headers: { "X-ADOS-Key": agent.apiKey }, body: form }),
+    );
+  } else {
+    form.append("host", agent.agentUrl);
+    form.append("apiKey", agent.apiKey);
+    form.append("file", input.file, input.file.name);
+    form.append("metadata", metadata);
+    res = await fetch("/api/lan-pair/vision-upload", { method: "POST", body: form });
+  }
   if (!res.ok) {
     const text = await res.text().catch(() => `HTTP ${res.status}`);
     throw new Error(text || `HTTP ${res.status}`);

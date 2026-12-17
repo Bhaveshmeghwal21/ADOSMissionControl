@@ -125,11 +125,9 @@ describe("settings store slices", () => {
       expect(s.videoTransportMode).toBe("auto");
     });
 
-    it("setVideoTransportMode flips between auto, lan-whep, p2p-mqtt, off", () => {
+    it("setVideoTransportMode flips between auto, lan-whep, off", () => {
       useSettingsStore.getState().setVideoTransportMode("lan-whep");
       expect(useSettingsStore.getState().videoTransportMode).toBe("lan-whep");
-      useSettingsStore.getState().setVideoTransportMode("p2p-mqtt");
-      expect(useSettingsStore.getState().videoTransportMode).toBe("p2p-mqtt");
       useSettingsStore.getState().setVideoTransportMode("off");
       expect(useSettingsStore.getState().videoTransportMode).toBe("off");
       useSettingsStore.getState().setVideoTransportMode("auto");

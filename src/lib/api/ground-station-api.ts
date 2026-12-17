@@ -19,6 +19,7 @@ import * as wfb from "./ground-station/wfb";
 import * as net from "./ground-station/network";
 import * as ui from "./ground-station/ui";
 import * as p from "./ground-station/peripherals";
+import type { RcSettings } from "@/lib/input/rc-transmitter";
 import * as pic from "./ground-station/pic";
 import * as mesh from "./ground-station/mesh";
 import * as fleet from "./ground-station/fleet";
@@ -31,8 +32,10 @@ export type { FleetHeroSlot, FleetHeroResult } from "./ground-station/fleet";
 export { gnssBaseBody, type GnssBaseDraft } from "./ground-station/gnss";
 export {
   adapterLossPct,
+  adapterRoleUpdate,
   diversitySummary,
   normalizeRadioAdapters,
+  type AdapterRoleUpdate,
   type DiversitySummary,
 } from "./ground-station/radio-adapters";
 
@@ -88,6 +91,8 @@ export class GroundStationApi {
   getPairedBluetooth = () => p.getPairedBluetooth(this.ctx);
   listGamepads = () => p.listGamepads(this.ctx);
   setPrimaryGamepad = (deviceId: string) => p.setPrimaryGamepad(this.ctx, deviceId);
+  getGroundInput = () => p.getGroundInput(this.ctx);
+  setGroundRc = (rc: RcSettings) => p.setGroundRc(this.ctx, rc);
   listPeripherals = () => p.listPeripherals(this.ctx);
   getPeripheral = (id: string) => p.getPeripheral(this.ctx, id);
   getPicState = () => pic.getPicState(this.ctx);
@@ -120,6 +125,7 @@ export class GroundStationApi {
   setLora = (body: LoraUpdate) => lora.setLora(this.ctx, body);
   getLoraBeacons = () => lora.getLoraBeacons(this.ctx);
   getRadioAdapters = () => adapters.getRadioAdapters(this.ctx);
+  setAdapterRole = (update: adapters.AdapterRoleUpdate) => adapters.setAdapterRole(this.ctx, update);
 }
 
 /** Build a GroundStationApi client from the current agent connection, if any. */

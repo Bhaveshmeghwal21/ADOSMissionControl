@@ -7,7 +7,7 @@
  * @license GPL-3.0-only
  */
 
-export type RadioAdapterRole = "rxtx" | "rx" | "tx" | "mesh";
+export type RadioAdapterRole = "rxtx" | "rx" | "tx" | "mesh" | "survey" | "idle";
 
 export interface RadioAdapter {
   iface: string;

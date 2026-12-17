@@ -37,7 +37,6 @@ import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 
 const companionDrone: FleetNodeEntry = {
   _id: "node:drone-a",
-  userId: "u",
   deviceId: "drone-a",
   name: "Drone A",
   apiKey: "",

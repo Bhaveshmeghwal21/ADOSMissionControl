@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 let nodes: Array<{ deviceId: string; hostname: string; apiKey: string }> = [];
 vi.mock("@/stores/local-nodes-store", () => ({
   useLocalNodesStore: { getState: () => ({ nodes }) },
+  useLiveBaseStore: { getState: () => ({ base: {} }) },
 }));
 
 import { setEngineDetector, uploadEngineModel } from "../vision-detector-writer";

@@ -2,7 +2,7 @@
 
 /**
  * Resolve the LAN-paired agent (base URL + pairing key) for a drone, read
- * imperatively at call time with no Convex round-trip.
+ * imperatively at call time.
  *
  * `resolveLocalAgentForDrone` reads `local-nodes-store` only (node and relay
  * lanes). `resolveLanAgent` is the one reach policy for every plugin wire
@@ -13,8 +13,8 @@
  * @license GPL-3.0-only
  */
 
-import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
+import { useLiveBaseStore, useLocalNodesStore } from "@/stores/local-nodes-store";
+import { connectionCandidates, targetRoute } from "@/lib/nodes/target-reach";
 
 /** A resolved LAN agent target. */
 export interface ResolvedLocalAgent {
@@ -24,7 +24,24 @@ export interface ResolvedLocalAgent {
   apiKey: string;
 }
 
-/** Resolve the LAN agent for `droneId`, or null when it is not LAN-paired. */
+/** The base this page should use for a node: the one its agent connection
+ * last came up on while this page can still reach it, else the first of its
+ * connection candidates (LAN then Tailscale on a plain page; Tailscale HTTPS
+ * on a secure one). Null when the page reaches none. */
+function directBase(
+  deviceId: string,
+  node: { hostname: string; tailnetUrl?: string },
+): string | null {
+  const live = useLiveBaseStore.getState().base[deviceId];
+  if (live && (live === node.tailnetUrl || live === node.hostname) && targetRoute(live) !== "blocked") {
+    return live;
+  }
+  return connectionCandidates(node)[0] ?? null;
+}
+
+/** Resolve the LAN agent for `droneId`, or null when it is not LAN-paired.
+ * The URL is the base this page reaches direct (see {@link directBase}), else
+ * the stored hostname for a proxy hop. */
 export function resolveLocalAgentForDrone(
   droneId: string,
 ): ResolvedLocalAgent | null {
@@ -32,37 +49,28 @@ export function resolveLocalAgentForDrone(
     .getState()
     .nodes.find((n) => n.deviceId === droneId);
   if (!node?.hostname || !node?.apiKey) return null;
-  return { agentUrl: node.hostname, apiKey: node.apiKey };
+  return { agentUrl: directBase(droneId, node) ?? node.hostname, apiKey: node.apiKey };
 }
 
-/** Build a LAN URL from any cached pairing record (browser-local
- * ``local-nodes-store`` or Convex-mediated ``pairing-store``). Returns
- * null when no usable host is available; callers fall back to the
- * Convex heartbeat metadata.
- *
- * On HTTPS origins the browser blocks plain-HTTP fetches to a private
- * LAN host (mixed content). Returning null here lets the cloud-relay
- * cascade take over cleanly instead of surfacing a "Failed to fetch"
- * error from a doomed direct call. The LAN-direct optimisation is only
- * meaningful when the GCS page is served from an HTTP origin (e.g.
- * the local dev server, an Electron shell, or a self-hoster running
- * the GCS on the same LAN as the drone). */
+/** The base URL this page reaches the paired node `deviceId` at directly, or
+ * null when it has none. Decided by the target: on an http page / the desktop
+ * app the LAN hostname first, then the Tailscale address; on an https page
+ * only a base the browser can fetch (the Tailscale HTTPS address, an https or
+ * loopback hostname, or a Local Network Access target in Chromium). */
 export function resolveLanAgentUrl(deviceId: string): string | null {
-  if (
-    typeof window !== "undefined" &&
-    window.location.protocol === "https:"
-  ) {
-    return null;
-  }
-  return resolvePairedAgentUrl(deviceId);
+  const node = useLocalNodesStore
+    .getState()
+    .nodes.find((n) => n.deviceId === deviceId);
+  const hostname = resolvePairedAgentUrl(deviceId);
+  if (!node || !hostname) return null;
+  return directBase(deviceId, { hostname, tailnetUrl: node.tailnetUrl });
 }
 
-/** The paired node's own agent URL from its pairing record, whatever the page
- * origin. A caller on an HTTPS page must reach it through a same-origin proxy
- * (`/api/lan-pair/*`), never directly. */
+/** The paired node's stored LAN agent URL from its pairing record, whatever
+ * the page origin. A plain-HTTP URL a secure page cannot fetch direct goes
+ * through a same-origin proxy (`/api/lan-pair/*`). */
 export function resolvePairedAgentUrl(deviceId: string): string | null {
-  // local-nodes-store wins because it's the truth source for LAN-only
-  // pairings (no Convex round-trip required) and stores ipv4 alongside
+  // local-nodes-store is the pairing truth source; it stores ipv4 alongside
   // mdnsHost so non-mDNS browsers still resolve.
   const localNode = useLocalNodesStore
     .getState()
@@ -73,37 +81,24 @@ export function resolvePairedAgentUrl(deviceId: string): string | null {
     const host = localNode.mdnsHost || localNode.ipv4;
     if (host) return `http://${host}:8080`;
   }
-  const pairedDrone = usePairingStore
-    .getState()
-    .pairedDrones.find((d) => d.deviceId === deviceId);
-  if (pairedDrone) {
-    const host = pairedDrone.mdnsHost || pairedDrone.lastIp;
-    if (host) return `http://${host}:8080`;
-  }
   return null;
 }
 
-/** Look up the paired API key for direct LAN HTTP calls. Prefers the
- * browser-local pairing record (LAN-only path) over the Convex-mediated
- * one. */
+/** Look up the paired API key for direct LAN HTTP calls from the
+ * browser-local pairing record. */
 export function resolvePairedApiKey(deviceId: string): string | null {
   const localNode = useLocalNodesStore
     .getState()
     .nodes.find((n) => n.deviceId === deviceId);
-  if (localNode?.apiKey) return localNode.apiKey;
-  const pairedDrone = usePairingStore
-    .getState()
-    .pairedDrones.find((d) => d.deviceId === deviceId);
-  return pairedDrone?.apiKey ?? null;
+  return localNode?.apiKey || null;
 }
 
 /**
  * Resolve the LAN agent a plugin wire call (install, capability-token mint,
  * config write, plugin client, vision designate) reaches for `deviceId`. Built
- * on the two LAN resolvers above, so a node paired through either
- * `local-nodes-store` or `pairing-store` is reachable on every plugin path.
- * Null on an HTTPS origin (mixed content blocks the plain-HTTP LAN host) or
- * when no URL or pairing key is known.
+ * on the two LAN resolvers above.
+ * Null when this page has no direct base for the node (see
+ * `resolveLanAgentUrl`) or when no pairing key is known.
  */
 export function resolveLanAgent(deviceId: string): ResolvedLocalAgent | null {
   const agentUrl = resolveLanAgentUrl(deviceId);

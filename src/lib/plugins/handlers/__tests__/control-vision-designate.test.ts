@@ -20,6 +20,7 @@ vi.mock("@/lib/agent/vision-client", () => ({
 let nodes: Array<{ deviceId: string; hostname: string; apiKey: string }> = [];
 vi.mock("@/stores/local-nodes-store", () => ({
   useLocalNodesStore: { getState: () => ({ nodes }) },
+  useLiveBaseStore: { getState: () => ({ base: {} }) },
 }));
 
 // The drone's FC session and registry entry, keyed by the node id.

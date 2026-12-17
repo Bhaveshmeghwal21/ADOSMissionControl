@@ -20,7 +20,7 @@ import type { Transport } from "../types/transport";
 
 function transport(over: Partial<Transport>): Transport {
   return {
-    type: "mqtt-mavlink",
+    type: "websocket",
     isConnected: true,
     canCommand: false,
     connect: async () => {},

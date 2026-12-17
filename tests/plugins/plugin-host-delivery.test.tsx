@@ -17,6 +17,8 @@ vi.mock("@/lib/agent/resolve-agent", () => ({
   resolveLanAgent: (droneId: string) =>
     droneId === "drone-1" ? { agentUrl: "http://192.168.1.50:8080", apiKey: "k1" } : null,
   resolvePairedAgentUrl: () => null,
+  resolveLanAgentUrl: (droneId: string) =>
+    droneId === "drone-1" ? "http://192.168.1.50:8080" : null,
   resolvePairedApiKey: () => null,
 }));
 

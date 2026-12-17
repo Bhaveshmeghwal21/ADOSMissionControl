@@ -19,6 +19,8 @@ import type {
   RecordingStopped,
   VideoProfile,
   VideoProfileState,
+  TailscaleConnectResult,
+  TailscaleStatus,
   VideoStatus,
 } from "@/lib/agent/agent-api.generated";
 import type { LanStatusFull } from "@/lib/agent/types";
@@ -32,6 +34,13 @@ import { delay } from "./utils";
 import { throwIfDemoAgentPollFails } from "../demo-link";
 import { parseAgentDiagnostics, type AgentDiagnostics } from "@/lib/agent/agent-diagnostics";
 import { DEMO_STATUS_EXTRAS } from "./status-extras";
+import {
+  getMockTailscaleStatus,
+  mockConnectTailscale,
+  mockInstallTailscale,
+  mockLogoutTailscale,
+  mockSetTailscaleHttps,
+} from "./remote-access";
 
 /** Simulated round trip, the same order as the rest of the demo client. */
 const DEMO_LATENCY_MS = 60;
@@ -75,6 +84,31 @@ export class MockAgentClientExtras {
   async getAgentDiagnostics(): Promise<AgentDiagnostics | null> {
     await delay(DEMO_LATENCY_MS);
     return parseAgentDiagnostics(DEMO_STATUS_EXTRAS);
+  }
+
+  async getTailscaleStatus(): Promise<TailscaleStatus> {
+    await delay(DEMO_LATENCY_MS);
+    return getMockTailscaleStatus();
+  }
+
+  async installTailscale(): Promise<TailscaleStatus> {
+    await delay(DEMO_LATENCY_MS);
+    return mockInstallTailscale();
+  }
+
+  async connectTailscale(_authKey?: string): Promise<TailscaleConnectResult> {
+    await delay(DEMO_LATENCY_MS);
+    return mockConnectTailscale();
+  }
+
+  async setTailscaleHttps(enabled: boolean): Promise<TailscaleStatus> {
+    await delay(DEMO_LATENCY_MS);
+    return mockSetTailscaleHttps(enabled);
+  }
+
+  async logoutTailscale(): Promise<TailscaleStatus> {
+    await delay(DEMO_LATENCY_MS);
+    return mockLogoutTailscale();
   }
 
   async setDisplayPage(page: string): Promise<{ ok?: boolean; activePage?: string }> {

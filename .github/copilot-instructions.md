@@ -51,26 +51,17 @@
 
 ---
 
-## Convex Backend — Critical Gotchas
+## Local-first data and remote reach
 
-### Setup
-- `.env.local` must have `NEXT_PUBLIC_CONVEX_URL` (created by `npx convex dev`).
-- Run `npm run convex:dev` in a separate terminal, keep it running during development.
-- `convex/_generated/` is committed and must be regenerated after schema changes (`npx convex dev`).
-
-### Using Queries/Mutations
-- **Always guard with `useConvexAvailable()`:**
-  ```tsx
-  const convexAvailable = useConvexAvailable();
-  const data = useQuery(api.myFunction, convexAvailable ? {} : "skip");
-  ```
-- Missing skip guard → `"Convex client not found"` error when `NEXT_PUBLIC_CONVEX_URL` is undefined.
-- Demo mode (`npm run demo`) also disables Convex — guard all queries.
-- Reference: [use-convex-skip-query.ts](../src/hooks/use-convex-skip-query.ts).
-
-### Cloud Mode
-- Auto-activates on HTTPS (`window.location.protocol === "https:"`).
-- On HTTP (local dev), uses direct agent connection.
+- There is no backend and no account. Paired nodes, flight history, logs,
+  signing keys and settings live in this browser (or the desktop app's
+  storage); Settings → Data exports and imports a backup.
+- The GCS talks to each node's agent directly: over the LAN, or over the
+  operator's Tailscale network at the node's `https://<node>.<tailnet>.ts.net`
+  address. There is no cloud relay.
+- The extension registry is read with plain
+  `fetch` calls to `NEXT_PUBLIC_ADOS_REGISTRY_URL` (default
+  `https://registry.altnautica.com`).
 
 ---
 
@@ -153,8 +144,6 @@ npm run build          # Production build (verifies TypeScript + Next.js)
 npm run lint           # ESLint
 npm run test           # Unit tests
 npm run test:e2e       # Playwright E2E (demo mode)
-npm run convex:dev     # Convex local backend
-npm run convex:deploy  # Deploy Convex to production
 ```
 
 ---
@@ -191,4 +180,3 @@ npm run convex:deploy  # Deploy Convex to production
 - **[CLAUDE.md](../CLAUDE.md)** — Full architecture, checklists, key files, firmware handlers, board profiles, pattern generators
 - **[README.md](../README.md)** — Project overview, features, license
 - **[CONTRIBUTING.md](../CONTRIBUTING.md)** — Contribution workflow
-- **[convex/](../convex/)** — Backend schema, functions, and generated API types

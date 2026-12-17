@@ -12,10 +12,6 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import layoutSpec from "@/lib/cockpit-spec/layout.json";
 import { renderWithIntl } from "../../../../tests/helpers/intl-wrapper";
 
-vi.mock("@/hooks/use-convex-skip-query", () => ({ useConvexSkipQuery: () => undefined }));
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: false }),
-}));
 vi.mock("@/hooks/use-local-agent-plugins", () => ({ useLocalAgentPlugins: () => null }));
 vi.mock("@/hooks/use-plugin-contributions", () => ({ usePluginContributions: () => [] }));
 vi.mock("@/components/vision/ModelPicker", () => ({ ModelPicker: () => null }));

@@ -82,7 +82,7 @@ function errorText(err: unknown): string {
 
 /**
  * Pull the SerialPort handle off a transport that exposes `getPort()`.
- * Returns null for non-serial transports (cloud, websocket, MQTT).
+ * Returns null for non-serial transports (websocket, TCP).
  */
 function getSerialPort(transport: Transport): SerialPort | null {
   if (transport && "getPort" in transport) {

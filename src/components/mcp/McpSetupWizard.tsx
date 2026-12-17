@@ -1,15 +1,13 @@
 /**
  * @module components/mcp/McpSetupWizard
- * @description The LOCAL-FIRST guided "connect your MCP server" flow:
- * prerequisites → get and build the server → pick the drones already paired on
- * your LAN → add them to your client → a live local verify. One drone emits a
+ * @description The guided "connect your MCP server" flow: prerequisites → get
+ * and build the server → pick the drones already paired in this browser → add
+ * them to your client → a live verify. One drone emits a
  * `--target agent` recipe with that drone's host + pairing key; several drones
  * export an `ados-fleet.json` (each drone's host + key) and emit a
- * `--target local-fleet` recipe. No Mission Control sign-in, no cloud — the
- * drones' own pairing keys (already in local-nodes-store) authorize the
- * connection. The cloud "manage from anywhere" path is a separate opt-in
- * affordance. The verify is honest (no fabricated reading): it probes each drone's
- * `/api/pairing/info` directly over the LAN, and shows the `--verify` command as
+ * `--target local-fleet` recipe. The drones' own pairing keys (already in
+ * local-nodes-store) authorize the connection. The verify probes each drone's
+ * `/api/pairing/info` directly, and shows the `--verify` command as
  * the deterministic check.
  * @license GPL-3.0-only
  */
@@ -103,7 +101,7 @@ export function McpSetupWizard() {
     }
   }, [open, selectedIds.length, nodes]);
 
-  // Live LOCAL verify (no Convex): probe each selected drone directly over the LAN.
+  // Live verify: probe each selected drone directly.
   const runVerify = useCallback(async (targets: LocalNode[]) => {
     setVerify(Object.fromEntries(targets.map((n) => [n.deviceId, "checking" as NodeVerify])));
     await Promise.all(

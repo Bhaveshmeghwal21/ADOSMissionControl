@@ -326,7 +326,6 @@
       "websocket": "WebSocket",
       "tcp": "TCP",
       "udpProxy": "UDP",
-      "mqttMavlink": "클라우드 중계",
       "ble": "Bluetooth"
     },
     "arm": {
@@ -389,6 +388,7 @@
       "copyNodeId": "노드 ID 복사",
       "nodeIdCopied": "노드 ID를 복사했습니다",
       "copyHost": "호스트 복사",
+      "shareNode": "Share node",
       "hostCopied": "호스트를 복사했습니다",
       "muteAlerts": "경고 음소거",
       "unmuteAlerts": "경고 음소거 해제",
@@ -604,7 +604,7 @@
     "close": "닫기",
     "localStorageBanner": {
       "warning": "Your data is saved in this browser only. Clearing browser data will erase it.",
-      "signInToBackup": "Sign in to back up"
+      "backUpNow": "Back up now"
     },
     "unsavedChangesDialog": {
       "title": "Unsaved Changes",
@@ -626,40 +626,6 @@
     "armed": "시동 걸림",
     "disarmed": "시동 꺼짐",
     "online": "온라인"
-  },
-  "auth": {
-    "signIn": "로그인",
-    "signOut": "로그아웃",
-    "email": "이메일",
-    "password": "비밀번호",
-    "signInButton": "로그인",
-    "noAccount": "아직 계정이 없으신가요?",
-    "createAccount": "계정 만들기",
-    "haveAccount": "이미 계정이 있으신가요?",
-    "name": "이름",
-    "cloudNotAvailable": "Cloud Not Available",
-    "cloudRequiresConvex": "Sign-in requires a Convex backend. Set NEXT_PUBLIC_CONVEX_URL in your environment to enable cloud features.",
-    "continueLocalMode": "Continue in local mode",
-    "signInSyncDescription": "Sign in to sync your missions across devices.",
-    "createAccountBackupDescription": "Create an account to back up your data to the cloud.",
-    "namePlaceholder": "Your name",
-    "emailPlaceholder": "you@example.com",
-    "passwordPlaceholder": "••••••••",
-    "alreadyHaveAccountSignIn": "Already have an account? Sign in",
-    "continueWithoutAccount": "Continue without account",
-    "toAction": "to {action}",
-    "actions": {
-      "comment": "comment",
-      "continue": "continue"
-    },
-    "errors": {
-      "incorrectPassword": "Incorrect password. Please try again.",
-      "noAccountFound": "No account found with this email.",
-      "tooManyAttempts": "Too many failed attempts. Try again later.",
-      "accountExists": "An account with this email already exists.",
-      "generic": "Something went wrong. Please try again.",
-      "passwordTooShort": "Use a password of at least {min} characters."
-    }
   },
   "settings": {
     "language": "언어",
@@ -724,106 +690,12 @@
     "dotted": "점선",
     "resetAll": "기본값으로 초기화"
   },
-  "community": {
-    "changelog": "변경 이력",
-    "roadmap": "로드맵",
-    "published": "게시일",
-    "by": "작성자",
-    "status": "상태",
-    "type": "유형",
-    "filters": "필터",
-    "allTypes": "모든 유형",
-    "allStatuses": "모든 상태",
-    "feature": "기능",
-    "fix": "수정",
-    "improvement": "개선",
-    "breaking": "주요 변경",
-    "planned": "계획됨",
-    "inProgress": "진행 중",
-    "done": "완료",
-    "cancelled": "취소됨",
-    "addTranslation": "번역 추가",
-    "translations": "번역",
-    "noTranslation": "이 언어에 대한 번역이 없습니다",
-    "badges": {
-      "categories": {
-        "command": "커맨드",
-        "ados": "ADOS",
-        "website": "웹사이트",
-        "general": "일반"
-      },
-      "statuses": {
-        "backlog": "백로그",
-        "in_discussion": "논의 중",
-        "planned": "계획됨",
-        "in_progress": "진행 중",
-        "released": "출시됨",
-        "wont_do": "하지 않음"
-      }
-    },
-    "changelogDetail": {
-      "backendUnavailable": "Changelog details need the community backend, which is not available here.",
-      "back": "Back to changelog",
-      "loading": "Loading...",
-      "notFoundOrFailed": "Entry not found or could not be loaded",
-      "notFound": "Entry not found",
-      "deleteConfirm": "Delete this changelog entry?",
-      "deleteFailed": "Could not delete the entry: {error}",
-      "auto": "(auto)",
-      "edited": "(edited)",
-      "edit": "Edit",
-      "delete": "Delete"
-    },
-    "changelogEditor": {
-      "version": "버전",
-      "title": "제목",
-      "releaseTitle": "릴리스 제목",
-      "body": "본문",
-      "whatChangedInThisRelease": "이번 릴리스에서 무엇이 바뀌었나요?",
-      "eGFeatureBugfixBreaking": "예: feature, bugfix, breaking",
-      "published": "게시됨",
-      "addTranslationOptional": "번역 추가(선택 사항)",
-      "titleTranslated": "제목(번역)",
-      "descriptionTranslated": "설명 (번역됨)",
-      "tagsCommaSeparated": "태그 (쉼표로 구분)",
-      "addTranslation": "번역 추가",
-      "cancel": "취소"
-    },
-    "changelogTimeline": {
-      "changelogTimeline": "변경 로그 타임라인",
-      "changelog": "변경 로그",
-      "deleteChangelogEntry": "변경 로그 항목 삭제",
-      "thisRemovesTheEntryFor": "모든 사용자에게서 이 항목이 삭제됩니다. 되돌릴 수 없습니다.",
-      "delete": "삭제",
-      "discord": "Discord",
-      "newRelease": "새 릴리스",
-      "loadingChangelog": "변경 내역 불러오는 중...",
-      "noChangelogEntriesYet": "아직 변경 내역이 없습니다.",
-      "loadingMore": "더 불러오는 중..."
-    },
-    "communityComments": {
-      "commentsCouldNotBeLoaded": "댓글을 불러올 수 없습니다.",
-      "loadingComments": "댓글 불러오는 중...",
-      "noCommentsYet": "아직 댓글이 없습니다.",
-      "deleteComment": "댓글 삭제",
-      "addAComment": "댓글 추가...",
-      "thisRemovesTheCommentFor": "모든 사용자에게서 이 댓글이 삭제됩니다. 되돌릴 수 없습니다.",
-      "delete": "삭제",
-      "commentsNeedTheCommunityBackend": "댓글 기능에는 커뮤니티 백엔드가 필요하지만 여기서는 사용할 수 없습니다.",
-      "post": "게시"
-    },
-    "changelogEntry": {
-      "edit": "편집",
-      "delete": "삭제"
-    }
-  },
   "shell": {
     "missionControl": "Mission Control",
     "demo": "데모",
     "exitDemo": "데모 모드 종료",
     "connectionStatus": "연결 상태",
     "unacknowledgedAlerts": "미확인 알림",
-    "signInForSync": "클라우드 동기화를 위해 로그인",
     "localOnly": "로컬 전용",
     "commandPalette": "커맨드 팔레트",
     "menu": "메뉴",
@@ -832,8 +704,7 @@
     "star": "Star",
     "docs": "Docs",
     "flashTool": "플래시 도구",
-    "settings": "설정",
-    "account": "계정"
+    "settings": "설정"
   },
   "configNav": {
     "title": "설정",
@@ -993,37 +864,17 @@
     "exportFlight": "비행 데이터 내보내기",
     "clearCache": "텔레메트리 캐시 삭제",
     "exportUnavailable": "데모 모드에서는 내보내기를 사용할 수 없습니다",
-    "cacheCleared": "캐시 삭제됨"
-  },
-  "communityNav": {
-    "changelog": "변경 이력",
-    "contact": "문의",
-    "unavailableTitle": "커뮤니티 데이터(변경 이력, 문의)는 호스팅 버전에서 사용할 수 있습니다:",
-    "unavailableSetup": "로컬 빌드에서는 기본적으로 비활성화됩니다. 내부 커뮤니티 보드를 운영하려면 Convex 백엔드를 설정하고 {envVar}을(를) 지정하세요.",
-    "unavailableOptional": "선택사항입니다. GCS는 이 기능 없이도 작동합니다.",
-    "sectionError": "이 페이지를 불러오지 못했습니다. 탭을 바꾸거나 새로고침해 다시 시도하세요."
-  },
-  "contact": {
-    "title": "문의",
-    "subtitle": "Altnautica 팀에게 메시지를 보내세요.",
-    "name": "이름",
-    "namePlaceholder": "이름을 입력하세요",
-    "email": "이메일",
-    "emailPlaceholder": "you@example.com",
-    "subject": "제목",
-    "subjectOptional": "선택사항",
-    "subjectPlaceholder": "무엇에 대한 문의인가요?",
-    "message": "메시지",
-    "messagePlaceholder": "메시지를 입력하세요...",
-    "send": "메시지 보내기",
-    "sending": "전송 중...",
-    "successTitle": "메시지가 전송되었습니다.",
-    "successDescription": "가능한 빨리 회신드리겠습니다.",
-    "sendAnother": "다른 메시지 보내기",
-    "errorRequired": "이름, 이메일, 메시지는 필수입니다.",
-    "errorAuth": "메시지를 보내려면 로그인하세요.",
-    "errorGeneral": "메시지 전송에 실패했습니다. 다시 시도해 주세요.",
-    "errorRateLimited": "Too many messages from this address. Try again in {seconds} s."
+    "cacheCleared": "캐시 삭제됨",
+    "backup": {
+      "title": "Backup",
+      "description": "Everything here lives in this browser. Export a backup file to keep it safe or move it to another device.",
+      "includeRecordings": "Include telemetry recordings (larger file)",
+      "includeNodes": "Include paired nodes (contains access keys)",
+      "export": "Export backup",
+      "restore": "Restore from backup",
+      "restoreErrors": "Restore completed with errors:\n{errors}",
+      "restoreDone": "Restored {stores} stores, merged {records} flight records and {nodes} nodes."
+    }
   },
   "dashboard": {
     "viewGrid": "그리드",
@@ -1473,7 +1324,16 @@
       "wsLocalhost14550": "ws://localhost:14550"
     },
     "disconnect": "연결 해제",
-    "disconnectNamed": "{name} 연결 해제"
+    "disconnectNamed": "{name} 연결 해제",
+    "usbRadio": "USB 무선기 (로컬)",
+    "usbRadioRunning": "실행 중",
+    "usbRadioStarting": "시작 중",
+    "usbRadioUse": "사용",
+    "usbRadioBind": "드론 바인드",
+    "usbRadioBinding": "바인드 중…",
+    "usbRadioBindHint": "드론을 바인드 대기 상태로 두세요. 최대 90초 걸립니다.",
+    "usbRadioPaired": "드론과 페어링되었습니다.",
+    "usbRadioBindFailed": "바인드 실패: {error}"
   },
   "droneDetail": {
     "overview": "개요",
@@ -1837,10 +1697,6 @@
           "title": "Radio Link",
           "desc": "Long-range 5.8 GHz data link for video and telemetry with forward error correction."
         },
-        "fleetCloud": {
-          "title": "Fleet Cloud",
-          "desc": "Reach the drone over the internet with no port forwarding. Optional, off by default."
-        },
         "extensions": {
           "title": "Extensions",
           "desc": "Install signed extensions that add flight behaviors, drivers, AI models, and hardware support."
@@ -1852,6 +1708,10 @@
         "health": {
           "title": "Health Monitoring",
           "desc": "See live CPU, memory, disk, temperature, services, and connected peripherals."
+        },
+        "remoteAccess": {
+          "title": "Remote access",
+          "desc": "Reach the drone from anywhere over your own Tailscale network. Optional, off by default."
         }
       }
     },
@@ -1870,8 +1730,6 @@
       "repair": "다시 페어링",
       "openAgent": "Open the Agent page"
     },
-    "forgetCloudUnavailable": "The cloud is unreachable, so the node was not removed: its cloud pairing would bring it back. Try again when the cloud is reachable.",
-    "forgetCloudFailed": "The node was not removed: its cloud pairing could not be deleted ({error}).",
     "nodeRemoved": "Node \"{name}\" removed",
     "battery": "Battery",
     "pluginPage": "Extension page",
@@ -2075,7 +1933,7 @@
     "groups": {
       "network": "Link & network",
       "videoVision": "Video & vision",
-      "cloud": "Cloud & remote",
+      "remoteAccess": "Remote access",
       "system": "System & safety",
       "radioLink": "무선 및 링크",
       "networking": "네트워킹",
@@ -2163,37 +2021,6 @@
       "hotspotChannelRange": "Enter a channel from 1 to 13.",
       "hotspotPasswordLength": "The passphrase must be 8 to 63 characters.",
       "hotspotPasswordCharset": "The passphrase may use printable ASCII characters only."
-    },
-    "cloud": {
-      "title": "Cloud relay",
-      "modeLabel": "Connection mode",
-      "modeHint": "Local keeps everything on the LAN. Cloud or self-hosted relay adds remote reach. Managed in the setup flow.",
-      "backendLabel": "Self-hosted backend",
-      "optionLocal": "Local only",
-      "optionCloud": "Altnautica cloud",
-      "optionSelfHosted": "Self-hosted",
-      "remoteProviderLabel": "Remote access",
-      "remoteProviderHint": "Reach this node beyond the LAN through an outbound tunnel.",
-      "remoteOptionNone": "None",
-      "remoteOptionCloudflare": "Cloudflare tunnel",
-      "remoteEnabledLabel": "Cloudflare tunnel active",
-      "remoteSetupUrlLabel": "Setup URL",
-      "remoteApiUrlLabel": "API URL",
-      "remoteVideoUrlLabel": "Video (WHEP) URL",
-      "remoteMavlinkUrlLabel": "MAVLink WebSocket URL",
-      "remoteStatusLabel": "Tunnel status",
-      "remoteStatusUnknown": "Not reported by this node",
-      "remoteStatus_disabled": "Disabled",
-      "remoteStatus_configured": "Configured, not started",
-      "remoteStatus_running": "Running",
-      "remoteStatus_stopped": "Stopped",
-      "remoteStatus_error": "Error",
-      "remoteActiveHint": "Starts this node's tunnel service and keeps it running across restarts; turning it off stops it. Runs only while Remote access is set to Cloudflare tunnel, and needs a tunnel token installed on the node.",
-      "remoteOffConfirmTitle": "Turn the tunnel off?",
-      "remoteOffConfirmMessage": "This node stops being reachable beyond its local network. A session that reaches it through the tunnel disconnects.",
-      "remoteOffConfirmAction": "Turn off",
-      "remoteStatusNotMeasured": "Not measured",
-      "remoteStatusHint": "The node's own report of its tunnel service. After a change it updates within a few seconds."
     },
     "advanced": {
       "title": "Advanced",
@@ -2587,6 +2414,12 @@
       "txPowerHint": "Managed live from the Link tab's power slider.",
       "mcsCapLabel": "Adaptive ceiling (MCS)",
       "mcsCapHint": "The highest rung the ladder may climb to. Defaults to 3; anything above it is bench-only until the driver sweep says the rung holds at range. A ceiling of 1 pins the ladder to the floor.",
+      "widthLabel": "채널 폭",
+      "widthHint": "사용자 공간 무선 드라이버의 데이터 플레인 채널 폭. 40 MHz는 페어링된 무선이 이를 알리고 채널에 40 MHz 짝이 있을 때만 사용됩니다. 5/10 MHz는 협대역 펌웨어를 불러오므로 양쪽을 같게 설정하세요.",
+      "width5": "5 MHz (협대역)",
+      "width10": "10 MHz (협대역)",
+      "width20": "20 MHz",
+      "width40": "40 MHz",
       "rungCapped": "{rung}, capped {cap}",
       "fleetSlotUnassigned": "Not assigned",
       "fleetIdConfirmTitle": "Change the fleet ID?",
@@ -2645,7 +2478,6 @@
     "loading": "Loading...",
     "droneNotFound": "Drone \"{id}\" not found.",
     "notConnectedTitle": "Connect to a drone to manage its extensions.",
-    "notConnectedCloud": "Cloud relay is awaiting a heartbeat from the agent.",
     "notConnectedLocal": "Open a paired node from the sidebar to begin.",
     "enable": "Enable",
     "disable": "Disable",
@@ -2731,8 +2563,6 @@
       "pair": "Pair",
       "pairing": "Pairing",
       "tabsLabel": "페어링 방식",
-      "lanRelayNudge": "LAN 외부에서 이 노드에 접속하려면 로그인하여 클라우드 릴레이를 활성화하세요. 위의 LAN 페어링은 계정 없이도 사용할 수 있습니다.",
-      "cloudRequired": "Pairing with a generated code needs the cloud backend, and this build has none. Pair the drone on this network instead.",
       "pairOnNetwork": "Pair on this network",
       "claiming": "{code} 등록 중…",
       "copyFailed": "복사하지 못했습니다. 텍스트가 선택되어 있으니 Ctrl+C를 눌러 복사하세요.",
@@ -2741,7 +2571,6 @@
         "rateLimited": "페어링 코드 시도 횟수가 너무 많습니다. {seconds}초 후에 다시 시도하세요.",
         "expired": "페어링 코드가 만료되었습니다. 에이전트에서 새 코드를 생성하세요.",
         "alreadyClaimed": "이 코드는 이미 다른 계정에서 사용되었습니다.",
-        "noCloud": "이 빌드에는 클라우드 백엔드가 없어 코드를 등록할 수 없습니다. 대신 이 네트워크에서 드론을 페어링하세요.",
         "generic": "페어링하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요.",
         "generateFailed": "페어링 코드를 생성하지 못했습니다. 연결 상태를 확인하고 다시 시도하세요."
       }
@@ -2752,16 +2581,11 @@
     "waitingForAgent": "에이전트 연결 대기 중...",
     "agentConnected": "에이전트 연결됨",
     "agentDisconnected": "에이전트 연결 해제됨",
-    "cloudRelay": "클라우드 릴레이",
     "directConnection": "직접 연결",
-    "enterPairingCode": "Enter pairing code from your node agent",
-    "pairingCode": "페어링 코드",
-    "pairingInstructions": "Run 'ados pair' on your node to get a pairing code",
     "paired": "페어링됨",
     "lastSeen": "마지막 접속",
     "neverConnected": "연결된 적 없음",
     "fleet": "편대",
-    "cloud": "클라우드",
     "demoAgent": "데모 에이전트",
     "agent": "에이전트",
     "selectNode": "Select a node from the sidebar to connect",
@@ -2773,7 +2597,6 @@
     "expandFleet": "편대 패널 확장",
     "collapse": "축소",
     "pairNewNodeTitle": "Pair new node",
-    "generatingCode": "페어링 코드 생성 중...",
     "expiresIn": "만료까지",
     "firstTime": "First time? Run this on your node",
     "waitingForNode": "Waiting for your node to connect...",
@@ -2784,8 +2607,6 @@
     "pairingFailed": "페어링 실패",
     "tryAgain": "다시 시도",
     "pairOnThisNetwork": "Pair on this network",
-    "codeExpired": "코드 만료됨",
-    "codeExpiredMessage": "페어링 코드가 15분 후에 만료되었습니다.",
     "generateNewCode": "새 코드 생성",
     "copyCode": "코드 복사",
     "copyInstallCommand": "설치 명령 복사",
@@ -2795,13 +2616,10 @@
     "tier": "티어",
     "allAgents": "All Agents",
     "pairedCount": "{count} paired",
-    "cloudBadge": "클라우드",
     "staleLastSeen": "오래된 정보 · 마지막 확인 {label}",
     "offlineLastSeen": "오프라인 · 마지막 확인 {label}",
     "reconnectButton": "다시 연결",
     "reconnectTooltip": "Re-subscribe to cloud heartbeats for this node",
-    "cloudRelayUnreachable": "Cloud relay unreachable",
-    "cloudRelayTimeout": "This node hasn't sent a heartbeat via cloud relay. Open Mission Control from the LAN URL for direct mode, or sign in and pair the agent with a 6-character code to enable cloud relay.",
     "agentUnreachable": "Agent unreachable",
     "agentUnreachableHint": "Tried {url}. Check that the agent is powered on and on the same network. If the hostname has moved, try Re-resolve host.",
     "reResolveHost": "Re-resolve host",
@@ -2811,28 +2629,16 @@
       "subtitle": "모든 ADOS 노드(드론, 지상국 또는 향후 컴퓨트 노드)를 LAN을 통해 직접 페어링하세요.",
       "addNodeTitle": "Add a drone or ground station",
       "addNodeSubtitle": "No account required. Works fully offline.",
-      "addNodePlaceholder": "my-drone.local  or  9TW85C",
-      "addNodeHint": "Same Wi-Fi as the agent? Paste the hostname or IP. New agent showing a 6-character code in `ados status`? Type that.",
+      "addNodePlaceholder": "my-drone.local  or  192.168.1.50",
+      "addNodeHint": "Same network as the node? Enter its hostname or IP.",
       "useThisComputer": "이 컴퓨터를 지상국으로 사용",
       "useThisComputerHint": "여기서 실행되며, 공유하기 전까지는 이 컴퓨터에만 응답합니다.",
       "noLocalAgent": "이 컴퓨터에 지상국 에이전트가 없습니다. 다음 명령으로 설치하세요:",
-      "codeTryHostnameTip": "Tip: if the agent is on your network, enter its hostname or IP instead (for example my-drone.local).",
       "pairButton": "Pair",
-      "codeNoHostError": "Pair code is valid but the agent hasn't advertised a network address yet. Wait a few seconds and try again.",
-      "codeNoLanMatchError": "No agent on this LAN is advertising that pair code. Make sure you're on the same Wi-Fi and `ados status` on the agent shows this code, or add the agent by its hostname or IP instead.{hint}",
-      "badCodeError": "Pair code must be six characters (letters and digits).",
-      "pairOnLan": "LAN에서 노드 페어링",
-      "noAccountRequired": "계정이 필요하지 않습니다. 완전히 오프라인으로 작동합니다.",
-      "hostnamePlaceholder": "my-drone.local  또는  http://192.168.1.42:8080",
-      "probeButton": "프로브",
       "probingButton": "프로브 중",
       "installAgent": "새 에이전트 설치",
       "installAgentDescription": "SBC에서 이것을 실행한 다음 위에 호스트 이름을 붙여넣으세요.",
       "copyInstallCommand": "설치 명령 복사",
-      "signInForRemote": "원격 액세스를 위해 로그인",
-      "signInDescription": "선택 사항입니다. LAN 외부에서 페어링된 노드에 접근할 수 있게 해줍니다.",
-      "signInBody": "Cloud relay routes your drone's telemetry and video through Convex over HTTPS, so Mission Control reaches the agent even when your phone or laptop is on a different network. Optional, never blocking — LAN-direct pairing works without it.",
-      "signInButton": "Sign in",
       "enterHostnameError": "프로브할 호스트 이름이나 URL을 입력하세요",
       "probeFailedError": "해당 주소에 연결할 수 없습니다. 에이전트가 실행 중이고 동일한 네트워크에 있는지 확인하세요.",
       "alreadyPairedTitle": "에이전트가 이미 페어링되어 있습니다",
@@ -2841,14 +2647,13 @@
       "pairLocallyButton": "로컬로 페어링",
       "pairingButton": "페어링 중",
       "cancelButton": "취소",
-      "mixedContentError": "이 Mission Control은 HTTPS로 제공됩니다. 브라우저는 HTTPS 페이지에서 일반 HTTP 프로브를 차단합니다. LAN 에이전트를 페어링하려면 Mission Control을 http://로 로드하거나 localhost 빌드를 사용하세요.",
-      "hostNotPrivateError": "\"{host}\" is not an address on your own network. Use an RFC1918 IP (for example 192.168.1.50), a `.local` name, loopback, or a Tailscale 100.64.0.0/10 address — a bare LAN name needs `.local` on the end.",
+      "hostNotPrivateError": "\"{host}\" is not an address Mission Control can pair with. Use a local name (.local), a private IP, or a Tailscale name (.ts.net). A bare LAN name needs `.local` on the end.",
       "missingDeviceIdError": "프로브 응답에 device_id가 누락되었습니다",
       "pairedButConnectFailed": "페어링은 되었지만 실시간 연결을 설정하지 못했습니다: {error}. 노드는 저장되었습니다. 사이드바에서 다시 시도하세요.",
       "pairSuccess": "연결되었습니다. 드론이 작동 중입니다.",
       "pairSuccessNode": "연결되었습니다. {name}이(가) 작동 중입니다.",
       "wipePairState": "Wipe pair state and retry",
-      "wipePairStateConfirm": "This deletes the cloud pair record and any heartbeat history for this device. The node itself stays paired — run `ados unpair` on it to release it. Continue?",
+      "wipePairStateConfirm": "This removes this node's saved entry from this browser. The node itself stays paired — run `ados unpair` on it to release it. Continue?",
       "wipePairStateSuccess": "Pair state wiped. Try pairing again.",
       "profileLabel": {
         "drone": "드론",
@@ -2868,7 +2673,7 @@
         "dismiss": "확인"
       },
       "pairUnreachableError": "Nothing answered at {host}. Check the node is powered on and on this network, then press Pair again. If its address has changed, try its IP instead of its name.",
-      "pairHostedRemotelyError": "This Mission Control is hosted off your network, so its server cannot reach {host} — the node itself is probably fine. Open a Mission Control on the same network and pair from there: the desktop app, or a local build. If the node really is remote, enable cloud relay on it and pair with its 6-character code.",
+      "pairHostedRemotelyError": "This Mission Control is hosted off your network, so its server cannot reach {host} — the node itself is probably fine. Use the desktop app or a local build on the same network, or put the node on your tailnet and add it on the Tailscale tab.",
       "pairKeyRejectedError": "{host} answered and refused this browser's key — the node is already claimed by a different browser. Run `ados unpair` on the node, or open {settingsUrl} to release it, then press Pair again.",
       "pairPinRequiredError": "{host} answered but will not pair until its dashboard PIN is set. Open {settingsUrl} on this network to set the PIN, then press Pair again.",
       "pairRouteMissingError": "{host} answered but has no pairing endpoint — it is running an older agent, or it is not an ADOS node. Run `ados update` on it, then press Pair again.",
@@ -2877,13 +2682,29 @@
       "pairAgentFaultError": "{host} could not save the pairing: {detail}. Check its disk space and service health with `ados status` on the node, then press Pair again.",
       "pairRefusedError": "{host} answered and refused the pairing request. Run `ados status` on the node to check its pairing state, then press Pair again.",
       "unpairFailedError": "Couldn't release {host} from this browser. Run `ados unpair` on the node to release it, then remove it here.",
-      "codeRateLimitedError": "Too many pair-code attempts from this browser. Try again in {seconds} s.",
       "connectFailedUnknown": "the node did not answer",
-      "pairedWaitingRelay": "Paired. Waiting for the node to report over the cloud relay.",
       "pairNameUnresolvedError": "Mission Control's server could not resolve {host} to an address on your network, so nothing was contacted. Check the name, or try the node's IP address instead.",
       "pairBadAddressError": "{host} is not an address Mission Control can pair with. Use the node's name or IP address on its own, without a path or a different port.",
       "pairNotAnAgentError": "Something at {host} answered, but not the way an ADOS agent does. Check that the address points at the node and that its agent is running.",
-      "pairProxyRefusedError": "Mission Control's server would not contact {host} for this page, so the node was never asked. Open Mission Control from this computer or from an address on the node's network, or use the desktop app."
+      "pairProxyRefusedError": "Mission Control's server would not contact {host} for this page, so the node was never asked. Open Mission Control from this computer or from an address on the node's network, or use the desktop app.",
+      "remoteAccessTitle": "Reach a node from anywhere",
+      "remoteAccessDescription": "Use your own Tailscale network",
+      "remoteAccessBody": "Install Tailscale on this computer and on the node (from the node's Remote access settings, its screen, or `ados remote tailscale connect`), publish the node over HTTPS, then add it on the Tailscale tab by its .ts.net address.",
+      "remoteAccessButton": "Set up remote access",
+      "tabs": {
+        "lan": "On this network",
+        "tailscale": "Tailscale",
+        "thisComputer": "This computer"
+      },
+      "tailscale": {
+        "title": "Add a node on your tailnet",
+        "subtitle": "Paste the HTTPS address the node publishes on Tailscale.",
+        "step1": "Install Tailscale on this computer and sign in.",
+        "step2": "Put the node on your tailnet: its Remote access settings, its screen or dashboard, or `ados remote tailscale connect` on the node. Then publish it over HTTPS.",
+        "step3": "Paste its address here and press Pair.",
+        "urlLabel": "Node address on your tailnet",
+        "permissionNote": "Chrome may ask to let this site reach devices on your local network the first time. Allow it: Tailscale addresses count as local."
+      }
     },
     "nodes": {
       "label": "Nodes",
@@ -2932,22 +2753,6 @@
         "body": "이 탭들은 REST 를 통해 실시간 에이전트와 통신합니다. 사용하려면 Command 탭의 Add-a-Node 카드에서 실제 지상국을 페어링하세요."
       }
     },
-    "cloudMode": {
-      "limited": {
-        "title": "Cloud relay connection",
-        "openSetup": "Open setup",
-        "network": "Network configuration writes through the agent's REST surface, which is only reachable on the same LAN. Connect to the agent's setup page from a device on the same network to change WiFi, Ethernet, modem, or uplink priority.",
-        "display": "LCD calibration and remote page control write through the agent's REST surface, which is only reachable on the same LAN. Read-only status is in the Overview card.",
-        "physicalUi": "OLED brightness, screen cycle, and Bluetooth pairing route through the agent's REST surface, which is only reachable on the same LAN. Connect on LAN to make changes.",
-        "peripherals": "Peripheral rescan and per-peripheral actions route through the agent's REST surface, which is only reachable on the same LAN. The list below comes from the cloud heartbeat and is read-only.",
-        "mesh": "batman-adv mesh topology (neighbours, routes, gateways) is local to the ground station and never relayed through the cloud. Connect on LAN to inspect mesh health.",
-        "distributedRx": "Distributed receive fragment counters and pairing controls are local to the ground station and never relayed through the cloud. Connect on LAN for the live view.",
-        "radio": "Radio link stats and TX power route through this ground station's own REST surface, which is only reachable over a direct connection to it. Connect to this node on the LAN to view or change its radio.",
-        "gnss": "The GNSS lane and RTK base are read and set through this ground station's own REST surface, which is only reachable over a direct connection to it. Connect to this node on the LAN to view or change them.",
-        "lora": "The LoRa lane, its duty governor and region are read and set through this ground station's own REST surface, which is only reachable over a direct connection to it. Connect to this node on the LAN to view or change them.",
-        "sensors": "Rig sensors, the session clock and capture storage are read straight from the node. Open this node on its local network to see them."
-      }
-    },
     "nodeReach": {
       "reachedAt": "Reached at {host} · confirmed {ago}",
       "lastTried": "Last tried {host} — {reason} ({ago})",
@@ -2971,8 +2776,7 @@
     "pairLink": {
       "title": "Pairing this device",
       "codeLabel": "Code:",
-      "deviceLabel": "Device:",
-      "signInHint": "Sign in if prompted; the dialog below claims this code on your account."
+      "deviceLabel": "Device:"
     },
     "videoLatencyBreakdown": {
       "videoLatencyBreakdown": "영상 지연 시간 분석",
@@ -3059,10 +2863,9 @@
       "switchVideoTransport": "영상 전송 방식 전환",
       "videoTransportSwitcher": "영상 전송 방식 전환기",
       "networkRoundTripChromePlayout": "네트워크 왕복 시간 + Chrome 재생 버퍼. 하단 바의 칩을 클릭하면 상세 내역을 볼 수 있습니다.",
-      "autoBestOfLANP2P": "자동 (LAN, P2P 중 최적)",
+      "auto": "자동",
       "lanDirect": "LAN 직접 연결",
       "off": "끄기",
-      "p2pMQTT": "P2P MQTT",
       "theAgentAposSVideo": "에이전트의 비디오 서비스가 실행되고 있지 않습니다. 확인:",
       "retry": "다시 시도"
     },
@@ -3154,10 +2957,6 @@
       "services": "서비스",
       "noServiceDataAvailable": "사용 가능한 서비스 데이터가 없습니다"
     },
-    "staleBanner": {
-      "reSubscribeToCloudHeartbeats": "클라우드 하트비트 다시 구독",
-      "reconnect": "다시 연결"
-    },
     "agentStatusCard": {
       "controlPlaneRoundTripTime": "에이전트까지의 제어 평면 왕복 시간",
       "timeSinceTheLastDecoded": "마지막으로 디코딩된 MAVLink HEARTBEAT 이후 경과 시간"
@@ -3194,8 +2993,6 @@
       "sensorCalibration": "센서 보정",
       "opensTheCalibrationWizardsIn": "구성 탭에서 보정 마법사를 엽니다"
     },
-    "cloudRelayNeedsAnAccount": "클라우드 릴레이를 사용하려면 계정이 필요합니다",
-    "signIn": "로그인",
     "toEnableMAVLinkMessageSigning": "MAVLink 메시지 서명을 활성화하려면 드론 연결 후 구성 > 보안을 여세요."
   },
   "agent": {
@@ -3213,7 +3010,6 @@
     "serviceMemory": "메모리",
     "mavlinkProxy": "MAVLink 프록시",
     "videoStreaming": "비디오 스트리밍",
-    "mqttGateway": "MQTT 게이트웨이",
     "scriptRunner": "스크립트 실행기",
     "otaUpdater": "OTA 업데이터",
     "sensorManager": "센서 매니저",
@@ -3246,7 +3042,6 @@
     "arch": "아키텍처",
     "soc": "SoC",
     "refreshLogs": "로그 새로고침",
-    "waitingForLogs": "에이전트 로그 대기 중...",
     "noServicesReported": "보고된 서비스 없음",
     "servicePid": "PID",
     "serviceCpu": "CPU %",
@@ -3292,7 +3087,6 @@
     "restartAllConfirmMessage": "Every agent service stops and starts again. The GCS loses this node until the agent is back.",
     "restartArmedWarning": "The vehicle is armed. This restart interrupts its flight link, video or control until the service is back.",
     "restartConfirmLabel": "Restart",
-    "restartQueued": "Restart of {name} sent over the cloud relay. Watch its status here for the result.",
     "restartAllServices": "Restart all services",
     "fcCommandGated": "Flight controller telemetry is arriving, but commands to it are held behind a safety gate on this link. Arm, mode and mission commands will not reach the flight controller.",
     "fleetSlotPending": "새 플릿 슬롯 {slot}은(는) 착륙 후 적용됩니다.",
@@ -3304,7 +3098,6 @@
   },
   "fleetNetwork": {
     "title": "편대 네트워크",
-    "mqttBroker": "MQTT 브로커",
     "brokerStatus": "브로커 상태",
     "meshStatus": "메시 상태",
     "connectedPeers": "연결된 피어",
@@ -3313,7 +3106,6 @@
     "latency": "지연시간",
     "packetsLost": "패킷 손실",
     "networkTopology": "네트워크 토폴로지",
-    "mqttGateway": "MQTT 게이트웨이",
     "status": "상태",
     "connected": "연결됨",
     "disconnected": "연결 해제됨",
@@ -5106,7 +4898,6 @@
     "dateUnknown": "날짜 알 수 없음",
     "dateUnknownHint": "로그에 시각 정보가 없습니다",
     "importedFromDataflash": "데이터플래시 로그에서 가져옴",
-    "syncedToCloud": "클라우드에 동기화됨",
     "statsBatteryAvg": "평균 배터리 / 비행",
     "overviewTab": {
       "flightInfo": "비행 정보",
@@ -5380,9 +5171,6 @@
     "correlationPanel": {
       "correlation": "상관관계",
       "noOverlappingSamplesTryFields": "겹치는 샘플이 없습니다. 비슷한 주기로 기록된 필드를 선택해 보세요."
-    },
-    "cloudSyncBadge": {
-      "signInWithConvexSync": "Convex 동기화로 로그인하여 비행 기록을 클라우드에 보관하세요"
     },
     "storageFailureAlerts": {
       "flightTelemetryCouldNotBe": "비행 텔레메트리를 저장할 수 없습니다: 저장 공간이 가득 찼습니다",
@@ -6023,7 +5811,7 @@
   },
   "disconnectedPage": {
     "pairANode": "노드 추가",
-    "installAndConnect": "에이전트를 설치하고, 이 코드를 입력하면 연결됩니다.",
+    "installAndConnect": "Install the agent on your node, then add it here by its name, its IP, or its Tailscale address.",
     "turnAnyDrone": "모든 드론을 스마트 드론으로",
     "mavlinkProxy": "MAVLink 프록시",
     "mavlinkProxyDesc": "WebSocket, TCP, UDP를 통한 양방향 비행 컨트롤러 접근. 어디서든 드론을 설정, 모니터링, 제어할 수 있습니다.",
@@ -6171,6 +5959,8 @@
       "partitioned": "Partitioned",
       "meshId": "Mesh id",
       "peers": "Peers",
+      "carrier": "캐리어",
+      "carrierRaw": "RAW 인젝션",
       "selectedGateway": "Selected gateway",
       "noGateway": "(none)",
       "neighbors": "Neighbors",
@@ -6731,18 +6521,6 @@
           "notReady": "Injection adapter is in {mode} mode, not monitor. The radio cannot transmit, so the bind will time out. Check the adapter and antenna.",
           "noAdapter": "No injection adapter was found for the radio bind."
         },
-        "failover": {
-          "cloudRelay": {
-            "title": "Pairing via cloud relay",
-            "message": "Local radio retry is available."
-          },
-          "retryButton": "Retry local pairing",
-          "retrying": "Retrying...",
-          "retrySuccess": "Local pairing retry requested; the rig tries the radio link on its next pass",
-          "failed": "Pairing failed",
-          "retryBlockedPaired": "This rig is already paired, so it will not re-arm pairing. The local link returns on its own when the radio can reach the peer; unpair first to pair again.",
-          "retryNotApplied": "The rig did not accept the retry request"
-        },
         "statusUnknown": "Unknown (last check failed)",
         "actionRetryStatus": "Retry"
       },
@@ -6754,6 +6532,9 @@
       "fecLost": "FEC lost",
       "driver": "Driver",
       "iface": "Interface",
+      "radioPath": "무선 경로",
+      "radioPathKernel": "커널 드라이버",
+      "radioPathUserspace": "사용자 공간 드라이버 {version}",
       "applyButton": "Apply",
       "applying": "Applying...",
       "applied": "Applied",
@@ -6938,8 +6719,13 @@
           "rx": "RX",
           "tx": "TX",
           "mesh": "Mesh",
+          "survey": "조사",
+          "idle": "유휴",
           "unknown": "Role unknown"
         },
+        "roleSelect": "역할",
+        "roleRestart": "저장했습니다. 적용하려면 무선 서비스를 다시 시작하세요.",
+        "roleFailed": "역할을 저장하지 못했습니다.",
         "txBadge": "TX",
         "antenna": "Antenna",
         "notReported": "Not reported",
@@ -7328,8 +7114,13 @@
         "on": "On",
         "off": "Off",
         "pinned": "Pinned",
-        "lastCheckedLabel": "Last registry check"
-      }
+        "lastCheckedLabel": "Last registry check",
+        "turnOn": "Turn on",
+        "turnOff": "Turn off",
+        "setFailed": "Could not change auto-update: {error}",
+        "needsDirectLink": "Changing auto-update needs a direct (LAN or Tailscale) link to the drone."
+      },
+      "tooltip": "Update available: v{current} to v{latest}"
     }
   },
   "pluginInstall": {
@@ -7525,19 +7316,14 @@
         "done": "Install finished"
       },
       "loading": "Reading manifest...",
-      "installingVia": "Installing on {drone} via {transport}...",
       "closingDisabled": "Closing is disabled while install is in progress.",
-      "transport": {
-        "lan": "LAN direct",
-        "cloud": "cloud relay"
-      },
       "done": {
         "enabled": "Installed and enabled on {drone}.",
         "installed": "Installed on {drone}, but not enabled yet. Enable it from the drone's Extensions tab.",
-        "queued": "Queued for {drone} through the cloud. The drone installs it when it next checks in, and it stays disabled until you enable it.",
         "gcsOnly": "Added to Mission Control.",
         "close": "Close"
-      }
+      },
+      "installingOn": "Installing on {drone}..."
     }
   },
   "commandFleet": {
@@ -7954,10 +7740,6 @@
       "priority": "Priority",
       "dataCap": "Data cap",
       "none": "None",
-      "cloudRelay": "Cloud relay",
-      "fwdVideoTelemetry": "Video + telemetry",
-      "fwdTelemetryOnly": "Telemetry only",
-      "fwdPaused": "Paused",
       "shareUplinkNotApplied": "Share uplink not applied",
       "shareUplinkNotAppliedDefault": "No active uplink to share"
     },
@@ -8500,18 +8282,6 @@
     "storeOffHint": "기본적으로 꺼져 있습니다. 꺼져 있는 동안에는 노드의 시스템 저널이 기준 로그입니다 (journalctl -u ados-supervisor -f). 여기에 로그를 남기려면 /etc/ados/config.yaml에서 logging.store.enabled: true로 설정한 다음 설치 프로그램을 다시 실행하거나 ados update를 실행하세요.",
     "storeOffBadge": "저장소 꺼짐",
     "historyNeedsStore": "활동 기록에는 노드의 Black Box 저장소(기본적으로 꺼짐)와 로컬 네트워크 연결이 필요합니다.",
-    "push": "Push to cloud",
-    "pushing": "Pushing...",
-    "pushStarted": "Window exported to the cloud account",
-    "pushAlreadyStored": "Window already stored in the cloud account",
-    "pushFailed": "Push failed",
-    "pushNeedsPairing": "Pair this drone to a cloud account to push",
-    "pushNeedsLocal": "Connect on the local network to push the durable store",
-    "pushedWindows": "Exported windows",
-    "pushedCloudBadge": "Cloud",
-    "pushedDownload": "Download",
-    "pushedDownloadFailed": "Could not get a download link",
-    "pushPending": "Push requested. The cloud export has not confirmed yet.",
     "connecting": "Connecting to this node..."
   },
   "operatingRegion": {
@@ -8904,25 +8674,7 @@
     "operateBody": "Restart services, manage extensions, and adjust configuration on the node.",
     "safeTitle": "Safe by design",
     "safeBody": "A scope on every connection, a confirmation on sensitive actions, and an audit on every call.",
-    "connectTitle": "Connect in 60 seconds",
-    "connectBody": "Run the server on your own machine and point it at Mission Control, then paste the machine credential you generate here:",
-    "credentialNote": "The credential is scoped and revocable, and stored only as a hash. Revoke it any time to cut a server off instantly.",
     "docsCta": "Read the setup guide",
-    "generateCta": "Generate a credential",
-    "signInToGenerate": "Sign in to Mission Control to generate a credential.",
-    "consoleTitle": "MCP access",
-    "consoleSubtitle": "Machine credentials that let AI clients reach your fleet. Each is scoped and revocable.",
-    "createdAt": "Created {date}",
-    "lastUsed": "Last used {ago}",
-    "neverUsed": "Never used",
-    "revoke": "Revoke",
-    "revokeConfirmTitle": "Revoke this credential?",
-    "revokeConfirmBody": "Any AI client using \"{label}\" will lose access immediately. This cannot be undone.",
-    "status": {
-      "active": "Active",
-      "revoked": "Revoked",
-      "expired": "Expired"
-    },
     "presets": {
       "read": {
         "label": "Read only",
@@ -8937,82 +8689,20 @@
         "body": "Everything, including flight actions. Each flight command still needs a confirmation."
       }
     },
-    "generate": {
-      "title": "Generate a credential",
-      "body": "Name this credential and choose what it may do. You will see the secret once.",
-      "labelField": "Name",
-      "labelPlaceholder": "e.g. Claude on my laptop",
-      "labelRequired": "Give the credential a name.",
-      "scopeField": "Access",
-      "submit": "Generate",
-      "cancel": "Cancel",
-      "nodeField": "Nodes",
-      "allNodes": "All my nodes",
-      "expiryField": "Expires",
-      "ttl": {
-        "0": "Never",
-        "1": "In 24 hours",
-        "7": "In 7 days",
-        "30": "In 30 days"
-      }
-    },
     "reveal": {
-      "title": "Copy your credential now",
-      "body": "This is the only time the credential is shown. Store it somewhere safe, then add it to your AI client.",
-      "credentialLabel": "Machine credential",
-      "recipeLabel": "Run this on your machine",
       "copy": "Copy",
-      "copied": "Copied",
-      "warning": "You will not be able to see this credential again. If you lose it, revoke it and generate a new one.",
-      "done": "Done"
+      "copied": "Copied"
     },
-    "generateUnavailable": "Credential generation isn't available here.",
-    "selfHostNote": "Running your own Mission Control backend? Point the server at it with --gcs local or --gcs-url <your-url> instead of --gcs prod.",
     "sections": {
       "overview": "Overview",
       "connect": "Connect",
-      "audit": "Audit log",
-      "credentials": "Credentials",
       "scopes": "Scopes & roles",
       "builtinTools": "Built-in tools"
-    },
-    "overview": {
-      "title": "Overview",
-      "subtitle": "Your MCP connector setup at a glance.",
-      "credentials": "Credentials",
-      "active": "Active",
-      "lastActivity": "Last activity",
-      "noActivity": "No activity yet",
-      "viewAudit": "View audit log"
-    },
-    "connectPlaceholder": "<your machine credential>",
-    "audit": {
-      "title": "Audit log",
-      "subtitle": "Recent tool calls your connector made, newest first.",
-      "allDecisions": "All outcomes",
-      "allCredentials": "All credentials",
-      "filterDecision": "Outcome",
-      "filterCredential": "Credential",
-      "search": "Search",
-      "searchPlaceholder": "Filter by tool, node, or result",
-      "empty": "No MCP activity recorded yet.",
-      "noMatch": "No events match these filters.",
-      "secret": "secret",
-      "decision": {
-        "allowed": "Allowed",
-        "confirmed": "Confirmed",
-        "denied": "Denied",
-        "operator_absent": "No operator"
-      },
-      "selfReported": "Recorded by your connector, not an independent log. The full record is on the machine running it.",
-      "loading": "Loading activity…",
-      "unavailable": "Activity log unavailable."
     },
     "tools": {
       "title": "Tools",
       "subtitle": "The {count} tools an AI client can call through ADOS MCP {version}.",
       "scopeNote": "Your credential's scope decides which of these a client may actually call.",
-      "agentOnly": "agent-direct",
       "flight": "flight",
       "snapshotNote": "A snapshot of this connector version's tools, not a live view of a running server.",
       "searchPlaceholder": "Search tools",
@@ -9020,10 +8710,6 @@
       "byNamespace": "Namespace",
       "bySafety": "Safety class",
       "byScope": "Scope",
-      "credentialFilter": "Credential",
-      "noCredential": "No credential",
-      "callable": "callable",
-      "blocked": "blocked",
       "noMatch": "No tools match your search."
     },
     "groups": {
@@ -9050,27 +8736,6 @@
         "secret_read": "Read secret-bearing values unredacted. A modifier on read, not a substitute for it."
       }
     },
-    "credentialDetail": {
-      "open": "Details",
-      "scopeGroups": "Scope groups",
-      "reachTitle": "What this token can do",
-      "callable": "{callable} of {total} built-in tools callable",
-      "blocked": "{count} blocked — {reason}",
-      "reason": {
-        "scope": "scope not granted",
-        "flight_disabled": "flight actions off",
-        "agent_mode_only": "agent-mode (LAN) only",
-        "node_not_allowed": "node not in allow-list"
-      },
-      "revokedNote": "This credential is revoked; it can no longer call any tool.",
-      "allowedNodes": "Allowed nodes",
-      "allNodes": "All nodes",
-      "expires": "Expires",
-      "never": "Never",
-      "lastUsedLabel": "Last used",
-      "expiredNote": "This credential has expired; it can no longer call any tool.",
-      "capabilityNote": "A capability check, not a live call. A machine credential connects through the fleet relay, so agent-only tools are not reachable with it; reach is shown with flight enforcement off."
-    },
     "plugins": {
       "title": "Extensions",
       "subtitle": "Installed extensions that expose tools, resources, or prompts to AI clients through MCP.",
@@ -9087,28 +8752,16 @@
       "toolsCount": "{count} tools",
       "resourcesCount": "{count} resources",
       "promptsCount": "{count} prompts",
-      "agentModeOnly": "agent-mode only",
       "inputSchema": "Input schema",
       "loading": "Reading the extensions installed on your nodes...",
       "unavailable": "Extension tool discovery is unavailable: none of your LAN-paired nodes answered. Connect to a node on this network to see its extensions."
     },
-    "connect": {
-      "cliLabel": "Add with the Claude Code CLI",
-      "jsonLabel": "Or add it to a project's .mcp.json",
-      "jsonNote": "Commit .mcp.json to a project so any MCP client that reads it launches the server with your credential. Keep the credential out of shared source — set it from an environment variable in a shared repo."
-    },
     "wizard": {
-      "cta": "Set up ADOS MCP",
       "title": "Set up ADOS MCP",
-      "landingBody": "The guided setup gets you connected in a few steps. First, get the server onto your machine:",
       "stepOf": "Step {step} of {total}",
       "back": "Back",
       "next": "Next",
-      "mint": {
-        "body": "Name this credential and choose what it may do. You'll see the secret once, on the next step."
-      },
       "done": "Done",
-      "mintTitle": "Mint your credential",
       "prereq": {
         "title": "Before you start",
         "body": "You'll need these on your own machine:",
@@ -9127,13 +8780,10 @@
       },
       "add": {
         "title": "Add it to your client",
-        "body": "Run this in your terminal. Your credential is already filled in, and it rides in the client's environment, not your shell:",
         "pathNote": "Replace <path-to>/ADOS-MCP with the path the setup script printed.",
         "jsonAlt": "Prefer a project's .mcp.json? Use this instead.",
-        "warning": "This is the only time your credential is shown. Copy the command now — if you lose it, revoke the credential and set up again.",
         "localBody": "Run this in your terminal. It points the server at your drone over the LAN; the drone's pairing key rides in the client's environment, not your shell:",
         "keyNote": "The key is this drone's pairing key, stored on this machine when you paired it. To cut a client off, unpair the drone.",
-        "fleetBody": "You picked several drones. Download the fleet file, save it to the path below, then run this — the server reaches your whole LAN fleet, no cloud:",
         "download": "Download ados-fleet.json",
         "savePath": "Save it to {path}, then restrict it (chmod 600) — it holds your drones' pairing keys.",
         "allBody": "Run this one command. Every drone's address and key rides inside it — there is no file to save:",
@@ -9145,9 +8795,6 @@
       },
       "verify": {
         "title": "Check the connection",
-        "body": "Once you've added it, run the command (or the check below) — we'll confirm the moment your server authenticates with this credential:",
-        "waiting": "Waiting for your server to connect…",
-        "connected": "Connected! Your server authenticated with this credential.",
         "localBody": "Once you have added it, run the command below to confirm. We also check the drone directly from here:",
         "checking": "Checking…",
         "reachable": "Reachable",
@@ -9159,11 +8806,8 @@
       "pick": {
         "title": "Pick your drones",
         "body": "Choose the drones you have already paired on your LAN. Each connection uses that drone's own pairing key, so there is no sign-in and nothing routes through the cloud.",
-        "field": "Paired drone",
         "emptyTitle": "No LAN drones paired yet",
         "emptyBody": "Pair a drone from the Dashboard's Add-a-Node card first, then reopen this setup. Your paired drones appear here automatically.",
-        "selectAll": "Select all",
-        "clearAll": "Clear",
         "allTitle": "Control all my drones ({count})",
         "allBody": "The server controls every drone you have paired — one command, no file, no picking.",
         "someTitle": "Choose specific drones instead",
@@ -9176,12 +8820,6 @@
       "body": "The default path: run the server on your machine and reach a drone directly over your network. No sign-in, no cloud.",
       "cta": "Connect a LAN drone",
       "badge": "Local-first · no login"
-    },
-    "cloud": {
-      "title": "Manage from anywhere",
-      "body": "Optionally reach your fleet remotely through Mission Control's cloud relay, for when you are off the drone's network. This is the only path that needs a sign-in.",
-      "cta": "Set up cloud access",
-      "signInNote": "Sign in to Mission Control to set up remote cloud access."
     },
     "watch": {
       "railLabel": "MCP",
@@ -9239,7 +8877,6 @@
     "loading": "Loading cameras…",
     "empty": "No cameras detected on this node.",
     "unavailable": "카메라는 이 노드의 에이전트에서 읽어 오며, 이 세션은 해당 에이전트에 연결되어 있지 않습니다.",
-    "readOnlyNotice": "Camera editing runs on the local network. Connect directly to change the roster.",
     "errorTitle": "Couldn’t load cameras",
     "saveError": "Couldn’t save cameras",
     "restarting": "Restarting video…",
@@ -9388,33 +9025,31 @@
     "disarmed": "Disarmed",
     "reach": {
       "lan": "Direct · LAN",
-      "cloud": "Cloud relay",
       "direct-fc": "Direct FC",
       "relay-proxy": "WFB relay",
       "none": "Unreachable",
       "acknowledged": "Commands travel over the LAN and return the vehicle's own acknowledgement",
-      "queuedOnly": "Commands are queued for delivery; the vehicle acknowledges later",
-      "directFcLive": "Driven directly through its live flight-controller link, returning the vehicle's own acknowledgement"
+      "directFcLive": "Driven directly through its live flight-controller link, returning the vehicle's own acknowledgement",
+      "tailnet": "Tailscale"
     },
     "bearer": {
       "lan": "Direct · LAN",
       "wfb": "WFB",
       "wfbVia": "WFB · via {node}",
-      "cloud": "Cloud relay",
       "direct-fc": "Direct FC",
       "none": "Unreachable",
       "verified": "Frame heard at {rssi} dBm — WFB link verified",
       "unverified": "WFB link unverified — no received-side signal confirmed yet",
       "stale": "WFB reading is stale — the node has not been heard from recently",
       "down": "WFB link down — nothing is being heard",
-      "alsoVia": "Also linked via WFB through {node}"
+      "alsoVia": "Also linked via WFB through {node}",
+      "tailnet": "Tailscale"
     },
     "blocked": {
       "direct-fc": "A directly connected flight controller has no agent command lane. Open the node to fly it.",
       "relay-only": "Reached only through the WFB radio relay, and its ground station is not paired on this browser",
       "lan-blocked-by-https": "This page is served over HTTPS, which blocks a plain-HTTP request to a LAN agent",
-      "not-paired": "Not paired on this browser and not cloud-paired",
-      "no-cloud-queue": "Cloud-paired, but no command queue is available in this session"
+      "not-paired": "Not paired on this browser"
     },
     "link": {
       "noRadio": "This node reports no radio",
@@ -9467,10 +9102,10 @@
     "filter": {
       "all": "All",
       "lan": "LAN",
-      "cloud": "Cloud",
       "direct-fc": "Direct FC",
       "relay-proxy": "WFB relay",
-      "none": "Unreachable"
+      "none": "Unreachable",
+      "tailnet": "Tailscale"
     },
     "bulk": {
       "selected": "{count} selected",
@@ -9502,9 +9137,9 @@
       "bearer": {
         "lan": "Direct · LAN",
         "wfb": "WFB",
-        "cloud": "Cloud relay",
         "direct-fc": "Direct FC",
-        "none": "Unreachable"
+        "none": "Unreachable",
+        "tailnet": "Tailscale"
       },
       "relayStreams": {
         "heading": "Relay streams",
@@ -9625,20 +9260,6 @@
       "link": "링크",
       "device": "장치",
       "compute": "컴퓨트"
-    }
-  },
-  "changelog": {
-    "reactionFailed": "Could not save your reaction. Sign in again and retry.",
-    "changelogNotificationModal": {
-      "whatSNew": "새로운 기능",
-      "noUpdatesYet": "아직 업데이트가 없습니다.",
-      "gotIt": "확인"
-    },
-    "changelogNotificationGate": {
-      "changelogNotification": "changelog-notification"
-    },
-    "changelogBadge": {
-      "community": "커뮤니티"
     }
   },
   "desktopUpdate": {
@@ -10973,7 +10594,6 @@
       "signingEnabled": "서명 활성화됨",
       "keyFingerprint": "키 지문",
       "enrolled": "등록됨",
-      "syncToCloud": "클라우드에 동기화",
       "withAKeyInIts": "저장소에 키가 있으면 ArduPilot은 USB 포트(채널 0)에서만 서명되지 않은 명령을 허용하고 다른 모든 링크에서는 거부합니다. 비행 컨트롤러가 이를 보고하지 않으므로 패널에서도 이를 표시하지 않습니다.",
       "theFlightControllerMayHold": "비행 컨트롤러에 새 키 또는 이전 키가 저장되어 있을 수 있습니다",
       "itHasTheNewKey": "새 키가 있음",
@@ -11511,12 +11131,6 @@
       "mavlinkChannel": "MAVLink 채널",
       "gcsManagesTelemetryRatesOn": "GCS가 텔레메트리 레이트를 관리합니다. 연결, 링크 복구 및 비행 컨트롤러 재부팅 시 이 GCS는 연결된 채널에서 자체 레이트를 요청합니다. 여기서 또는 에이전트'의 라우터에서 설정한 레이트를 그대로 유지하려면 끄세요.",
       "notPresent": "없음"
-    },
-    "signingHistorySection": {
-      "history": "기록",
-      "signInToCloudSync": "로그인하면 이 드론을 클라우드에 동기화하고 드론별 감사 로그를 여기에 표시합니다.",
-      "loadingHistory": "기록 불러오는 중…",
-      "noSigningEventsRecordedFor": "이 드론에 기록된 서명 이벤트가 아직 없습니다."
     },
     "rcChannelMapSection": {
       "rcChannelAssignment": "RC 채널 할당",
@@ -12162,9 +11776,7 @@
       "clickToAddVerticesDouble": "클릭하여 꼭짓점을 추가합니다. 더블클릭, 첫 꼭짓점 우클릭 또는 Enter로 닫습니다. Esc는 그리기를 취소하고, Backspace는 마지막 꼭짓점을 삭제합니다."
     },
     "aiSuggestionsGate": {
-      "getAISuggestions": "AI 제안 받기",
-      "signInForAISuggestions": "AI 제안을 받으려면 로그인하세요",
-      "freeAccountRequiredAIAnalysis": "무료 계정이 필요합니다. AI 분석 사용량은 제한됩니다."
+      "getAISuggestions": "AI 제안 받기"
     },
     "osdElementGrid": {
       "osdElements": "OSD 요소",
@@ -12700,5 +12312,108 @@
     "E_WIFI_STATUS_UNAVAILABLE": "현재 드론이 Wi-Fi 상태를 읽을 수 없습니다.",
     "E_AP_APPLY_FAILED": "드론이 핫스팟 설정을 적용하지 못했습니다. 다시 시도하세요.",
     "E_RECORDING_ACTIVE": "먼저 녹화를 중지하세요."
+  },
+  "remoteAccess": {
+    "title": "Remote access",
+    "tailscale": {
+      "title": "Tailscale",
+      "blurb": "Reach this node from anywhere over your own Tailscale network, then publish it over HTTPS so Mission Control can connect from any of your devices.",
+      "needsDirect": "Connect to this node directly (on its network or over Tailscale) to manage Tailscale on it.",
+      "loading": "Reading Tailscale state from the node…",
+      "installing": "Installing Tailscale on the node…",
+      "notInstalled": "Tailscale is not installed on this node.",
+      "installFailed": "The Tailscale install did not finish. The last lines of its log:",
+      "installManual": "To install it by hand, run this on the node:",
+      "install": "Install Tailscale",
+      "waitingApproval": "Waiting for your tailnet admin to approve this node.",
+      "openMachines": "Open the Tailscale machines page",
+      "notConnected": "Tailscale is installed but not connected.",
+      "approveHint": "Approve this node in your Tailscale account:",
+      "connect": "Connect",
+      "connectAgain": "Get a new login link",
+      "useAuthKey": "Use an auth key",
+      "authKeyLabel": "Tailscale auth key",
+      "connectWithKey": "Connect with key",
+      "nodeName": "Node name",
+      "tailnet": "Tailnet",
+      "address": "Tailscale IP",
+      "httpsOff": "HTTPS is off in your tailnet.",
+      "enableHttps": "Enable HTTPS certificates",
+      "checkAgain": "Check again",
+      "publishHint": "Publish this node over HTTPS so Mission Control can reach it from any device on your tailnet.",
+      "publish": "Publish over HTTPS",
+      "publishedAt": "Published on your tailnet at:",
+      "useAddress": "Use this address for this node",
+      "addressSaved": "Saved as this node's Tailscale address.",
+      "stopPublishing": "Stop publishing",
+      "disconnect": "Disconnect",
+      "stopConfirmTitle": "Stop publishing over HTTPS?",
+      "stopConfirmMessage": "The node's HTTPS address stops working, and Mission Control can no longer reach it there.",
+      "disconnectConfirmTitle": "Disconnect from Tailscale?",
+      "disconnectConfirmMessage": "The node leaves your tailnet. Mission Control loses remote access to this node.",
+      "viaTailnetWarning": "You are connected through Tailscale; you will lose this connection.",
+      "errors": {
+        "https_not_enabled_in_tailnet": "HTTPS certificates are off in your tailnet. Enable them in the Tailscale admin console, then try again.",
+        "not_installed": "Tailscale is not installed on this node yet.",
+        "already_installed": "Tailscale is already installed on this node.",
+        "generic": "The node could not complete that. Check that it is still reachable and try again."
+      }
+    },
+    "cloudflare": {
+      "title": "Cloudflare tunnel",
+      "blurb": "The alternative to Tailscale: publish this node through a Cloudflare tunnel you own. Needs a tunnel token installed on the node.",
+      "providerLabel": "Remote access",
+      "providerHint": "Reach this node beyond the LAN through an outbound tunnel.",
+      "optionNone": "None",
+      "optionCloudflare": "Cloudflare tunnel",
+      "enabledLabel": "Cloudflare tunnel active",
+      "activeHint": "Starts this node's tunnel service and keeps it running across restarts; turning it off stops it. Runs only while Remote access is set to Cloudflare tunnel, and needs a tunnel token installed on the node.",
+      "setupUrlLabel": "Setup URL",
+      "apiUrlLabel": "API URL",
+      "videoUrlLabel": "Video (WHEP) URL",
+      "mavlinkUrlLabel": "MAVLink WebSocket URL",
+      "statusLabel": "Tunnel status",
+      "statusUnknown": "Not reported by this node",
+      "status_disabled": "Disabled",
+      "status_configured": "Configured, not started",
+      "status_running": "Running",
+      "status_stopped": "Stopped",
+      "status_error": "Error",
+      "offConfirmTitle": "Turn the tunnel off?",
+      "offConfirmMessage": "This node stops being reachable beyond its local network. A session that reaches it through the tunnel disconnects.",
+      "offConfirmAction": "Turn off",
+      "statusNotMeasured": "Not measured",
+      "statusHint": "The node's own report of its tunnel service. After a change it updates within a few seconds."
+    }
+  },
+  "shareNode": {
+    "title": "Share {name}",
+    "warning": "This link contains the node's access key. Anyone with it can control the node.",
+    "hint": "Open the link (or scan the code) in Mission Control on another device to add this node there.",
+    "import": {
+      "title": "Add a shared node",
+      "probing": "Checking {name} with the shared key…",
+      "unreachable": "Couldn't reach {name} at the addresses in this link. Make sure this device is on the node's network or tailnet, then open the link again.",
+      "otherNode": "The address in this link now answers as a different node than {name}. Ask for a fresh link.",
+      "replaceMessage": "{name} is already saved here with a different address or key. Replace it with the one from this link?",
+      "keep": "Keep current",
+      "replace": "Replace",
+      "close": "Close"
+    }
+  },
+  "linkPanel": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "open": "Open",
+    "qrLabel": "QR code for this link"
+  },
+  "whatsNew": {
+    "title": "What's new",
+    "button": "What's new",
+    "buttonUnread": "What's new (unread updates)",
+    "loading": "Loading updates…",
+    "error": "Can't load updates right now",
+    "empty": "No updates yet",
+    "openChangelog": "Open the full changelog"
   }
 }

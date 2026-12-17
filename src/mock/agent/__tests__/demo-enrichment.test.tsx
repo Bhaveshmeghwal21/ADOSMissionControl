@@ -2,7 +2,7 @@
  * @module mock/agent/demo-enrichment.test
  * @description The demo-mode enrichment feeds the same relay / node derivations
  * the live GCS uses, so this asserts those derivations light up from the demo
- * fixtures: every reach kind resolves (LAN / cloud / direct-fc / none), a
+ * fixtures: every reach kind resolves (LAN / tailnet / direct-fc / none), a
  * relayed-via-GS drone produces a relay edge to its ground node (not a star to
  * the GCS) and a non-empty relay stream, the mock node-config round-trips a
  * typed write, the ground-station capability snapshot lights the WFB radio + the
@@ -49,7 +49,7 @@ import { nodeIdForDevice } from "@/lib/agent/node-id";
 import { normalizeCrsf, normalizeRadio } from "@/stores/agent-capabilities/normalizer";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { RcElrsLinkTab } from "@/components/command/nodes/RcElrsLinkTab";
-import type { CommandCloudStatus } from "@/stores/command-fleet-store";
+import type { CommandNodeStatus } from "@/stores/command-fleet-store";
 
 afterEach(() => {
   lanHolder.agent = null;
@@ -63,7 +63,7 @@ const GS_NODE = nodeIdForDevice(GS_DEVICE);
 
 /** The ground-station status the demo seeds: a verified WFB link relaying
  * romeo-15 (fresh, strong), whiskey-23 (old, weak), and alpha-1 (also paired). */
-function demoGsStatus(now: number): CommandCloudStatus {
+function demoGsStatus(now: number): CommandNodeStatus {
   return {
     deviceId: GS_DEVICE,
     updatedAt: now,
@@ -82,18 +82,16 @@ describe("demo reach kinds", () => {
     // non-HTTPS (originIsHttps false), so the LAN transport wins.
     lanHolder.agent = { agentUrl: "http://192.168.1.50:8080", apiKey: "demo" };
     const lan = describeNodeReach(
-      { deviceId: "foxtrot-6", convexId: "cx-foxtrot" },
+      { deviceId: "foxtrot-6" },
       { originIsHttps: false },
     );
     expect(lan.kind).toBe<NodeReachKind>("lan");
 
-    // Cloud: no LAN agent, a cloud pairing row + a queue writer.
+    // Tailnet: the node's agent answers on its Tailscale HTTPS address.
+    lanHolder.agent = { agentUrl: "https://drone-1.example-tailnet.ts.net", apiKey: "demo" };
+    const tailnet = describeNodeReach({ deviceId: "charlie-3" }, { originIsHttps: false });
+    expect(tailnet.kind).toBe<NodeReachKind>("tailnet");
     lanHolder.agent = null;
-    const cloud = describeNodeReach(
-      { deviceId: "charlie-3", convexId: "cx-charlie" },
-      { enqueueCloudCommand: async () => ({ commandId: "c1" }) },
-    );
-    expect(cloud.kind).toBe<NodeReachKind>("cloud");
 
     // Direct-FC: a plugged-in FC with a live protocol and no agent lane.
     directFcHolder.protocol = {} as SkillProtocol;
@@ -114,8 +112,8 @@ describe("demo reach kinds", () => {
 
     // All four kinds are represented, so each filter chip's count is non-zero
     // against the demo roster.
-    const kinds = new Set([lan.kind, cloud.kind, directFc.kind, none.kind]);
-    expect(kinds).toEqual(new Set(["lan", "cloud", "direct-fc", "none"]));
+    const kinds = new Set([lan.kind, tailnet.kind, directFc.kind, none.kind]);
+    expect(kinds).toEqual(new Set(["lan", "tailnet", "direct-fc", "none"]));
   });
 });
 
@@ -131,7 +129,7 @@ describe("demo relayed-via-GS enrollment", () => {
     };
     const enrollments = planRelayedEnrollment({
       groundNodes: [gs],
-      // alpha-1 is also cloud-paired directly; romeo-15 + whiskey-23 are not.
+      // alpha-1 is also paired directly; romeo-15 + whiskey-23 are not.
       directlyPairedDeviceIds: new Set([GS_DEVICE, "alpha-1"]),
     });
 
@@ -157,7 +155,7 @@ describe("demo relayed-via-GS enrollment", () => {
         isRelayed: false,
         reachedViaId: null,
         reachedViaName: null,
-        primary: { kind: "cloud", viaName: null, verification: "verified", rssiDbm: null },
+        primary: { kind: "tailnet", viaName: null, verification: "verified", rssiDbm: null },
         secondary: null,
       },
       {

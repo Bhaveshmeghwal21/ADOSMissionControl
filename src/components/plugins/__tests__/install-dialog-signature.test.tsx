@@ -33,14 +33,6 @@ vi.hoisted(() => {
   Object.defineProperty(window, "localStorage", { value: storage, configurable: true, writable: true });
 });
 
-vi.mock("convex/react", () => ({
-  useAction: () => vi.fn(),
-  useMutation: () => vi.fn(),
-  useQuery: () => undefined,
-  useConvex: () => undefined,
-}));
-vi.mock("@/hooks/use-convex-available", () => ({ useConvexAvailable: () => true }));
-
 import { PluginInstallDialog } from "@/components/plugins/PluginInstallDialog";
 import { UNSIGNED_REFUSAL } from "@/lib/plugins/archive-signature";
 import { useSettingsStore } from "@/stores/settings-store";

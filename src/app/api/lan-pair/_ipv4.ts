@@ -18,7 +18,11 @@
  */
 
 import { promises as dns } from "node:dns";
-import { isPrivateIpv4 } from "@/lib/agent/host-validation";
+import {
+  isPrivateIpv4,
+  isTailnetHostname,
+  isTailnetIpv4,
+} from "@/lib/agent/host-validation";
 
 /** Resolve a hostname to an IPv4 address (A-record only). Returns the input
  * unchanged when it is already a dotted-quad literal (it only reaches here after
@@ -26,15 +30,18 @@ import { isPrivateIpv4 } from "@/lib/agent/host-validation";
  * failure.
  *
  * Defense-in-depth against DNS / mDNS rebinding: `normaliseAndCheckHost` admits
- * exactly one DNS-resolvable host — a `.local` mDNS name — but a poisoned
- * resolver could point that name at a PUBLIC address. So a resolved address that
- * is not private (RFC1918 / loopback / link-local / 100.64.0.0/10 CGNAT) is refused (null) rather than
- * handed back for the proxy to fetch with the operator's key. */
+ * two DNS-resolvable host classes — a `.local` mDNS name and a Tailscale
+ * `.ts.net` name — but a poisoned resolver could point either at a PUBLIC
+ * address. So a `.local` answer that is not private (RFC1918 / loopback /
+ * link-local / 100.64.0.0/10) and a `.ts.net` answer outside 100.64.0.0/10 are
+ * refused (null) rather than handed back for the proxy to fetch with the
+ * operator's key. */
 export async function resolveIpv4(hostname: string): Promise<string | null> {
   if (/^\d+\.\d+\.\d+\.\d+$/.test(hostname)) return hostname;
+  const accept = isTailnetHostname(hostname) ? isTailnetIpv4 : isPrivateIpv4;
   try {
     const { address } = await dns.lookup(hostname, { family: 4 });
-    if (!address || !isPrivateIpv4(address)) return null;
+    if (!address || !accept(address)) return null;
     return address;
   } catch {
     return null;

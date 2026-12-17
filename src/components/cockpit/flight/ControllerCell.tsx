@@ -38,7 +38,9 @@ export function ControllerCell() {
         ? specString("controls.press_any_button")
         : state === "not_standard"
           ? specString("controls.pad.not_standard")
-          : specString("controls.pad.connected", { battery: "" });
+          : pad.rc
+            ? specString("controls.pad.rc")
+            : specString("controls.pad.connected", { battery: "" });
   return (
     <div
       className={`fs-cell${state === "not_standard" ? " fs-warn" : ""}`}

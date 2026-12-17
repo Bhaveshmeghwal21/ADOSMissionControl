@@ -19,18 +19,17 @@
  */
 
 import { useId, useMemo, useState } from "react";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
 import { useTranslations } from "next-intl";
 import { Cpu, Layout, Package, PenTool, Radio, Sparkles } from "lucide-react";
 
-import { api } from "../../../../convex/_generated/api";
+import { useRegistryJson } from "@/lib/plugins/registry-client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { resolveNamedIcon } from "@/lib/icons/icon-registry";
 import { pluginMatchesProfile } from "@/lib/plugins/types";
 import type { RegistryCategory, RegistryPluginRow } from "@/lib/plugins/registry-row";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
-import { cn } from "@/lib/utils";
+import { cn, isDemoMode } from "@/lib/utils";
 
 import { RegistryInstalledPill } from "./RegistryCatalogBrowser";
 import { RegistryNodePicker } from "./RegistryNodePicker";
@@ -136,19 +135,11 @@ export function RegistryPluginCard({
   const nodeProfile = useAgentCapabilitiesStore((s) => s.profile);
   const profileLoaded = useAgentCapabilitiesStore((s) => s.loaded);
 
-  // `listPlugins` returns the plugin row but not the per-version
-  // compatibility envelope. `getPlugin` fills in `agent_min_version`
-  // and `supported_boards`; Convex deduplicates the subscription
-  // across cards that share an id.
-  //
-  // Skip-aware: this card renders in demo mode and on a self-host with no
-  // Convex deployment, where a bare `useQuery` subscribes to a function that is
-  // not there and throws out of render. The wrapper is the project rule for
-  // every Convex read (see `use-convex-skip-query`), enforced by
-  // `tests/lib/convex-usequery-skip.test.ts`.
-  const detail = useConvexSkipQuery(api.pluginRegistry.getPlugin, {
-    args: { pluginId: plugin.plugin_id },
-  }) as
+  // The catalog row carries no per-version compatibility envelope;
+  // `/v1/plugins/<id>` fills in `agent_min_version` and `supported_boards`.
+  const detail = useRegistryJson(
+    isDemoMode() ? null : `/v1/plugins/${encodeURIComponent(plugin.plugin_id)}`,
+  ) as
     | {
         versions: ReadonlyArray<{
           version: string;

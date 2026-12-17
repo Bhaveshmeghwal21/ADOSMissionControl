@@ -36,7 +36,7 @@ export const AGENT_FC_REDIAL_MS = 3_000;
 
 function hasDialPath(plan: AgentDialPlan): boolean {
   const paths = planDialPaths(plan);
-  return paths.auth || paths.legacy || paths.relay;
+  return paths.auth || paths.legacy;
 }
 
 /** One node's supervision loop. Replaced when the node's link changes. */
@@ -53,8 +53,6 @@ export class AgentFcSupervisor {
    * re-dialled after they vanish; a session removed on purpose stays down. */
   private readonly dropped = new Set<string>();
   private readonly loops = new Map<string, NodeLoop>();
-  /** Ids a credential-driven teardown deselected, to select again on re-dial. */
-  private readonly reselect = new Set<string>();
   /** Ids the operator disconnected, with the pairing key they had then. Not
    * dialled until the operator connects them again or re-pairs them. */
   private readonly operatorStopped = new Map<string, string | null>();
@@ -66,7 +64,6 @@ export class AgentFcSupervisor {
   private freshFocus = false;
   /** The id a focused agent with no device identity is attached under. */
   private anon: { agentUrl: string | null; id: string } | null = null;
-  private grantEpoch: number | null = null;
 
   markDropped(droneId: string): void {
     this.dropped.add(droneId);
@@ -78,10 +75,8 @@ export class AgentFcSupervisor {
     for (const id of Array.from(this.loops.keys())) this.stopLoop(id);
   }
 
-  reconcile(grantEpoch: number): void {
+  reconcile(): void {
     const manager = useDroneManager.getState();
-    if (this.grantEpoch !== null && this.grantEpoch !== grantEpoch) this.dropRelaySessions();
-    this.grantEpoch = grantEpoch;
 
     const conn = useAgentConnectionStore.getState();
     const focusKey = conn.nodeDeviceId ?? conn.agentUrl ?? null;
@@ -148,34 +143,13 @@ export class AgentFcSupervisor {
         mavlinkUrl: conn.mavlinkUrl,
         agentUrl: conn.agentUrl,
         apiKey: conn.apiKey,
-        cloudDeviceId: conn.cloudDeviceId,
         status: useAgentSystemStore.getState().status,
       },
       focusAnonId: this.anon?.id ?? "",
       lanNodes: useLocalNodesStore.getState().nodes,
-      lanStatuses: useCommandFleetStore.getState().cloudStatuses,
+      lanStatuses: useCommandFleetStore.getState().nodeStatuses,
       pageSecure: typeof window !== "undefined" && window.location.protocol === "https:",
     });
-  }
-
-  /**
-   * A minted write grant changes the broker principal, and an MQTT client
-   * cannot swap credentials on a live socket. So when the credential changes,
-   * drop every relay session: the fresh loops re-dial in the same breath, this
-   * time as a command link. A WebSocket FC carries its own authority and is
-   * left alone.
-   */
-  private dropRelaySessions(): void {
-    const manager = useDroneManager.getState();
-    for (const id of Array.from(this.held)) {
-      if (manager.drones.get(id)?.transport.type !== "mqtt-mavlink") continue;
-      // Read the selection BEFORE removing: removal clears it when the drone
-      // is the selected one, and a renewal must not move the operator off it.
-      if (manager.selectedDroneId === id) this.reselect.add(id);
-      this.held.delete(id);
-      manager.disconnectDrone(id);
-    }
-    this.dispose();
   }
 
   private stopLoop(id: string): void {
@@ -257,8 +231,6 @@ export class AgentFcSupervisor {
       handedOff = true;
       this.held.add(id);
       this.dropped.delete(id);
-      // Restore a selection a credential-driven teardown cleared.
-      if (this.reselect.delete(id)) useDroneManager.getState().selectDrone(id);
     } catch (err) {
       console.warn("[AgentMavlinkBridge] MAVLink connection failed:", err);
     } finally {

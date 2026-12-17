@@ -135,7 +135,6 @@ export function useParameterList(onReset: () => void): ParameterListState {
       loadParamMetadata({
         firmwareType: drone.vehicleInfo.firmwareType,
         vehicleClass: drone.vehicleInfo.vehicleClass,
-        firmwareVersion: drone.vehicleInfo.firmwareVersionString,
         protocol: drone.protocol,
       }).then((meta) => {
         if (!cancelled) setMetadata(meta);

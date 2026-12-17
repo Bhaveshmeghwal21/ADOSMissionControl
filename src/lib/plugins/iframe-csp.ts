@@ -142,12 +142,9 @@ export const PLUGIN_FRAME_HEAD = `${PLUGIN_FRAME_CSP_META}<script>${PLUGIN_FRAME
  * Return `html` with {@link PLUGIN_FRAME_HEAD} as the first content of
  * `<head>`.
  *
- * Needed as a separate step from the shell builder because one of the three
- * bundle paths does not build its shell here: the cloud path uploads the shell
- * to Convex storage at install time and later re-fetches that stored document,
- * which for an install recorded before the policy or guard existed carries
- * neither. Normalising at blob-mint time closes that gap without a storage
- * migration.
+ * Applied at blob-mint time as a separate step from the shell builder, so a
+ * document built elsewhere (an archive or agent-served shell) always carries
+ * the policy and guard.
  *
  * The head is injected unconditionally, never skipped because the document
  * already mentions a policy: the plugin bundle inlined in the shell can

@@ -39,8 +39,8 @@ export function seedDemoNodes(now: number): void {
   for (const cfg of DEMO_DRONES) {
     const id = resolveNodeId(cfg.id);
     // An FC-only drone (`hasAgent === false`) is a direct MAVLink connection
-    // with no companion agent. Seed its presence WITHOUT deviceId/cloudDeviceId
-    // so the fleet projection yields `cloudDeviceId: undefined` → the node
+    // with no companion agent. Seed its presence WITHOUT deviceId/directDeviceId
+    // so the fleet projection yields `directDeviceId: undefined` → the node
     // console's `agentDeviceId` is null → it renders the FC-only overview (FC
     // band + "add a companion computer" CTA, no companion band). A full drone
     // carries both ids. The FC is attached and telemetry flows for both, so the
@@ -49,7 +49,7 @@ export function seedDemoNodes(now: number): void {
     registry.upsertPresence(
       id,
       {
-        ...(fcOnly ? {} : { deviceId: cfg.id, cloudDeviceId: cfg.id }),
+        ...(fcOnly ? {} : { deviceId: cfg.id, directDeviceId: cfg.id }),
         name: cfg.name,
         profile: "drone",
         cloudPosture: "local",
@@ -75,7 +75,7 @@ export function seedDemoNodes(now: number): void {
       name: DEMO_WORKSTATION.name,
       profile: "workstation",
       cloudPosture: "local",
-      cloudDeviceId: DEMO_WORKSTATION.deviceId,
+      directDeviceId: DEMO_WORKSTATION.deviceId,
       lastHeartbeat: now,
     },
     "local",
@@ -89,7 +89,7 @@ export function seedDemoNodes(now: number): void {
         profile: "ground-station",
         role: gs.role,
         cloudPosture: "local",
-        cloudDeviceId: gs.deviceId,
+        directDeviceId: gs.deviceId,
         lastHeartbeat: now,
       },
       "local",
@@ -106,7 +106,7 @@ export function seedDemoNodes(now: number): void {
       name: DEMO_VISOR.name,
       profile: "visor",
       cloudPosture: "local",
-      cloudDeviceId: DEMO_VISOR.deviceId,
+      directDeviceId: DEMO_VISOR.deviceId,
       lastHeartbeat: now,
     },
     "local",

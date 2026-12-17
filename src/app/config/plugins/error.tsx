@@ -2,9 +2,8 @@
  * @module PluginsRouteError
  * @description Per-segment error boundary for `/config/plugins/*`.
  * Keeps the Installed/Browse inner tab nav mounted when a child page
- * throws. Convex query errors are already absorbed by
- * `useConvexSkipQuery`; this boundary only catches non-Convex throws
- * (component bugs, render-time exceptions, third-party calls).
+ * throws. It catches component bugs, render-time exceptions and
+ * third-party calls.
  * @license GPL-3.0-only
  */
 

@@ -39,7 +39,6 @@ export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
     setup_state: "configured",
     profile_source: "user",
     paired: true,
-    pairing_code: null,
     lan_host: "demo-drone.local",
     next_action: "Open Mission Control or revisit any setup step.",
     steps: [
@@ -47,12 +46,10 @@ export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
       { id: "profile", label: "Profile", state: "complete", detail: `Confirmed as ${profile}`, action_label: "Choose profile", href: "/setup.html?step=profile" },
       { id: "network", label: "Network", state: "complete", detail: "Local access is available", action_label: "Open Network", href: "/network.html" },
       { id: "hardware_check", label: "Hardware check", state: "complete", detail: "All required components detected.", action_label: "Open hardware check", href: "/setup.html?step=hardware_check" },
-      { id: "cloud_choice", label: "Cloud posture", state: "complete", detail: "Connected to https://demo.altnautica.com", action_label: "Choose cloud posture", href: "/setup.html?step=cloud_choice" },
-      { id: "pair", label: "Pair with Mission Control", state: "complete", detail: "Device is paired.", action_label: "Enter pairing code", href: "/setup.html?step=pair" },
       ...(isDrone ? [{ id: "mavlink", label: "Flight controller", state: "complete" as const, detail: "MAVLink telemetry is live", action_label: "Open MAVLink", href: "/mavlink.html" }] : []),
       { id: "video", label: "Video", state: "complete", detail: "WHEP video is available", action_label: "Open Video", href: "/video.html" },
       ...(!isDrone ? [{ id: "ground_receiver", label: "Ground receiver", state: "complete" as const, detail: "WFB receiver and mesh role configuration", action_label: "Open Ground station", href: "/ground.html" }] : []),
-      { id: "remote_access", label: "Remote access", state: "optional", detail: "Optional cloud or tunnel link", action_label: "Open Remote access", href: "/remote.html" },
+      { id: "remote_access", label: "Remote access", state: "optional", detail: "Optional Tailscale or tunnel link", action_label: "Open Remote access", href: "/remote.html" },
       { id: "finish", label: "Finish", state: "complete", detail: "Open Mission Control when local telemetry or video is ready", action_label: "Open Mission Control", href: "" },
     ],
     access_urls: [
@@ -101,12 +98,6 @@ export function buildMockSetupStatus(ctx: MockSetupContext): SetupStatus {
       status: "disabled",
       public_urls: [],
       error: "",
-    },
-    cloud_choice: {
-      mode: "cloud",
-      pair_code_required: true,
-      backend_url: "https://demo.altnautica.com",
-      last_checked: new Date().toISOString(),
     },
     profile_suggestion: {
       detected: profile,

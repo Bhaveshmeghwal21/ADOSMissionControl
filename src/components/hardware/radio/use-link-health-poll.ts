@@ -11,6 +11,15 @@ import { useGroundStationStore } from "@/stores/ground-station-store";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import { POLL_INTERVAL_MS } from "./constants";
 
+/** The radio path the ground station reports: which backend drives the
+ *  radio and, for the userspace driver, its version. */
+export interface RadioPath {
+  backend: string | null;
+  radiodVersion: string | null;
+}
+
+const NO_RADIO_PATH: RadioPath = { backend: null, radiodVersion: null };
+
 export function useLinkHealthPoll(agentUrl: string | null, apiKey: string | null) {
   const loadStatus = useGroundStationStore((s) => s.loadStatus);
   const invalidateLinkHealth = useGroundStationStore(
@@ -18,6 +27,7 @@ export function useLinkHealthPoll(agentUrl: string | null, apiKey: string | null
   );
   const [wfbTxPowerDbm, setWfbTxPowerDbm] = useState<number | null>(null);
   const [wfbTxReadbackDbm, setWfbTxReadbackDbm] = useState<number | null>(null);
+  const [radioPath, setRadioPath] = useState<RadioPath>(NO_RADIO_PATH);
   const [pollError, setPollError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,10 +66,18 @@ export function useLinkHealthPoll(agentUrl: string | null, apiKey: string | null
           setWfbTxReadbackDbm(
             typeof wfb.tx_power_readback_dbm === "number" ? wfb.tx_power_readback_dbm : null,
           );
+          setRadioPath({
+            backend: typeof wfb.backend === "string" ? wfb.backend : null,
+            radiodVersion: typeof wfb.radiod_version === "string" ? wfb.radiod_version : null,
+          });
         } catch {
           // No answer means no reading: the slider shows "—" rather than
           // the last value as if it were live.
-          if (!cancelled) { setWfbTxPowerDbm(null); setWfbTxReadbackDbm(null); }
+          if (!cancelled) {
+            setWfbTxPowerDbm(null);
+            setWfbTxReadbackDbm(null);
+            setRadioPath(NO_RADIO_PATH);
+          }
         }
         setPollError(null);
       } catch (err) {
@@ -81,5 +99,5 @@ export function useLinkHealthPoll(agentUrl: string | null, apiKey: string | null
     };
   }, [agentUrl, apiKey, loadStatus, invalidateLinkHealth]);
 
-  return { wfbTxPowerDbm, wfbTxReadbackDbm, pollError };
+  return { wfbTxPowerDbm, wfbTxReadbackDbm, radioPath, pollError };
 }

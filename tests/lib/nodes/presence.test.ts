@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { telemetryValue } from "@/lib/nodes/presence";
 import type {
-  CommandCloudStatus,
+  CommandNodeStatus,
   StreamedTelemetry,
 } from "@/stores/command-fleet-store";
 
@@ -20,7 +20,7 @@ const stream = (receivedAt: number, armed: boolean): StreamedTelemetry => ({
   receivedAt,
 });
 
-const heartbeat = (updatedAt: number, armed: boolean): CommandCloudStatus => ({
+const heartbeat = (updatedAt: number, armed: boolean): CommandNodeStatus => ({
   deviceId: "dev-1",
   updatedAt,
   telemetry: { armed, mode: armed ? "GUIDED" : "LOITER" },
@@ -44,7 +44,7 @@ describe("telemetryValue", () => {
   });
 
   it("uses a live stream when the heartbeat carries no telemetry", () => {
-    const status: CommandCloudStatus = { deviceId: "dev-1", updatedAt: NOW };
+    const status: CommandNodeStatus = { deviceId: "dev-1", updatedAt: NOW };
     expect(telemetryValue(stream(NOW - 500, true), status, NOW)?.mode).toBe("AUTO");
   });
 });

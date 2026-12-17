@@ -35,6 +35,8 @@ import type {
   SigningCapability,
   SigningCounters,
   SupervisorRestart,
+  TailscaleConnectResult,
+  TailscaleStatus,
   VideoCameraList,
   VideoConfigBody,
   VideoProfile,
@@ -46,6 +48,7 @@ import * as setup from "./setup";
 import * as extras from "./extras";
 import * as camera from "./camera";
 import * as battery from "./battery";
+import * as remoteAccess from "./remote-access";
 import { LoggingService } from "./logging";
 import type { ArmedOverrideOptions, RequestContext } from "./transport";
 import { agentSupports, fetchVersionInfo } from "./version-cache";
@@ -175,6 +178,28 @@ export class AgentClient {
   /** Per-pack battery health, prediction and anomalies (`GET /api/v1/battery`). */
   getBatteryHealth(): Promise<BatteryHealth> {
     return battery.getBatteryHealth(this.ctx);
+  }
+
+  // ── Remote access (Tailscale) ──────────────────────────────────
+
+  getTailscaleStatus(): Promise<TailscaleStatus> {
+    return remoteAccess.getTailscaleStatus(this.ctx);
+  }
+
+  installTailscale(): Promise<TailscaleStatus> {
+    return remoteAccess.installTailscale(this.ctx);
+  }
+
+  connectTailscale(authKey?: string): Promise<TailscaleConnectResult> {
+    return remoteAccess.connectTailscale(this.ctx, authKey);
+  }
+
+  setTailscaleHttps(enabled: boolean): Promise<TailscaleStatus> {
+    return remoteAccess.setTailscaleHttps(this.ctx, enabled);
+  }
+
+  logoutTailscale(): Promise<TailscaleStatus> {
+    return remoteAccess.logoutTailscale(this.ctx);
   }
 
   // ── Setup wizard + LCD display ─────────────────────────────────

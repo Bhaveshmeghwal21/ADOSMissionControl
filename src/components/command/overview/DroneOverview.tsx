@@ -51,9 +51,6 @@ import type { SurfaceContext } from "@/components/dashboard/node-detail/surface-
 import { surfaceNodeDeviceId } from "@/components/dashboard/node-detail/surface-types";
 import { effectiveNodeProfile, useFcHeartbeatFresh } from "@/components/dashboard/node-detail/node-brand";
 import { useReachedViaName } from "@/lib/nodes/reach-provenance";
-import { useMqttControlAuthority } from "@/hooks/use-mqtt-control-authority";
-import { useControlAuthorityNotice } from "@/hooks/use-node-control-authority";
-import { requestGrant } from "@/stores/mqtt-control-grant-store";
 import { DroneLinksPanel } from "@/components/dashboard/drone-detail/DroneLinksPanel";
 import { CompactInfoCards } from "@/components/flight/CompactInfoCards";
 import { RcInputCard } from "@/components/command/shared/RcInputCard";
@@ -300,7 +297,7 @@ function AddCompanionCta() {
       </div>
       <button
         type="button"
-        onClick={() => openDialog("add")}
+        onClick={() => openDialog()}
         className="mt-3 self-start rounded-md border border-border-default bg-bg-tertiary px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-accent-primary hover:text-accent-primary"
       >
         {t("companionCta.action")}
@@ -309,33 +306,16 @@ function AddCompanionCta() {
   );
 }
 
-/**
- * Params snapshot — cached-param count, plus the one operator-actionable
- * authority affordance on this surface.
- */
+/** Params snapshot — cached-param count, opening the Parameters tab. */
 function ParamsSnapshotTile({ isConnected }: { isConnected: boolean }) {
   const t = useTranslations("nodeConsole");
   // An open session whose FC has gone silent (a port with no MAVLink) holds
   // only a stale cache; the tile reads live only on a fresh heartbeat.
   const fcLive = useFcHeartbeatFresh(isConnected);
-  // A parameter WRITE is an FC frame, so this tile's jump-off leads somewhere
-  // that cannot land while the browser holds no publish grant. Grading it on
-  // `isConnected` alone is the same mistake the Flight Data link dot was fixed
-  // for: the transport is open and the writes go nowhere. The cached count
-  // itself is a read and stays exactly as accurate as before.
-  const authority = useMqttControlAuthority();
-  const notice = useControlAuthorityNotice(authority);
   const selectedProtocol = useDroneManager(selectSelectedProtocol);
   const setPendingDetailTab = useUiStore((s) => s.setPendingDetailTab);
   const [count, setCount] = useState<number | null>(null);
 
-  // The three states a mint fixes: none held, one lapsed, one lapsing with a
-  // failed renewal. `provisioning` is deliberately absent — a mint is already in
-  // flight and a second click would only queue a redundant one.
-  const canRequestControl =
-    authority.reason === "no-grant" ||
-    authority.reason === "grant-expired" ||
-    authority.reason === "grant-expiring";
 
   useEffect(() => {
     const read = () => {
@@ -357,30 +337,15 @@ function ParamsSnapshotTile({ isConnected }: { isConnected: boolean }) {
   return (
     <button
       type="button"
-      // Sending the operator to a tab whose every write is refused is worse than
-      // useless, so while control is the missing piece this button obtains it
-      // instead of navigating.
-      onClick={() => {
-        if (canRequestControl) {
-          void requestGrant();
-          return;
-        }
-        setPendingDetailTab("parameters");
-      }}
+      onClick={() => setPendingDetailTab("parameters")}
       className="h-full w-full text-left transition-transform hover:-translate-y-px"
     >
       <StatTile
         icon={<Sliders className="h-3 w-3" />}
         label={t("params.label")}
         value={value}
-        level={!fcLive ? "offline" : notice.show ? notice.level : "good"}
-        hint={
-          canRequestControl
-            ? t("authority.requestControl")
-            : notice.show
-              ? notice.detail
-              : t("params.openHint")
-        }
+        level={!fcLive ? "offline" : "good"}
+        hint={t("params.openHint")}
       />
     </button>
   );

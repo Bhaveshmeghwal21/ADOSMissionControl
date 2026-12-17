@@ -14,9 +14,7 @@ import { useTranslations } from "next-intl";
 import { Cartesian3, Cartographic, type Viewer as CesiumViewer } from "cesium";
 import { useSettingsStore } from "@/stores/settings-store";
 import { usePlannerStore } from "@/stores/planner-store";
-import { useConvexAvailable } from "@/hooks/use-convex-available";
 import CesiumScene from "@/components/simulation/CesiumScene";
-import { ConvexCesiumToken } from "@/components/simulation/ConvexCesiumToken";
 import { useResolvedMissionPath } from "@/components/simulation/use-resolved-mission-path";
 import { ViewerFailedCard } from "@/components/simulation/ViewerFailedCard";
 import { FlightPathEntity } from "@/components/simulation/FlightPathEntity";
@@ -38,10 +36,7 @@ export function Planner3DView({
   const tPlanner = useTranslations("planner.view3d");
   const [viewer, setViewer] = useState<CesiumViewer | null>(null);
   const [viewerError, setViewerError] = useState<string | null>(null);
-  const convexAvailable = useConvexAvailable();
-  const [cesiumToken, setCesiumToken] = useState<string | undefined>(undefined);
-  const handleCesiumToken = useCallback((token: string | null) => setCesiumToken(token ?? undefined), []);
-  const effectiveCesiumToken = cesiumToken ?? process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN ?? undefined;
+  const effectiveCesiumToken = process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN || undefined;
 
   const cesiumImageryMode = useSettingsStore((s) => s.cesiumImageryMode);
   const cesiumQuality = useSettingsStore((s) => s.cesiumQuality);
@@ -87,7 +82,6 @@ export function Planner3DView({
 
   return (
     <div className="absolute inset-0">
-      {convexAvailable && <ConvexCesiumToken onToken={handleCesiumToken} />}
       <CesiumScene
         key={sceneAttempt}
         cesiumToken={effectiveCesiumToken}

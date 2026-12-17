@@ -1,11 +1,9 @@
 /**
  * JSON-claim capability token verifier (multi-issuer).
  *
- * Carried on cross-process postMessage RPCs and signed by one of three
+ * Carried on cross-process postMessage RPCs and signed by one of two
  * issuers:
  *
- *   * `iss: cloud:<userId>`   - operator HMAC secret (Convex
- *                                `operator_hmac_secrets`).
  *   * `iss: agent:<deviceId>` - per-pairing HMAC secret derived via
  *                                HKDF-SHA256 from the pairing key
  *                                (salt: `b"ados/plugin-capability-token/v1"`,
@@ -39,7 +37,7 @@ export interface TokenClaims {
 }
 
 /** Issuer family the verifier resolves the secret for. */
-export type IssuerKind = "cloud" | "agent" | "local";
+export type IssuerKind = "agent" | "local";
 
 /** What the bridge expects the token to assert. */
 export interface ExpectedClaims {
@@ -109,11 +107,10 @@ export function parseTokenClaims(
   return { claims, blob, signature };
 }
 
-/** Classify the issuer into one of the three secret families. */
+/** Classify the issuer into one of the two secret families. */
 export function classifyIssuer(
   iss: string,
 ): { kind: IssuerKind; subject: string } {
-  if (iss.startsWith("cloud:")) return { kind: "cloud", subject: iss.slice(6) };
   if (iss.startsWith("agent:")) return { kind: "agent", subject: iss.slice(6) };
   if (iss === "local") return { kind: "local", subject: "" };
   throw new TokenInvalid(`unknown issuer: ${iss}`);

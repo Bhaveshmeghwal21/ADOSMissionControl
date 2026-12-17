@@ -23,7 +23,8 @@ being touched.
 ## Stack and Commands
 
 - Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4, Zustand 5,
-  Convex, Electron 44. License GPL-3.0-only.
+  Electron 44. License GPL-3.0-only. No backend: all data is local to the
+  browser or the desktop app.
 - Dev server port: `4000` for dev, demo, and production.
 - Protocol: custom MAVLink v2 binary parser and encoder behind the
   `DroneProtocol` abstraction, plus an MSPv1/MSPv2 codec with iNav decoders and
@@ -53,7 +54,7 @@ npm run typecheck
 
 Use the focused commands first when they cover the touched surface. Run
 `npm run build` for changes that affect routing, dynamic imports, generated
-types, Convex usage, or production-only behavior.
+types, or production-only behavior.
 
 ## Architecture Map
 
@@ -71,24 +72,14 @@ types, Convex usage, or production-only behavior.
 - Simulation: `src/components/simulation/`, `src/app/simulate/`,
   `src/lib/terrain/`, and related stores.
 - Electron wrapper: `electron/`
-- Convex functions: `convex/`
-  The schema is a community subset of
-  the full platform schema. `cmd_*` files are GCS-exclusive (drones, pairing,
-  missions, preferences, AI usage, ADS-B). Shared files such as `profiles.ts`,
-  `comments.ts`, and `communityChangelog.ts` are duplicated for self-hosting
-  independence, so a change to one must be mirrored. `convex/_generated/` is
-  committed; regenerate with `npx convex dev` after editing `convex/`.
-- Self-host deployer: `tools/deploy/` (`ados-deploy`, run with `npm run deploy`
-  or `tools/deploy/deploy.sh`) is the canonical way to stand up the whole stack
-  (Convex, Mission Control, MQTT, video relay). Keep it current when services,
-  ports, env vars, or compose wiring change: `src/services.rs` for ports and
-  service names, `src/wizard/state.rs` for config and derived URLs,
-  `src/env_files.rs` for generated env, `src/deploy/steps/` for the state
-  machine. A new service means a new step, group, and reach-links row. Gates:
-  `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`.
-  Generated secrets go only to gitignored files or `npx convex env set`, never
-  to source, logs, snapshots, or fixtures. Example screens use placeholders
-  such as `mycompany-fleet`, `192.168.1.50`, and `cloud.example.com`.
+- Local-first data: paired nodes (`src/stores/local-nodes-store.ts`), flight
+  history, logs, signing keys and settings persist in browser storage. File
+  backup: `src/lib/backup/` (exporter, importer).
+- Node reach: `src/lib/nodes/target-reach.ts` decides how a node base URL is
+  reached (direct, the `/api/lan-pair/*` proxy on http pages, or refused on
+  https pages). Remote reach is the operator's Tailscale network at
+  `https://<node>.<tailnet>.ts.net`; the Remote access page lives in
+  `src/components/command/settings/remote-access/`.
 
 Keep code files near 300 lines when practical. Split files before they become
 hard to review, except generated files, fixtures, data tables, and vendored
@@ -112,8 +103,6 @@ code.
   for live telemetry.
 - Subscribe to Zustand stores with selectors. Avoid broad `useStore()` calls in
   React components.
-- Convex queries must pass `"skip"` when auth, demo mode, or runtime context is
-  unavailable.
 - Keep generated API types generated. The Drone Agent serves no OpenAPI;
   `src/lib/agent/agent-api.generated.ts` is emitted by the agent's
   `ados-capabilities-codegen` from `ADOSDroneAgent/schemas/api/*.schema.json`.
@@ -182,7 +171,7 @@ Mark an intentional exemption with `// Exempt from 300 LOC soft rule: <reason>`.
 | Planning and patterns | `src/lib/drawing/`, `src/lib/patterns/`, `src/lib/terrain/terrain-provider.ts` |
 | Mission I/O and validation | `src/lib/formats/`, `src/lib/validation/mission-validator.ts`, `src/lib/transforms/` |
 | Fences and rally points | `src/stores/geofence-store.ts`, `src/stores/rally-store.ts` |
-| Cloud, MQTT, and video | `src/components/command/CloudStatusBridge.tsx`, `MqttBridge.tsx`, `src/lib/video/mse-player/` |
+| Pairing, sharing, and video | `src/app/pair/page.tsx`, `src/components/command/nodes/ShareNodeDialog.tsx`, `src/hooks/use-video-transport-cascade.ts` |
 | Agent connection state | `src/stores/agent-connection-store.ts` and siblings |
 
 ## Checklists
@@ -253,11 +242,8 @@ library (`src/components/library/FlightPlanLibrary.tsx` for import,
   a render path without memoization.
 - `isDemoMode()` checks both `NEXT_PUBLIC_DEMO_MODE=true` and `?demo=true`.
   Never import from `src/mock/` in a production code path.
-- Cloud mode auto-activates on HTTPS; plain HTTP connects directly to the agent.
-- The MSE player derives its codec string from the fMP4 init segment
-  (`src/lib/video/fmp4-codec.ts`); a new codec needs a box parser there. MQTT
-  connects in-browser over the broker WebSocket URL resolved from
-  `clientConfig`.
+- On an https page only `https:` node addresses (a Tailscale `.ts.net` URL)
+  are reachable; http pages and the desktop app reach LAN agents directly.
 - WebSerial is Chromium-only. Feature-detect `navigator.serial` before offering
   it.
 - Zustand `getState()` is synchronous: use it in callbacks and event handlers,
@@ -305,7 +291,7 @@ contains before committing.
   behavior changed.
 - Store, hook, parser, protocol, terrain, or simulation logic: add or update
   focused Vitest coverage and run it.
-- Route, build config, dynamic import, Convex, or Electron change: run
+- Route, build config, dynamic import, or Electron change: run
   `npm run build`; add `npm run electron:compile` for Electron-only changes.
 - Demo-visible workflow: smoke with `npm run demo` when practical.
 - Browser flow with real interactions: use Playwright only for the affected

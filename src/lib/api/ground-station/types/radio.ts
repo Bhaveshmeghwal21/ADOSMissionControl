@@ -168,6 +168,13 @@ export interface RadioState {
   // false asserts the transmit path was proven, so the two must never
   // collapse.
   rfUnverified: boolean | null;
+  // The radio path: "kernel" (monitor mode) or "userspace" (the radio driver
+  // daemon). Null until the radio reports it.
+  backend: "kernel" | "userspace" | null;
+  // The widths the peer radio advertised within the last 5 s, bit 0..4 =
+  // 5/10/20/40/80 MHz. Null when no advertisement was heard (a kernel-path
+  // peer, or no peer).
+  peerWidths: number | null;
   reacquireKills: number | null;
   rxZombieKills: number | null;
   validRxPacketsPerS: number | null;

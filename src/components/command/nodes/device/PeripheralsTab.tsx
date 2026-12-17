@@ -18,7 +18,7 @@ import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { PeripheralSummary } from "@/lib/api/ground-station-api";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useGroundStationStore } from "@/stores/ground-station-store";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { PluginHardwarePanels } from "@/components/command/system/PluginHardwarePanels";
 import { useGroundStationPoll } from "../ground-station/use-gs-poll";
 
@@ -112,9 +112,9 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
     void loadPeripheralDetail(client, id);
   };
 
-  const onCloudOnly = direct === null;
+  const noDirect = direct === null;
   // Without this node's own connection the store's list may be another node's.
-  const rows = useMemo(() => (onCloudOnly ? [] : peripherals.list), [onCloudOnly, peripherals.list]);
+  const rows = useMemo(() => (noDirect ? [] : peripherals.list), [noDirect, peripherals.list]);
 
   return (
     <div className="flex flex-col">
@@ -122,7 +122,7 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
         title={t("peripherals.title")}
         description={t("peripherals.description")}
         trailing={
-          onCloudOnly ? null : (
+          noDirect ? null : (
             <Button
               variant="secondary"
               size="sm"
@@ -138,7 +138,7 @@ export function PeripheralsTab({ nodeDeviceId }: PeripheralsTabProps) {
           )
         }
       />
-      {onCloudOnly ? <CloudModeLimitedNotice feature="peripherals" /> : null}
+      {noDirect ? <LinkUpPlaceholder variant="loading" /> : null}
       {peripherals.error ? (
         <div className="mb-4 rounded border border-status-error/50 bg-status-error/10 px-4 py-3 text-sm text-status-error">
           {peripherals.error}

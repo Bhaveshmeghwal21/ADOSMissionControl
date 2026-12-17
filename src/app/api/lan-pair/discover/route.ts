@@ -2,18 +2,17 @@
  * @module LanPairDiscoverRoute
  * @description Server-side mDNS browser for ADOS agents on the LAN.
  * Uses ``bonjour-service`` to query ``_ados._tcp.local.`` and returns
- * the responders within a fixed time budget. Lets the GCS resolve a
- * 6-character pair code locally without a Convex round-trip — the
- * client gets a list of candidate agents, fetches ``/api/pairing/info``
- * on each, and picks the one whose ``pairing_code`` matches.
+ * the responders within a fixed time budget. The Add-a-node dialog lists
+ * them: the client fetches ``/api/pairing/info`` on each and shows the
+ * unpaired ones.
  *
  * Runs Node-only (mDNS multicast over UDP 5353 needs raw sockets).
  * Inside a Docker container without ``network_mode: host`` — the usual
- * hosted deployment — the multicast scan returns an empty list; the
- * caller's Convex fallback path takes over there.
+ * hosted deployment — the multicast scan returns an empty list and the
+ * operator adds a node by host, IP or Tailscale address instead.
  *
- * The scan enumerates the server's LAN, including unpaired agents' pair
- * codes, so it answers only a local-network caller (`checkLocalOnlyRoute`)
+ * The scan enumerates the server's LAN, including unpaired agents, so it
+ * answers only a local-network caller (`checkLocalOnlyRoute`)
  * whose request a cross-site page did not send, and runs one scan at a
  * time: a request that arrives while a scan is open is refused with 429.
  *

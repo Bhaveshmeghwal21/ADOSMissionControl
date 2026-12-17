@@ -3,32 +3,18 @@ import { clearG2G, recordG2G } from "@/lib/video/g2g-ring";
 
 // detected transport for the active video stream.
 // "lan-whep"   = WHEP from a private/loopback URL (LAN direct, lowest latency)
-// "p2p-mqtt"   = Direct WebRTC P2P, SDP signaling relayed via MQTT.
-//                Cross-network via STUN.
 // "off"        = user selected "no video"
 // "unknown"    = no stream OR transport not yet detected
-//
-// There is no "cloud-whep" / "cloud-mse" member. Both used to sit here
-// "kept in the type for future use", which gave the transport switcher two
-// labels it could display but never select, the health map two entries
-// nothing ever wrote, and the latency popover a branch nothing could reach.
-// A transport value that no code path can set is not a deferred feature, it
-// is a lie about what the system can do. The cloud MSE relay the browser
-// half of `lib/video/mse-player` drives is a per-surface fallback with its
-// own `cloudStreaming` flag, not a cascade transport: it never reaches this
-// union. Re-add a member with the implementation, not before.
 export type VideoTransport =
   | "lan-whep"
-  | "p2p-mqtt"
   | "off"
   | "unknown";
 
 // user preference for transport selection. Persisted via settings-store
 // to IndexedDB so it survives across sessions.
 export type VideoTransportMode =
-  | "auto"       // cascade: lan-whep → p2p-mqtt
+  | "auto"       // cascade: lan-whep
   | "lan-whep"   // pin to LAN direct
-  | "p2p-mqtt"   // pin to P2P MQTT
   | "off";       // no video
 
 // per-mode health state for the dropdown indicator. Updated in real
@@ -45,9 +31,6 @@ export type TransportErrorCode =
   | "ice-gather-timeout"
   | "ice-disconnect"
   | "sdp-exchange-timeout"
-  | "mqtt-connect-timeout"
-  | "mqtt-subscribe-failed"
-  | "mqtt-answer-timeout"
   | "whep-4xx"
   | "whep-5xx"
   | "whep-network"
@@ -219,9 +202,6 @@ interface VideoStoreState {
   degradedSince: number | null;
   setVideoDegraded: (reason: VideoDegradedReason | null) => void;
 
-  // Cloud video state
-  cloudStreamUrl: string | null;
-  cloudStreaming: boolean;
 
   // Agent video status (from /api/video polling)
   agentVideoState: string;
@@ -241,8 +221,6 @@ interface VideoStoreState {
   setResolution: (resolution: string) => void;
   setVideoMetrics: (m: { codec?: string; bitrateKbps?: number; packetsLost?: number; jitterMs?: number }) => void;
   setTransport: (transport: VideoTransport) => void;
-  setCloudStreamUrl: (url: string | null) => void;
-  setCloudStreaming: (streaming: boolean) => void;
   setAgentVideoStatus: (state: string, whepUrl: string | null, deps?: Record<string, { found: boolean }>) => void;
   // Latency breakdown setters. Each writer touches only its own slice
   // so the polls/parsers don't fight each other on every update.
@@ -297,7 +275,6 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
 
   transportHealth: {
     "lan-whep": emptyHealth(),
-    "p2p-mqtt": emptyHealth(),
     "off": emptyHealth(),
     "unknown": emptyHealth(),
   },
@@ -307,8 +284,6 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
   degradedReason: null,
   degradedSince: null,
 
-  cloudStreamUrl: null,
-  cloudStreaming: false,
 
   agentVideoState: "unknown",
   agentWhepUrl: null,
@@ -357,8 +332,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
     set({
       transportHealth: {
         "lan-whep": emptyHealth(),
-        "p2p-mqtt": emptyHealth(),
-        "off": emptyHealth(),
+            "off": emptyHealth(),
         "unknown": emptyHealth(),
       },
     }),
@@ -374,8 +348,6 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
         degradedSince: reason === null ? null : Date.now(),
       };
     }),
-  setCloudStreamUrl: (cloudStreamUrl) => set({ cloudStreamUrl }),
-  setCloudStreaming: (cloudStreaming) => set({ cloudStreaming }),
   setAgentVideoStatus: (agentVideoState, agentWhepUrl, deps) =>
     set({ agentVideoState, agentWhepUrl, agentDependencies: deps ?? null }),
   setWhepUrlOverride: (whepUrlOverride) => set({ whepUrlOverride }),
@@ -438,8 +410,6 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
       agentDependencies: null,
       streamUrl: null,
       isStreaming: false,
-      cloudStreamUrl: null,
-      cloudStreaming: false,
       transport: "unknown",
       degradedReason: null,
       degradedSince: null,
@@ -467,8 +437,7 @@ export const useVideoStore = create<VideoStoreState>((set) => ({
       },
       transportHealth: {
         "lan-whep": emptyHealth(),
-        "p2p-mqtt": emptyHealth(),
-        "off": emptyHealth(),
+            "off": emptyHealth(),
         "unknown": emptyHealth(),
       },
     });

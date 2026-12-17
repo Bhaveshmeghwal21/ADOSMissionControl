@@ -94,7 +94,6 @@ function rowToEntry(row: LoggingRow): LogEntry {
 export function LogViewer({ logs, onRefresh }: LogViewerProps) {
   const t = useTranslations("agent");
   const tStore = useTranslations("blackbox");
-  const cloudMode = useAgentConnectionStore((s) => s.cloudMode);
   const client = useAgentConnectionStore((s) => s.client);
   // The node answered that its Black Box store is not running: every log
   // read here comes from that store, so the viewer says so (and where the
@@ -206,13 +205,12 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
   }, [client, levelFilter, onRefresh, tailAttempt]);
 
   // Without a live tail the prop feed is the only source, so refresh it on a
-  // fixed cadence while mounted. Cloud mode is excluded: its heartbeat already
-  // carries the recent log window.
+  // fixed cadence while mounted.
   useEffect(() => {
-    if (liveActive || cloudMode) return;
+    if (liveActive) return;
     const id = setInterval(() => onRefresh(levelFilterRef.current), LOG_POLL_MS);
     return () => clearInterval(id);
-  }, [liveActive, cloudMode, onRefresh]);
+  }, [liveActive, onRefresh]);
 
   // Age of the polled snapshot: stamped (on the shared 1 Hz clock) whenever
   // the prop feed changes, so a non-live viewer says how old its rows are.
@@ -400,7 +398,7 @@ export function LogViewer({ logs, onRefresh }: LogViewerProps) {
             </div>
           ) : (
             <p className="text-text-tertiary text-center py-4">
-              {cloudMode ? t("waitingForLogs") : t("noLogs")}
+              {t("noLogs")}
             </p>
           )
         ) : (

@@ -152,8 +152,8 @@ function firstFinite(...values: unknown[]): number | null {
 }
 
 /**
- * Map one raw service record (LAN poll, LAN full status, cloud heartbeat or
- * MQTT, snake_case or camelCase) into the canonical `ServiceInfo`.
+ * Map one raw service record (LAN poll or LAN full status,
+ * snake_case or camelCase) into the canonical `ServiceInfo`.
  *
  * A metric the producer did not carry stays `null` so the table renders "—"
  * rather than a measured-looking 0. `uptimeSeconds` lets the caller supply an

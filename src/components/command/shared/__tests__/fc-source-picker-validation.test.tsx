@@ -38,7 +38,6 @@ function attach(client: Partial<AgentClient>) {
   useAgentConnectionStore.setState({
     client: client as unknown as AgentClient,
     nodeDeviceId: DEVICE,
-    cloudMode: false,
   });
 }
 
@@ -49,7 +48,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  useAgentConnectionStore.setState({ client: null, nodeDeviceId: null, cloudMode: false });
+  useAgentConnectionStore.setState({ client: null, nodeDeviceId: null });
   useAgentSystemStore.setState({ status: null, lastUpdatedAt: null });
 });
 

@@ -15,10 +15,10 @@
  * the host is a single long-lived `deviceId={null}` provider, not the keyed
  * per-drone provider that tears down on drone switch.
  *
- * Implementation: it delegates the entire live cloud + local-first pipeline
- * (Convex query, blob lifecycle, handler lifecycle) to the existing
+ * Implementation: it delegates the entire live local-first pipeline
+ * (install records, blob lifecycle, handler lifecycle) to the existing
  * `usePluginContributions(null, slot)` producer, which already accepts a null
- * deviceId (the Convex query passes `deviceId: undefined`, the local-first hook
+ * deviceId (the local-first hook
  * reads GCS-level installs from the local install store). Plugins installed on
  * a LAN-paired node reach the fleet slots through `FleetPluginSlot`, which
  * mounts each paired node's contributions beside these. The ONLY thing this
@@ -64,7 +64,7 @@ const DEMO_HANDLERS: Record<string, never> = Object.freeze({}) as Record<
  * shape the live producer yields, so a fleet `<PluginSlot>` mounts a demo
  * contribution byte-identically to a real one. The bundle is a `data:` URL
  * carrying a tiny self-describing HTML document (null-origin, sandbox-safe)
- * so the iframe renders visibly without a Convex backend or a LAN agent.
+ * so the iframe renders visibly without a LAN agent.
  */
 function toContribution(
   demo: DemoFleetSlotContribution,

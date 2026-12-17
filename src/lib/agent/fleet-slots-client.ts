@@ -6,9 +6,10 @@
  * collides with another slot's, whether the slot's video is the one the
  * station serves, and whether the drone holds the station's relay credential.
  *
- * On an HTTPS origin the call routes through Mission Control's own
- * `/api/lan-pair/fleet-slots` proxy (mixed-content guard); on HTTP or the
- * desktop app it fetches the station directly.
+ * Routing follows the target (`viaSameOriginProxy`): direct for an https /
+ * loopback / Local Network Access station or any station from a plain page;
+ * Mission Control's own `/api/lan-pair/fleet-slots` proxy for a plain-HTTP
+ * station a secure page cannot fetch.
  *
  * Never throws. `null` means the table could not be read (unreachable, stale
  * key, malformed body); that is distinct from an empty roster, so a caller
@@ -18,6 +19,8 @@
  */
 
 import type { FleetSlotRow, RelayCredentialState } from "@/lib/api/ground-station/types";
+import { normaliseHost } from "@/lib/agent/local-pair/transport";
+import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 
 const FETCH_TIMEOUT_MS = 6000;
 
@@ -58,22 +61,23 @@ export async function fetchFleetSlots(
   host: string,
   apiKey: string | null,
 ): Promise<FleetSlotRow[] | null> {
-  const isHttps = typeof window !== "undefined" && window.location.protocol === "https:";
+  const base = normaliseHost(host);
+  const url = `${base}/api/wfb/pair`;
   try {
-    const res = isHttps
+    const res = viaSameOriginProxy(base)
       ? await fetch("/api/lan-pair/fleet-slots", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ host, apiKey: apiKey ?? undefined }),
           signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         })
-      : await fetch(`${host.startsWith("http") ? host : `http://${host}:8080`}/api/wfb/pair`, {
+      : await fetch(url, nodeFetchInit(url, {
           method: "GET",
           headers: apiKey
             ? { Accept: "application/json", "X-ADOS-Key": apiKey }
             : { Accept: "application/json" },
           signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-        });
+        }));
     if (!res.ok) return null;
     return parseFleetSlots(await res.json());
   } catch {

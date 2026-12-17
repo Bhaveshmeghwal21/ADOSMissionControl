@@ -26,8 +26,6 @@
 import { useInputStore } from "@/stores/input-store";
 import { useDroneManager } from "@/stores/drone-manager";
 import { useDroneStore } from "@/stores/drone-store";
-import { selectedDroneMqttAuthority } from "@/hooks/use-mqtt-control-authority";
-import { canPublishFcFrames } from "@/lib/nodes/mqtt-control-authority";
 import { manualControlAllowed } from "./manual-control-gate";
 import {
   applyCal,
@@ -39,6 +37,7 @@ import {
   pilotAxes,
 } from "./gamepad-axes";
 import { patchPadStatus, usePadStatusStore } from "./pad-status";
+import { isRcPad, readRcPad } from "./rc-pad";
 import {
   PAD_STALE_MS,
   PILOT_INPUT_PERIOD_MS,
@@ -73,10 +72,6 @@ const MIN_HZ = 1;
  * than a frozen stick position the moment the reader stops.
  */
 const STALE_AXES_MS = 50;
-
-
-/** Why the stream sends nothing on a relay link that cannot publish. */
-const RELAY_WRITE_BLOCK = "the cloud relay holds no broker write grant for this drone";
 
 let pollAnimFrame: number | null = null;
 let manualControlTimer: ReturnType<typeof setTimeout> | null = null;
@@ -144,7 +139,7 @@ function startPolling(): void {
       activeGamepadIndex = null;
       lastPadUsable = false;
       lastPilotAxes = [0, 0, 0, 0];
-      patchPadStatus({ connected: false, usable: false, needsCalibration: false, name: null });
+      patchPadStatus({ connected: false, usable: false, needsCalibration: false, name: null, rc: false });
       return;
     }
 
@@ -163,15 +158,17 @@ function startPolling(): void {
     // A non-standard layout's axis order is unknown (a calibration records
     // centre and travel, not which axis is which stick), so such a pad is
     // shown but never streamed.
+    if (isRcPad(gp.id)) {
+      const { channels, axes } = readRcPad(gp, inputStore.rc);
+      lastPilotAxes = axes;
+      lastPadUsable = true;
+      patchPadStatus({ connected: true, seen: true, name: gp.id, usable: true, needsCalibration: false, rc: true });
+      inputStore.publishGamepadFrame({ gamepadId: gp.id, padAxes, axes, rawAxes: axes, rightStick: [0, 0], buttons: [], triggers: [0, 0], live: gp.connected !== false, rcChannels: channels });
+      return;
+    }
     const standard = gp.mapping === "standard";
     lastPadUsable = standard;
-    patchPadStatus({
-      connected: true,
-      seen: true,
-      name: gp.id,
-      usable: lastPadUsable,
-      needsCalibration: !lastPadUsable,
-    });
+    patchPadStatus({ connected: true, seen: true, name: gp.id, usable: standard, needsCalibration: !standard, rc: false });
     const physical = (i: number): number => {
       const v = padAxes[i] ?? 0;
       return cal && i < cal.center.length
@@ -218,6 +215,7 @@ function startPolling(): void {
       // Linux advances it only when a value changes, so a stick held still
       // (centred or pinned) would read as a lost pad.
       live: gp.connected !== false,
+      rcChannels: null,
     });
   }
 
@@ -327,21 +325,13 @@ export function manualControlTick(): number {
   const { axes, axesAt, buttons, activeController, manualControlEnabled } = input;
   const { armState, flightMode } = useDroneStore.getState();
 
-  // A cloud-relayed link without a broker write grant has every stick frame
-  // discarded by the broker, silently, so nothing is sent and the reason is
-  // shown. A direct link, or no transport at all, is not the broker's call.
-  const relay = selectedDroneMqttAuthority(Date.now());
-  const relayBlocked = relay.reason !== "no-transport" && !canPublishFcFrames(relay);
-
   // Republish the link's own refusal whether or not the gate would let a frame
   // through, so an operator who has not armed yet still learns that arming
   // will not help.
-  const linkBlock =
-    protocol?.getManualControlBlockedReason?.() ?? (relayBlocked ? RELAY_WRITE_BLOCK : null);
+  const linkBlock = protocol?.getManualControlBlockedReason?.() ?? null;
   if (input.manualControlLinkBlock !== linkBlock) {
     input.setManualControlLinkBlock(linkBlock);
   }
-  if (relayBlocked) return GATE_RECHECK_MS;
 
   const allowed = manualControlAllowed({
     enabled: manualControlEnabled,

@@ -6,6 +6,68 @@ the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Mission Control is now local-first: no accounts, no backend, and no cloud
+relay. Your nodes, history and settings stay on your own devices, and remote
+reach goes through your own Tailscale network.
+
+### Added
+
+- **Remote access with Tailscale.** A node's Remote access page installs Tailscale on the node, logs it in (open, copy or scan the login link, or use an auth key) and publishes it over HTTPS on your tailnet with one click. The page shows each step's state, including when HTTPS certificates are off in the tailnet or an admin still has to approve the node. The Cloudflare tunnel section stays below it.
+- **Connect over Tailscale.** A node can hold a Tailscale address (`https://<node>.<tailnet>.ts.net`) beside its LAN address. Mission Control tries the LAN first and falls back to the tailnet; the connection chip and the Nodes view say which is live. Telemetry, MAVLink and video run over the one HTTPS address.
+- **Add a node, three ways.** On this network (discovered nodes or a host/IP), Tailscale (paste the node's address), and This computer.
+- **Share node.** A link and QR code that add a paired node to another device. The link carries the node's access key, and the dialog says so.
+- **Backups can include nodes.** Settings → Data export has an option to include paired nodes and their access keys; off by default.
+- **What's new.** A read-only update feed in the header with an unread dot.
+
+### Changed
+
+- Pairing links accept `?host=`, `?url=` (a Tailscale address) and `#import=` (a shared node).
+- Flight history, flight logs, aircraft, batteries, signing keys and extension installs are kept locally only.
+- The extension registry is read from `https://registry.altnautica.com` (override with `NEXT_PUBLIC_ADOS_REGISTRY_URL`).
+- An extension's model and service status is read from the node's own install list.
+
+### Removed
+
+- Sign-in, accounts, cloud mode, cloud sync, the cloud relay and cloud video, MQTT, pairing codes, and community comments, roadmap and contact pages.
+- The full-stack self-host deployer and its broker and video-relay tools. Running your own copy is now one server; see `SELFHOSTING.md`.
+- The stored "P2P over MQTT" video setting becomes Auto on upgrade.
+
+## [0.68.0] - 2026-12-09
+
+This release covers 5 commits from 2026-12-01 to 2026-12-09, since 0.67.0.
+Two threads run through it.
+
+The first is a second controller family beside the DualShock 4: an EdgeTX or
+OpenTX radio in USB Joystick (Classic) mode. Plugged into the operator's PC it
+flies the cockpit from the browser; plugged into a ground station it is set up
+from the station's input page. Its sticks follow a configurable channel order,
+its throttle holds height at centre, and its switches arm, disarm, stop, return
+home and pause.
+
+The second is development on Windows and macOS: the dev scripts run under
+`cmd.exe`, the SITL launcher handles paths portably, and the unit tests run on
+Windows and macOS in CI.
+
+### Added
+
+- **RC transmitter as a controller.** A radio in USB Joystick (Classic) mode is recognised by its USB ids and listed as an RC transmitter in the cockpit's controller cell and in Controls settings. CH1 to CH4 drive roll, pitch, throttle and yaw in the chosen channel order (AETR by default), each function reversible. Throttle is a climb-rate demand: mid stick holds height, up climbs, down descends.
+- **Radio switches.** Switch channels from CH5 up fire pilot actions on their edges: arm and disarm (CH5 by default), an emergency stop held 3 s, return home, and pause. The arm switch is refused, with the reason on the card, while the throttle is off centre or when the switch was already on as the radio connected. While a radio is the active pad, the DualShock bindings stay off.
+- **RC transmitter card.** Controls settings show the channel order, reverse, switch channels and a live channel monitor for a radio plugged into this computer; the setup is kept between sessions. The ground station's input page shows the same card for a radio plugged into the station and stores its setup on the station.
+
+### Changed
+
+- **Development on Windows and macOS.** The dev and demo scripts run under `cmd.exe`, the SITL launcher builds its paths portably, the unit tests run on Windows and macOS in CI, and Windows CI checks files out byte for byte.
+
+### Security
+
+- **`cross-spawn` 7.1.2**, for the advisory on Windows batch-file arguments.
+- **DOMPurify 3.5.1**, for two advisories where a template expression could reassemble after sanitized output was parsed again (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j).
+- **`ws` 8.23.1**, for the advisory on memory exhaustion through unbounded automatic pong replies (GHSA-37g9-w4hg-h9qr).
+
+### Notes
+
+- The ground station's radio card needs a station agent that serves `/api/v1/ground-station/input/rc` (Drone Agent 0.124.38 or later). Against an older agent the station card does not appear; a radio on this computer works with any agent.
+
 ## [0.67.0] - 2026-11-30
 
 This release covers 49 commits from 2026-11-20 to 2026-11-30, since 0.66.0.

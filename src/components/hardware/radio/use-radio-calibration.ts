@@ -9,12 +9,12 @@
 import { useCallback, useMemo, type RefObject } from "react";
 import { groundStationApiFromAgent } from "@/lib/api/ground-station-api";
 import type { CalMeasurement, CalTrio } from "@/lib/api/ground-station/calibration";
-import type { pickReceiverFromCloud } from "./cloud-radio";
+import type { pickReceiverFromStatus } from "./status-radio";
 
 export function useRadioCalibration(
   agentUrl: string | null,
   apiKey: string | null,
-  receiverRef: RefObject<ReturnType<typeof pickReceiverFromCloud>>,
+  receiverRef: RefObject<ReturnType<typeof pickReceiverFromStatus>>,
   mcsIndex: number | null,
   fecK: number | null,
   fecN: number | null,

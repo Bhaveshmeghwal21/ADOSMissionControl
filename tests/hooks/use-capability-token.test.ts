@@ -1,7 +1,6 @@
 /**
  * Tests for `useCapabilityToken`. Covers:
- *   - LAN mint via fetch with X-ADOS-Key
- *   - Cloud mint via Convex action
+ *   - mint via the agent's capability-token route with X-ADOS-Key
  *   - Auto-refresh 60s before expiry
  *   - Dedupe across two hook instances sharing the same key
  *   - Error surfacing
@@ -10,34 +9,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
-// --- Mocks ----------------------------------------------------------
-
-const cloudMintMock =
-  vi.fn<
-    (args: { pluginInstallId: string; deviceId: string }) => Promise<{
-      token: string;
-      expiresAt: number;
-    }>
-  >();
-const useActionMock = vi.fn((_ref: unknown) => cloudMintMock);
-
-vi.mock("convex/react", () => ({
-  useAction: (ref: unknown) => useActionMock(ref),
-}));
-
-vi.mock("../../convex/_generated/api", () => ({
-  api: {
-    cmdPluginCapabilityTokens: {
-      mintToken: { _ref: "cmdPluginCapabilityTokens.mintToken" },
-    },
-  },
-}));
-
 import {
   __resetCapabilityTokenCacheForTests,
   useCapabilityToken,
 } from "@/hooks/use-capability-token";
-import { usePairingStore } from "@/stores/pairing-store";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 
 // --------------------------------------------------------------------
 // Token helpers (same canonical format as the agent / bridge tests)
@@ -84,27 +60,37 @@ async function buildToken(claims: TestClaims): Promise<string> {
   return `${urlsafeB64NoPad(blob)}.${urlsafeB64NoPad(sig)}`;
 }
 
-const PLUGIN_INSTALL_ID = "k0001cmdpluginInstalls" as unknown as string;
+const PLUGIN_ID = "com.example.basic";
 const DEVICE_ID = "drone-id-1";
 
-function seedPairedDrone() {
-  usePairingStore.setState({
-    pairedDrones: [
+function seedPairedNode() {
+  useLocalNodesStore.setState({
+    nodes: [
       {
-        _id: "drone-row-1",
-        userId: "user-1",
         deviceId: DEVICE_ID,
         name: "Test Drone",
+        hostname: "http://testnode.local:8080",
         apiKey: "test-api-key",
-        mdnsHost: "testnode.local",
+        profile: "drone",
         pairedAt: Date.now(),
       },
     ],
-    discoveredAgents: [],
-    selectedPairedId: null,
-    pairingInProgress: false,
-    pairingError: null,
   });
+}
+
+function agentToken(expiresAt: number): Promise<string> {
+  return buildToken({
+    pluginId: PLUGIN_ID,
+    agentId: DEVICE_ID,
+    operatorId: "user-1",
+    expiresAt,
+    grantedCapabilities: ["command.send"],
+    iss: `agent:${DEVICE_ID}`,
+  });
+}
+
+function tokenResponse(token: string): Response {
+  return new Response(JSON.stringify({ ok: true, token }), { status: 200 });
 }
 
 // --------------------------------------------------------------------
@@ -114,102 +100,44 @@ function seedPairedDrone() {
 describe("useCapabilityToken", () => {
   beforeEach(() => {
     __resetCapabilityTokenCacheForTests();
-    cloudMintMock.mockReset();
-    seedPairedDrone();
+    seedPairedNode();
     vi.stubGlobal("fetch", vi.fn());
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    useLocalNodesStore.setState({ nodes: [] });
   });
 
-  it("mints a LAN token via fetch with X-ADOS-Key", async () => {
-    const token = await buildToken({
-      pluginId: "com.example.basic",
-      agentId: DEVICE_ID,
-      operatorId: "user-1",
-      expiresAt: Date.now() + 60_000,
-      grantedCapabilities: ["command.send"],
-      iss: `agent:${DEVICE_ID}`,
-    });
+  it("mints a token via the agent with X-ADOS-Key", async () => {
+    const token = await agentToken(Date.now() + 60_000);
     const fetchMock = vi.mocked(fetch);
-    fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify({ ok: true, token }), { status: 200 }),
-    );
-    const { result } = renderHook(() =>
-      useCapabilityToken(PLUGIN_INSTALL_ID, "com.example.basic", DEVICE_ID, "lan"),
-    );
+    fetchMock.mockResolvedValueOnce(tokenResponse(token));
+    const { result } = renderHook(() => useCapabilityToken(PLUGIN_ID, DEVICE_ID));
     await waitFor(() => expect(result.current.token).toBeTruthy());
-    expect(result.current.claims?.pluginId).toBe("com.example.basic");
+    expect(result.current.claims?.pluginId).toBe(PLUGIN_ID);
     const callUrl = fetchMock.mock.calls[0][0];
     const callInit = fetchMock.mock.calls[0][1] as RequestInit | undefined;
-    expect(String(callUrl)).toBe(
-      "http://testnode.local:8080/api/plugins/capability-token",
-    );
+    expect(String(callUrl)).toBe("http://testnode.local:8080/api/plugins/capability-token");
     const headers = callInit?.headers as Record<string, string>;
     expect(headers["X-ADOS-Key"]).toBe("test-api-key");
     // The agent looks the install up by the manifest plugin id
-    // (`CapabilityTokenRequest.plugin_id`), never the cloud install row id.
-    expect(JSON.parse(String(callInit?.body))).toEqual({
-      plugin_id: "com.example.basic",
-    });
-  });
-
-  it("mints a cloud token via Convex action", async () => {
-    const token = await buildToken({
-      pluginId: "com.example.basic",
-      agentId: DEVICE_ID,
-      operatorId: "user-1",
-      expiresAt: Date.now() + 60_000,
-      grantedCapabilities: ["command.send"],
-      iss: "cloud:user-1",
-    });
-    cloudMintMock.mockResolvedValueOnce({
-      token,
-      expiresAt: Date.now() + 60_000,
-    });
-    const { result } = renderHook(() =>
-      useCapabilityToken(PLUGIN_INSTALL_ID, "com.example.basic", DEVICE_ID, "cloud"),
-    );
-    await waitFor(() => expect(result.current.token).toBeTruthy());
-    // React 19 + RTL double-mounts hooks under test; we accept either
-    // 1 or 2 invocations here. The dedupe contract is exercised in the
-    // dedicated test below.
-    expect(cloudMintMock.mock.calls.length).toBeGreaterThanOrEqual(1);
-    expect(cloudMintMock).toHaveBeenCalledWith({
-      pluginInstallId: PLUGIN_INSTALL_ID,
-      deviceId: DEVICE_ID,
-    });
-    expect(result.current.claims?.iss).toBe("cloud:user-1");
+    // (`CapabilityTokenRequest.plugin_id`).
+    expect(JSON.parse(String(callInit?.body))).toEqual({ plugin_id: PLUGIN_ID });
   });
 
   it("auto-refreshes 60s before the claimed expiry", async () => {
     vi.useFakeTimers();
     const baseNow = 1_700_000_000_000;
     vi.setSystemTime(baseNow);
-    const tokenA = await buildToken({
-      pluginId: "com.example.basic",
-      agentId: DEVICE_ID,
-      operatorId: "user-1",
-      expiresAt: baseNow + 120_000, // 2 min from now, refresh at 60s
-      grantedCapabilities: ["command.send"],
-      iss: "cloud:user-1",
-    });
-    const tokenB = await buildToken({
-      pluginId: "com.example.basic",
-      agentId: DEVICE_ID,
-      operatorId: "user-1",
-      expiresAt: baseNow + 600_000,
-      grantedCapabilities: ["command.send"],
-      iss: "cloud:user-1",
-    });
-    cloudMintMock
-      .mockResolvedValueOnce({ token: tokenA, expiresAt: baseNow + 120_000 })
-      .mockResolvedValueOnce({ token: tokenB, expiresAt: baseNow + 600_000 });
+    const tokenA = await agentToken(baseNow + 120_000); // refresh at 60s
+    const tokenB = await agentToken(baseNow + 600_000);
+    const fetchMock = vi.mocked(fetch);
+    fetchMock
+      .mockResolvedValueOnce(tokenResponse(tokenA))
+      .mockResolvedValueOnce(tokenResponse(tokenB));
 
-    const { result } = renderHook(() =>
-      useCapabilityToken(PLUGIN_INSTALL_ID, "com.example.basic", DEVICE_ID, "cloud"),
-    );
+    const { result } = renderHook(() => useCapabilityToken(PLUGIN_ID, DEVICE_ID));
     await vi.waitFor(() => expect(result.current.token).toBe(tokenA));
     // Advance to 60s before expiry — refresh fires at expiresAt - 60s.
     await act(async () => {
@@ -217,42 +145,29 @@ describe("useCapabilityToken", () => {
       await Promise.resolve();
     });
     await vi.waitFor(() => expect(result.current.token).toBe(tokenB));
-    expect(cloudMintMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
   });
 
-  it("dedupes inflight mints across two hook instances for the same key", async () => {
-    const token = await buildToken({
-      pluginId: "com.example.basic",
-      agentId: DEVICE_ID,
-      operatorId: "user-1",
-      expiresAt: Date.now() + 60_000,
-      grantedCapabilities: ["command.send"],
-      iss: "cloud:user-1",
-    });
+  it("dedupes in-flight mints across two hook instances for the same key", async () => {
+    const token = await agentToken(Date.now() + 60_000);
     // Each hold blocks the mint until we resolve it; we count holds so
     // we know how many distinct mints actually escaped the cache.
-    const holds: Array<(value: { token: string; expiresAt: number }) => void> = [];
-    cloudMintMock.mockImplementation(
+    const holds: Array<(value: Response) => void> = [];
+    vi.mocked(fetch).mockImplementation(
       () =>
-        new Promise<{ token: string; expiresAt: number }>((res) => {
+        new Promise<Response>((res) => {
           holds.push(res);
         }),
     );
-    const { result: a } = renderHook(() =>
-      useCapabilityToken(PLUGIN_INSTALL_ID, "com.example.basic", DEVICE_ID, "cloud"),
-    );
-    const { result: b } = renderHook(() =>
-      useCapabilityToken(PLUGIN_INSTALL_ID, "com.example.basic", DEVICE_ID, "cloud"),
-    );
-    // Both hooks attached to the same cache key. The second hook MUST
-    // attach to the inflight promise instead of issuing a fresh mint.
-    // React 19 double-mounts each hook, but the inflight cache absorbs
-    // the duplicates — we accept up to two distinct mints (one per
-    // effect cycle), never four.
+    const { result: a } = renderHook(() => useCapabilityToken(PLUGIN_ID, DEVICE_ID));
+    const { result: b } = renderHook(() => useCapabilityToken(PLUGIN_ID, DEVICE_ID));
+    // The second hook MUST attach to the in-flight promise instead of issuing
+    // a fresh mint. React 19 double-mounts each hook, but the in-flight cache
+    // absorbs the duplicates — at most two distinct mints, never four.
     expect(holds.length).toBeLessThanOrEqual(2);
     await act(async () => {
-      for (const r of holds) r({ token, expiresAt: Date.now() + 60_000 });
+      for (const r of holds) r(tokenResponse(token));
       await Promise.resolve();
     });
     await waitFor(() => expect(a.current.token).toBe(token));
@@ -260,13 +175,18 @@ describe("useCapabilityToken", () => {
   });
 
   it("surfaces a mint error", async () => {
-    cloudMintMock.mockRejectedValueOnce(new Error("boom"));
-    const { result } = renderHook(() =>
-      useCapabilityToken(PLUGIN_INSTALL_ID, "com.example.basic", DEVICE_ID, "cloud"),
-    );
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("boom", { status: 500 }));
+    const { result } = renderHook(() => useCapabilityToken(PLUGIN_ID, DEVICE_ID));
     await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
     expect(result.current.error?.message).toMatch(/boom/);
     expect(result.current.token).toBeNull();
     expect(result.current.loading).toBe(false);
+  });
+
+  it("fails without a paired agent to mint through", async () => {
+    useLocalNodesStore.setState({ nodes: [] });
+    const { result } = renderHook(() => useCapabilityToken(PLUGIN_ID, DEVICE_ID));
+    await waitFor(() => expect(result.current.error).toBeInstanceOf(Error));
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

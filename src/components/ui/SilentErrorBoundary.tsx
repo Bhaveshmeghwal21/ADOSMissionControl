@@ -2,8 +2,8 @@
  * @module SilentErrorBoundary
  * @description Reusable React class error boundary that catches render-phase errors,
  * logs a warning, and renders a fallback (defaults to null). Use this to wrap
- * components that call Convex useQuery — which throws synchronously during render
- * when the server returns an error. A boundary that outlives its children (a
+ * components whose data hooks can throw synchronously during render
+ * on a bad answer. A boundary that outlives its children (a
  * layout) passes `resetKey` (e.g. the pathname) so the next route renders again.
  * @license GPL-3.0-only
  */

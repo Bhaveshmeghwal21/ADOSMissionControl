@@ -183,7 +183,7 @@ export function migrateSettings(
   }
   if (version < 31) {
     // v31: interactive video transport switcher.
-    // Default to "auto" cascade (LAN, then P2P MQTT) for existing users.
+    // Default to the "auto" cascade for existing users.
     state.videoTransportMode = "auto";
   }
   // v32 added an HDMI kiosk PIC auto-claim flag; v50 removes it. The branch is
@@ -375,6 +375,20 @@ export function migrateSettings(
     // v58: unsigned extension archives install only in Developer mode, which
     // starts off.
     state.pluginDeveloperMode = false;
+  }
+  if (version < 59) {
+    // v59: the MQTT video transport is gone; a pinned choice falls back to the
+    // automatic cascade. Sign-in session keys left by the removed account
+    // system are cleared from localStorage once.
+    if (state.videoTransportMode === "p2p-mqtt") state.videoTransportMode = "auto";
+    if (typeof localStorage !== "undefined") {
+      const stale: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith("__convexAuth")) stale.push(key);
+      }
+      for (const key of stale) localStorage.removeItem(key);
+    }
   }
   return state as Partial<SettingsStoreState>;
 }

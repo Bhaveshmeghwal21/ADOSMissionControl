@@ -24,7 +24,6 @@ const TRANSPORT_BADGE: Record<Transport["type"], string> = {
   websocket: "WS",
   tcp: "TCP",
   "udp-proxy": "UDP",
-  "mqtt-mavlink": "MQTT",
   ble: "BLE",
 };
 

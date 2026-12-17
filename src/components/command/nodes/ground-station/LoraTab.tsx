@@ -17,7 +17,7 @@ import { useTranslations } from "next-intl";
 import { RadioTower } from "lucide-react";
 import { PageIntro } from "@/components/hardware/PageIntro";
 import { HintChip } from "@/components/hardware/HintChip";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { RegulatoryRegionPanel } from "@/components/command/system/RegulatoryRegionPanel";
 import { Modal } from "@/components/ui/modal";
@@ -108,7 +108,7 @@ export function LoraTab({ nodeDeviceId }: LoraTabProps) {
 
   const shown = owned ? status : null;
   let body: ReactNode;
-  if (direct === null) body = <CloudModeLimitedNotice feature="lora" />;
+  if (direct === null) body = <LinkUpPlaceholder variant="loading" />;
   else if (!shown) {
     body = (
       <p className="text-xs text-text-tertiary">

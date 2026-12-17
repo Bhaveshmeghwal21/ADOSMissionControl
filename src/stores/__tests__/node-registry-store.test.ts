@@ -101,13 +101,13 @@ describe("mergePresence", () => {
   it("does not let a sparse local patch clobber a cloud-set optional field", () => {
     const cloud = mergePresence(
       emptyPresence(),
-      { cloudPosture: "cloud", cloudDeviceId: "cd-1" },
+      { cloudPosture: "cloud", directDeviceId: "cd-1" },
       "cloud",
     );
-    // Local heartbeat arrives carrying no posture/cloudDeviceId.
+    // Local heartbeat arrives carrying no posture/directDeviceId.
     const merged = mergePresence(cloud, { name: "renamed" }, "local");
     expect(merged.cloudPosture).toBe("cloud");
-    expect(merged.cloudDeviceId).toBe("cd-1");
+    expect(merged.directDeviceId).toBe("cd-1");
     expect(merged.name).toBe("renamed");
   });
 
@@ -200,14 +200,14 @@ describe("useNodeRegistryStore.upsertPresence", () => {
         name: "Cloud Drone",
         profile: "drone",
         cloudPosture: "cloud",
-        cloudDeviceId: "cd-9",
+        directDeviceId: "cd-9",
         lastHeartbeat: 20,
       },
       "cloud",
     );
     const entry = store().getEntry(id);
     expect(entry?.presence.sources).toEqual(["cloud"]);
-    expect(entry?.presence.cloudDeviceId).toBe("cd-9");
+    expect(entry?.presence.directDeviceId).toBe("cd-9");
   });
 
   it("collapses local and cloud observations of one device onto one node", () => {
@@ -428,7 +428,7 @@ describe("useNodeRegistryStore connection + telemetry", () => {
     const id = resolveNodeId("dev-relay");
     store().upsertPresence(id, { deviceId: "dev-relay", name: "n" }, "cloud");
     store().updateConnection(id, {
-      transport: "mqtt-mavlink",
+      transport: "websocket",
       fcConnected: true,
       canCommand: false,
     });

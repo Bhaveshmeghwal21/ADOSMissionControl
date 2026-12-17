@@ -13,11 +13,11 @@
  * feeds the store directly) and until a reachable host + selected drone exist.
  *
  * On an HTTPS origin `resolveLanAgentUrl` returns null (a browser can't `ws://`
- * a private LAN host from an https page — mixed content); that path is served by
- * the cloud-relay detection topic (`MqttBridge`'s `vision/detections` handler).
+ * a private LAN host from an https page — mixed content); a node published at
+ * its Tailscale HTTPS address resolves directly instead.
  *
- * A drone reached ONLY through a ground station's WFB relay (no LAN, no cloud
- * pairing of its own) has no `resolveLanAgentUrl` either, so it fell through to
+ * A drone reached ONLY through a ground station's WFB relay (no LAN or tailnet
+ * reach of its own) has no `resolveLanAgentUrl` either, so it fell through to
  * nothing: the cockpit target layer saw an empty batch forever even while the
  * ground station was faithfully relaying the drone's own detection stream.
  *
@@ -33,7 +33,7 @@
  * an HTTPS page never mixed-content-blocks the plain-HTTP ground station) on
  * a ~250ms interval (~4 Hz — inside the plugin's own 6 Hz ceiling and the
  * documented 3-4/s click-to-track usability floor) and feeds the IDENTICAL
- * `setBatch` seam the LAN and MQTT paths use — no new store. A true
+ * `setBatch` seam the direct path uses — no new store. A true
  * low-latency push tunnel over the radio remains a follow-up (see
  * `vision_detections.py`'s WFB-RELAY FOLLOW-UP note on the agent side).
  * @license GPL-3.0-only
@@ -181,9 +181,9 @@ export function VisionDetectionsBridge() {
       ? drones.find((d) => d.id === selectedDroneId)?.reachedVia
       : undefined,
   );
-  const droneCloudDeviceId = useFleetDrones((drones) =>
+  const droneDirectDeviceId = useFleetDrones((drones) =>
     selectedDroneId
-      ? drones.find((d) => d.id === selectedDroneId)?.cloudDeviceId
+      ? drones.find((d) => d.id === selectedDroneId)?.directDeviceId
       : undefined,
   );
 
@@ -209,7 +209,7 @@ export function VisionDetectionsBridge() {
     // No LAN reach: fall back to the ground station's relay-proxy for a
     // drone reached only through another node's WFB radio.
     const relay = resolveRelayReach({
-      agentDeviceId: droneCloudDeviceId ?? null,
+      agentDeviceId: droneDirectDeviceId ?? null,
       reachedVia: droneReachedVia,
       droneDeviceId: deviceId,
     });
@@ -220,7 +220,7 @@ export function VisionDetectionsBridge() {
       relay,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDroneId, nodes, droneReachedVia, droneCloudDeviceId]);
+  }, [selectedDroneId, nodes, droneReachedVia, droneDirectDeviceId]);
 
   // The relay reach is rebuilt on every local-nodes write, so the poller keys
   // on its primitive fields: an unchanged reach must not close the poller,

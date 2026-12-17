@@ -2,11 +2,10 @@
  * @module plugins/transports/build-install-contributions
  * @description Shared install-record projection: turns a parsed manifest's
  * `contributesSlots` / `contributesTabs` / `contributesParameters` into the
- * denormalized `gcsContributes` + `gcsParameters` arrays both finalize paths
- * record (the Convex mirror in `finalize-gcs-install.ts` and the local-first
- * record in `use-install-handler.ts`). Keeping the projection in one place
+ * denormalized `gcsContributes` + `gcsParameters` arrays the local-first
+ * record in `use-install-handler.ts` stores. Keeping the projection in one place
  * means the `node.detail.tab` profile-narrowing and the parameter pass-through
- * stay identical on both halves.
+ * stay identical for every reader.
  *
  * @license GPL-3.0-only
  */

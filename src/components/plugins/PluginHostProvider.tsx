@@ -70,7 +70,7 @@ interface PluginHostProviderProps {
   /**
    * Flat contribution list keyed by plugin/panel. The provider groups
    * them by slot for `<PluginSlot>` consumption. The list is expected
-   * to come from a Convex query joined with the live plugin manifest;
+   * to come from the node agent's plugin detail joined with its manifest;
    * the provider stays presentational so the wiring is testable.
    */
   contributions: ReadonlyArray<

@@ -45,9 +45,34 @@ export function setRole(
 
 // --- Mesh health and topology ---
 
-/** Mesh health snapshot. 404 E_NOT_IN_MESH when role is direct. */
-export function getMeshHealth(ctx: RequestContext): Promise<MeshHealth> {
-  return gsRequest<MeshHealth>(ctx, "/api/v1/ground-station/mesh");
+/** The agent's batman-adv snapshot as `GET .../mesh` serves it. */
+interface MeshSnapshotWire {
+  up?: boolean;
+  mesh_id?: string | null;
+  selected_gateway?: string | null;
+  partition?: boolean;
+  carrier?: string | null;
+  mesh_iface?: string | null;
+  neighbors?: unknown[];
+}
+
+/** Mesh health from the agent's snapshot: the peer count is its neighbour
+ * list's length. 404 E_NOT_IN_MESH when role is direct. */
+export async function getMeshHealth(ctx: RequestContext): Promise<MeshHealth> {
+  const snap = await gsRequest<MeshSnapshotWire>(ctx, "/api/v1/ground-station/mesh");
+  return meshHealthFromSnapshot(snap);
+}
+
+export function meshHealthFromSnapshot(snap: MeshSnapshotWire): MeshHealth {
+  return {
+    up: snap.up === true,
+    peer_count: Array.isArray(snap.neighbors) ? snap.neighbors.length : 0,
+    selected_gateway: snap.selected_gateway || null,
+    partition: snap.partition === true,
+    mesh_id: snap.mesh_id || null,
+    carrier: snap.carrier || null,
+    mesh_iface: snap.mesh_iface || null,
+  };
 }
 
 export function getMeshNeighbors(

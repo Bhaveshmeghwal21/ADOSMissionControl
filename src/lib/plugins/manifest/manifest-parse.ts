@@ -45,7 +45,7 @@ import type {
 import { isObject, num, str, stringArray } from "./manifest-values";
 
 /** Compute SHA-256 over archive bytes using the browser SubtleCrypto API.
- * Returns the lowercase hex string Convex expects for archive dedup. */
+ * Returns the lowercase hex string used for archive dedup. */
 export async function computeSha256(file: Blob): Promise<string> {
   const buffer = await file.arrayBuffer();
   const digest = await crypto.subtle.digest("SHA-256", buffer);

@@ -73,7 +73,7 @@ describe("Black Box store off", () => {
   });
 
   it("the log viewer says the store is off instead of No logs", () => {
-    useAgentConnectionStore.setState({ client: null, cloudMode: false });
+    useAgentConnectionStore.setState({ client: null });
     useAgentSystemStore.setState({ logs: [], logStoreOff: true });
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
@@ -86,7 +86,7 @@ describe("Black Box store off", () => {
   });
 
   it("the log viewer keeps No logs when the store is serving an empty window", () => {
-    useAgentConnectionStore.setState({ client: null, cloudMode: false });
+    useAgentConnectionStore.setState({ client: null });
     useAgentSystemStore.setState({ logs: [], logStoreOff: false });
     render(
       <NextIntlClientProvider locale="en" messages={messages}>

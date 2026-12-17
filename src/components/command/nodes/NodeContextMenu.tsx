@@ -36,6 +36,7 @@ import {
   PinOff,
   Plane,
   RotateCcw,
+  Share2,
   SlidersHorizontal,
   SquareArrowOutUpRight,
   Tag,
@@ -45,9 +46,11 @@ import {
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import { agentEffProfile, NODE_SWATCHES, type NodeSwatch } from "@/lib/nodes/node-profile";
 import { useNodePersonalizationStore } from "@/stores/node-personalization-store";
+import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useToast } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { NodeDotEditor } from "./NodeDotEditor";
+import { ShareNodeDialog } from "./ShareNodeDialog";
 import {
   Divider,
   InputRow,
@@ -115,16 +118,19 @@ export function NodeContextMenu({
   const [inputValue, setInputValue] = useState("");
   const [dotEditorOpen, setDotEditorOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [pos, setPos] = useState({ left: x, top: y });
+  // Only a node this browser holds a key for can be shared.
+  const shareable = useLocalNodesStore((s) => s.nodes.some((n) => n.deviceId === deviceId));
 
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
 
   // The floating panel (menu list or an input row) is hidden while a modal
-  // sub-surface (dot editor / forget confirm) owns the screen, but the
+  // sub-surface (dot editor / forget confirm / share) owns the screen, but the
   // component stays mounted to host that modal.
-  const showFloating = !dotEditorOpen && !confirmOpen;
+  const showFloating = !dotEditorOpen && !confirmOpen && !shareOpen;
 
   // Remember what had focus so Escape / close returns the operator there.
   useEffect(() => {
@@ -385,6 +391,13 @@ export function NodeContextMenu({
                   onClick={() => copy(host, t("contextMenu.hostCopied"))}
                 />
               )}
+              {shareable && (
+                <MenuItem
+                  icon={<Share2 size={13} />}
+                  label={t("contextMenu.shareNode")}
+                  onClick={() => setShareOpen(true)}
+                />
+              )}
 
               <Divider />
 
@@ -438,6 +451,16 @@ export function NodeContextMenu({
           closeMenu();
         }}
       />
+
+      {shareOpen && (
+        <ShareNodeDialog
+          deviceId={deviceId}
+          onClose={() => {
+            setShareOpen(false);
+            closeMenu();
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

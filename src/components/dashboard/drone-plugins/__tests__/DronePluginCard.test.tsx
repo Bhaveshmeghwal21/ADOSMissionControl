@@ -3,8 +3,7 @@
  *
  * Render tests for DronePluginCard. Verifies the card renders the
  * plugin name, version, status pill, and the disable affordance for a
- * running plugin. Convex mutations are mocked because the card never
- * fires them at mount time.
+ * running plugin.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -43,16 +42,6 @@ vi.mock("lucide-react", () => {
     X: stub("X"),
   };
 });
-
-// Convex mutation hook returns a no-op function. The card never
-// awaits it at mount time so the tests can use the synchronous stub.
-// `useQuery` is stubbed too: the card watches the command-ack row via
-// `useConvexSkipQuery` (which calls `useQuery`), but with no command in
-// flight at mount the query is skipped and resolves to undefined.
-vi.mock("convex/react", () => ({
-  useMutation: () => async () => null,
-  useQuery: () => undefined,
-}));
 
 // Toast hook returns a stub recorder.
 vi.mock("@/components/ui/toast", () => ({

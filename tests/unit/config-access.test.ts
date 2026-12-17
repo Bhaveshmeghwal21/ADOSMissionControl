@@ -54,7 +54,6 @@ import {
   type AgentConfigClient,
 } from "@/lib/agent/config-access";
 import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
-import { usePairingStore, type PairedDrone } from "@/stores/pairing-store";
 
 function localNode(
   overrides: Partial<LocalNode> & { deviceId: string },
@@ -69,19 +68,6 @@ function localNode(
   };
 }
 
-function pairedDrone(
-  overrides: Partial<PairedDrone> & { deviceId: string },
-): PairedDrone {
-  return {
-    _id: "row-1",
-    userId: "user-1",
-    name: overrides.deviceId,
-    apiKey: "CLOUD-KEY",
-    pairedAt: 0,
-    ...overrides,
-  };
-}
-
 const stubClient: AgentConfigClient = {
   getConfig: async () => ({}),
   setConfigValue: async () => ({}),
@@ -90,7 +76,6 @@ const stubClient: AgentConfigClient = {
 
 beforeEach(() => {
   useLocalNodesStore.setState({ nodes: [] });
-  usePairingStore.setState({ pairedDrones: [] });
 });
 
 afterEach(() => {
@@ -113,49 +98,14 @@ describe("resolveConfigAccess", () => {
     });
   });
 
-  it("falls back to the cloud pairing record for the proxy target", () => {
-    usePairingStore.setState({
-      pairedDrones: [
-        pairedDrone({ deviceId: "dev-2", mdnsHost: "bench-node.local" }),
-      ],
-    });
-    const access = resolveConfigAccess(null, "dev-2", null);
-    expect(access).toEqual({
-      mode: "proxy",
-      target: { host: "bench-node.local", apiKey: "CLOUD-KEY" },
-    });
-  });
-
   it("resolves none with the no-path reason when nothing reaches the node", () => {
     const access = resolveConfigAccess(null, "dev-unknown", null);
     expect(access).toEqual({ mode: "none", reason: "no-path" });
   });
 
-  it("resolves none for a record that stores no host", () => {
-    usePairingStore.setState({
-      pairedDrones: [pairedDrone({ deviceId: "dev-3" })],
-    });
-    expect(resolveConfigAccess(null, "dev-3", null).mode).toBe("none");
-  });
-
   it("resolves none when the focused node has no device id", () => {
     useLocalNodesStore.setState({ nodes: [localNode({ deviceId: "dev-1" })] });
     expect(resolveConfigAccess(null, null, null).mode).toBe("none");
-  });
-});
-
-describe("resolveConfigProxyTarget", () => {
-  it("prefers the browser-local record over the cloud record", () => {
-    useLocalNodesStore.setState({ nodes: [localNode({ deviceId: "dev-1" })] });
-    usePairingStore.setState({
-      pairedDrones: [
-        pairedDrone({ deviceId: "dev-1", mdnsHost: "other.local" }),
-      ],
-    });
-    expect(resolveConfigProxyTarget("dev-1")).toEqual({
-      host: "http://dev.local:8080",
-      apiKey: "LOCAL-KEY",
-    });
   });
 });
 

@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes an in-flight run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   reference:
     name: gcs-routes.json is current

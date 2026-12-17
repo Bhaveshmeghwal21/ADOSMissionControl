@@ -24,5 +24,4 @@ export type {
   CapabilityPresence,
   ManualConnectionUrls,
   RuntimeMode,
-  WfbFailoverState,
 } from "./types";

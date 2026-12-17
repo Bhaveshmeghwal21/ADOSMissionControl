@@ -3,7 +3,7 @@
  * @description Demo-mode plugin install fixtures. Surfaces a small
  * representative set so the per-drone Plugins tab, the dynamic
  * plugin-contributed drone-detail tabs, and the fleet-card pills
- * render without a Convex backend or a paired drone.
+ * render without a paired drone.
  *
  * The fixtures intentionally include one enabled hybrid plugin per
  * demo drone plus one always-disabled critical plugin (the latter
@@ -41,8 +41,8 @@ import {
 } from "./extension-manifests";
 
 /**
- * Demo install row. Keeps the same shape as Convex
- * `cmd_pluginInstalls` + the denormalised manifest fields so the
+ * Demo install row. Keeps the shape of a node install record
+ * plus the denormalised manifest fields so the
  * per-drone view can render version + status pills without a
  * separate manifest fetch.
  */

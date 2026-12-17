@@ -6,6 +6,8 @@
  * @license GPL-3.0-only
  */
 
+import type { RcSettings } from "@/lib/input/rc-transmitter";
+
 export interface OledConfig {
   brightness: number;
 }
@@ -152,11 +154,19 @@ export interface Gamepad {
   type: "usb" | "bluetooth" | "unknown";
   connected: boolean;
   is_primary?: boolean;
+  /** The controller family the station recognised from its USB ids. */
+  family?: "rc_transmitter" | "gamepad";
 }
 
 export interface GamepadList {
   devices: Gamepad[];
   primary_id: string | null;
+}
+
+/** `GET /api/v1/ground-station/input`, the fields the RC transmitter card reads. */
+export interface GroundInputState {
+  rc: RcSettings;
+  rc_arm_block: string | null;
 }
 
 export interface GamepadPrimaryUpdate {

@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Download, Star, X, HardDrive, Upload, Image, Trash2, RotateCcw, Archive, FolderInput, BarChart3, Activity } from "lucide-react";
 import type { FlightRecord } from "@/lib/types";
 import { exportFlightRecordsAsCsv } from "@/lib/csv-export";
-import { CloudSyncBadge } from "./CloudSyncBadge";
 import { LogBrowser } from "./dataflash/LogBrowser";
 import { ImportLogModal } from "../history/import/ImportLogModal";
 import { MediaUploader } from "./media/MediaUploader";
@@ -227,7 +226,7 @@ export function HistoryToolbar({
         variant="ghost"
         size="md"
         icon={<Archive size={14} />}
-        onClick={() => void exportBackup(backupTelemetry)}
+        onClick={() => void exportBackup({ includeRecordings: backupTelemetry })}
         title={t("backupExportTitle")}
       >
         {t("backupExport")}
@@ -277,7 +276,6 @@ export function HistoryToolbar({
         </Button>
       </Link>
       <ComplianceAlertBell />
-      <CloudSyncBadge />
 
       <LogBrowser open={logBrowserOpen} onClose={() => setLogBrowserOpen(false)} />
       <ImportLogModal open={importOpen} onClose={() => setImportOpen(false)} />

@@ -43,17 +43,17 @@ describe("lanBlockedOnSecurePage", () => {
     // Loopback is exempt from the mixed-content rule, so the hosted GCS reaches
     // this node. Blocking it would hide a ground station that works.
     vi.stubGlobal("window", { location: { protocol: "https:" } });
-    expect(lanBlockedOnSecurePage("loopback-1", [])).toBe(false);
+    expect(lanBlockedOnSecurePage("loopback-1")).toBe(false);
   });
 
   it("still blocks a LAN-only node on an https page", () => {
     vi.stubGlobal("window", { location: { protocol: "https:" } });
-    expect(lanBlockedOnSecurePage("lan-1", [])).toBe(true);
+    expect(lanBlockedOnSecurePage("lan-1")).toBe(true);
   });
 
   it("does not block anything on an http page", () => {
     vi.stubGlobal("window", { location: { protocol: "http:" } });
-    expect(lanBlockedOnSecurePage("lan-1", [])).toBe(false);
+    expect(lanBlockedOnSecurePage("lan-1")).toBe(false);
   });
 });
 
@@ -61,13 +61,13 @@ describe("shouldUseProxy", () => {
   it("never proxies a loopback host", () => {
     // The proxy runs on Mission Control's own server; forwarding 127.0.0.1
     // there would have it dial itself.
-    vi.stubGlobal("window", {});
+    vi.stubGlobal("window", { location: { protocol: "http:" } });
     expect(shouldUseProxy("http://127.0.0.1:8080")).toBe(false);
     expect(shouldUseProxy("http://localhost:8080")).toBe(false);
   });
 
   it("proxies a LAN host from a window", () => {
-    vi.stubGlobal("window", {});
+    vi.stubGlobal("window", { location: { protocol: "http:" } });
     expect(shouldUseProxy("http://192.168.1.50:8080")).toBe(true);
   });
 

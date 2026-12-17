@@ -16,7 +16,7 @@ import { useTranslations } from "next-intl";
 import { Compass, Satellite, Send } from "lucide-react";
 import { PageIntro } from "@/components/hardware/PageIntro";
 import { HintChip } from "@/components/hardware/HintChip";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
 import { useToast } from "@/components/ui/toast";
 import { useArmedLock } from "@/hooks/use-armed-lock";
@@ -179,7 +179,7 @@ export function GnssTab({ nodeDeviceId }: GnssTabProps) {
 
   const shown = owned ? gnss : null;
   let body: ReactNode;
-  if (direct === null) body = <CloudModeLimitedNotice feature="gnss" />;
+  if (direct === null) body = <LinkUpPlaceholder variant="loading" />;
   else if (!shown) {
     body = (
       <p className="text-xs text-text-tertiary">

@@ -13,9 +13,6 @@ import { render as rtlRender, screen, cleanup, fireEvent } from "@testing-librar
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
 
-vi.mock("@/hooks/use-convex-skip-query", () => ({
-  useConvexSkipQuery: () => undefined,
-}));
 vi.mock("@/lib/recent-connections", () => ({
   saveRecentConnection: vi.fn(),
 }));

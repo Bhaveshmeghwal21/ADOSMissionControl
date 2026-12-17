@@ -57,6 +57,7 @@ import { VisionViewPanel } from "@/components/cockpit/layers/VisionViewPanel";
 import { FlightFlowOverlays } from "@/components/cockpit/v2/FlightFlowOverlays";
 import { OnScreenSticks } from "@/components/cockpit/v2/OnScreenSticks";
 import { useDs4Dispatcher } from "@/hooks/use-ds4-dispatcher";
+import { useRcDispatcher } from "@/hooks/use-rc-dispatcher";
 import { notifySkill } from "@/lib/skills/registry";
 import { CockpitAlerts } from "@/components/cockpit/CockpitAlerts";
 import { CockpitVideoStatusBanner } from "@/components/cockpit/CockpitVideoStatusBanner";
@@ -165,6 +166,8 @@ export function CockpitView({ droneId }: CockpitViewProps) {
   useCockpitViewSetup(droneId, containerRef);
   // Controller buttons: the binding table in force, rumble and lightbar.
   useDs4Dispatcher(droneId);
+  // An RC transmitter's switches: arm, disarm, kill, return home, pause.
+  useRcDispatcher(droneId);
 
   return (
     <CockpitLayoutContext.Provider value={layoutSize}>

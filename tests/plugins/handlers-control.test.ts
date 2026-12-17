@@ -82,10 +82,6 @@ import {
   resetPluginEventBus,
 } from "@/lib/plugins/event-bus";
 import {
-  resetCloudRateLimits,
-  CLOUD_RATE_LIMIT_MAX,
-} from "@/lib/plugins/cloud-allowlist";
-import {
   resetCommandRateLimits,
   COMMAND_RATE_LIMIT_MAX,
 } from "@/lib/plugins/handlers/command-rate";
@@ -138,7 +134,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mount = testMount();
   resetPluginEventBus();
-  resetCloudRateLimits();
   resetCommandRateLimits();
   armState = "disarmed";
   droneManagerState = { drones: new Map() };
@@ -551,64 +546,3 @@ describe("events pub/sub", () => {
   });
 });
 
-describe("cloud.read gates", () => {
-  it("rejects an off-allowlist cloud.read without touching the client", async () => {
-    const cloudQuery = vi.fn(async () => ({}));
-    const { handlers } = buildPluginHandlers("p", "node:d1", { ...DEPS, cloudQuery });
-    const { ctx } = makeCtx({ capability: "cloud.read" });
-    const out = await handlers["cloud.read"]({ fn: "cmdDrones:list" }, ctx);
-    expect(out).toEqual({ ok: false, error: "not allowed" });
-    expect(cloudQuery).not.toHaveBeenCalled();
-  });
-
-  it("runs an allowlisted cloud.read through the injected client", async () => {
-    const cloudQuery = vi.fn(async () => ({ token: "abc" }));
-    const { handlers } = buildPluginHandlers("p", "node:d1", { ...DEPS, cloudQuery });
-    const { ctx } = makeCtx({ capability: "cloud.read" });
-    const out = await handlers["cloud.read"](
-      { fn: "clientConfig:getClientConfig", args: { a: 1 } },
-      ctx,
-    );
-    expect(cloudQuery).toHaveBeenCalledWith("clientConfig:getClientConfig", {
-      a: 1,
-    });
-    expect(out).toEqual({ ok: true, result: { token: "abc" } });
-  });
-
-  it("reports cloud unavailable when no client is wired", async () => {
-    const { handlers } = buildPluginHandlers("p", "node:d1", DEPS);
-    const { ctx } = makeCtx({ capability: "cloud.read" });
-    const out = await handlers["cloud.read"](
-      { fn: "communityChangelog:list" },
-      ctx,
-    );
-    expect(out).toEqual({ ok: false, error: "cloud unavailable" });
-  });
-
-  it("rejects non-object args before reaching the client", async () => {
-    const cloudQuery = vi.fn(async () => ({}));
-    const { handlers } = buildPluginHandlers("p", "node:d1", { ...DEPS, cloudQuery });
-    const { ctx } = makeCtx({ capability: "cloud.read" });
-    const out = await handlers["cloud.read"](
-      { fn: "communityItems:list", args: [1, 2] },
-      ctx,
-    );
-    expect(out).toMatchObject({ ok: false });
-    expect(cloudQuery).not.toHaveBeenCalled();
-  });
-
-  it("rate-limits cloud.read", async () => {
-    const cloudQuery = vi.fn(async () => ({}));
-    const { handlers } = buildPluginHandlers("p", "node:d1", { ...DEPS, cloudQuery });
-    const { ctx } = makeCtx({ capability: "cloud.read" });
-    for (let i = 0; i < CLOUD_RATE_LIMIT_MAX; i += 1) {
-      const out = await handlers["cloud.read"]({ fn: "communityItems:list" }, ctx);
-      expect(out).toMatchObject({ ok: true });
-    }
-    const tripped = await handlers["cloud.read"](
-      { fn: "communityItems:list" },
-      ctx,
-    );
-    expect(tripped).toEqual({ ok: false, error: "rate limit exceeded" });
-  });
-});

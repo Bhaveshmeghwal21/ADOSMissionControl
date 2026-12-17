@@ -4,7 +4,7 @@
  * @module RegistryNodePicker
  * @description The Settings -> Extensions "Install on a node…" picker for one
  * registry plugin. Lists every node whose own Extensions page can accept an
- * install: a node the GCS reaches directly (`cloudDeviceId`) or through its
+ * install: a node the GCS reaches directly (`directDeviceId`) or through its
  * ground station's relay. Picking one selects that node and hands off to the
  * dashboard with the plugin flagged for preselection (`/?preselect=`), which
  * opens the node's Agent -> Extensions page with the card revealed.
@@ -25,7 +25,7 @@ import { resolveRelayReach } from "@/lib/nodes/relay-reach";
 import type { FleetDrone } from "@/lib/types";
 
 /** Eligibility reads only the node's agent identity and relay route. */
-const PICKER_FLEET_EQUAL = fleetFieldsEqual(["name", "cloudDeviceId", "reachedVia"]);
+const PICKER_FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId", "reachedVia"]);
 
 export function RegistryNodePicker({
   pluginId,
@@ -42,7 +42,7 @@ export function RegistryNodePicker({
   const eligibleNodes = useMemo<FleetDrone[]>(
     () =>
       drones.filter((d) => {
-        const agentDeviceId = d.cloudDeviceId ?? null;
+        const agentDeviceId = d.directDeviceId ?? null;
         if (agentDeviceId !== null) return true;
         return (
           resolveRelayReach({

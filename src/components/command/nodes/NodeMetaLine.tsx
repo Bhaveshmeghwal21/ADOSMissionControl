@@ -5,7 +5,7 @@
  * @description The sidebar row's second line, on one line and never wrapping:
  * a quiet text summary (stale/offline first, then the operator badge, the
  * firmware / role / type and the tier) followed by a fixed cluster of small
- * icons for the node's hardware, reach and command authority, and a drone's
+ * icons for the node's hardware and reach, and a drone's
  * battery when it is live. Every icon carries the same label the old badges
  * printed, as its accessible name and tooltip.
  * @license GPL-3.0-only
@@ -18,7 +18,6 @@ import {
   CircuitBoard,
   Cpu,
   RadioTower,
-  ShieldAlert,
   Wifi,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,7 +27,6 @@ import { StatusDot } from "@/components/ui/status-dot";
 import { resolveFeatureDot } from "@/lib/nodes/node-feature-dots";
 import { useNodePersonalizationStore } from "@/stores/node-personalization-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
-import { useNodeControlAuthorityNotice } from "@/hooks/use-node-control-authority";
 import { useClockTick } from "@/lib/agent/freshness";
 import { livenessFromTimestamp } from "@/lib/nodes/presence";
 import { droneLiveness } from "../fleet/types";
@@ -74,10 +72,9 @@ export function NodeMetaLine({
 }) {
   const t = useTranslations("nodeConsole");
   const personalization = useNodePersonalizationStore((s) => s.byNode[node.deviceId]);
-  const authority = useNodeControlAuthorityNotice(node._id);
   const liveness = droneLiveness(node);
   const status = useCommandFleetStore((s) =>
-    effProfile === "drone" ? s.cloudStatuses[node.deviceId] : undefined,
+    effProfile === "drone" ? s.nodeStatuses[node.deviceId] : undefined,
   );
   // Re-judge the status row's age every second.
   useClockTick();
@@ -152,15 +149,6 @@ export function NodeMetaLine({
         {node.isLocal && liveness !== "offline" && (
           <MetaIcon label={t("badge.lan")} title={t("badge.lan")} className="text-text-tertiary">
             <Wifi size={12} aria-hidden />
-          </MetaIcon>
-        )}
-        {authority.show && (
-          <MetaIcon
-            label={authority.label}
-            title={authority.detail}
-            className={authority.level === "warning" ? "text-status-warning" : "text-text-tertiary"}
-          >
-            <ShieldAlert size={12} aria-hidden />
           </MetaIcon>
         )}
         {typeof battery === "number" && (

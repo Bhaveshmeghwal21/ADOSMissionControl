@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Settings, AlertTriangle, LogOut, CloudOff, Zap, X, Star, BookOpen } from "lucide-react";
+import { Settings, AlertTriangle, Zap, X, Star, BookOpen } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { CommandNav } from "./CommandNav";
 import { ShellCompactMenu } from "./ShellCompactMenu";
@@ -12,27 +12,21 @@ import { openCommandPalette, usePaletteChordLabel } from "@/lib/command-palette-
 import { RightRail } from "./RightRail";
 import { ShellBridges } from "./ShellBridges";
 import { FailsafeAlertBanner } from "@/components/flight/FailsafeAlertBanner";
-import { PluginCrashBanner } from "@/components/plugins/PluginCrashBanner";
 import { SlcanModeBanner } from "@/components/shared/SlcanModeBanner";
 import { AircraftSetupBanner } from "@/components/shared/AircraftSetupBanner";
 import { DesktopUpdateBanner } from "./DesktopUpdateBanner";
 import { useFleetStore } from "@/stores/fleet-store";
-import { useAuthStore } from "@/stores/auth-store";
-import { releaseGrant } from "@/stores/mqtt-control-grant-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { LocalStorageBanner } from "@/components/ui/local-storage-banner";
+import { WhatsNewButton } from "@/components/whats-new/WhatsNewButton";
 import { useUiStore } from "@/stores/ui-store";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useGcsLocation } from "@/hooks/use-gcs-location";
 import { usePlatform } from "@/hooks/use-platform";
 import { useDisconnectGuard } from "@/hooks/use-disconnect-guard";
 import { DisconnectGuard } from "@/components/fc/shared/DisconnectGuard";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArmedWriteConfirmDialog } from "@/components/indicators/ArmedWriteConfirmDialog";
-import { useConvexAvailable } from "@/hooks/use-convex-available";
 import { cn } from "@/lib/utils";
-import { ChangelogNotificationGate } from "@/components/changelog/ChangelogNotificationGate";
-import { ChangelogBadge } from "@/components/changelog/ChangelogBadge";
 import Link from "next/link";
 
 import { MeshToastBridge } from "@/components/command/MeshToastBridge";
@@ -73,10 +67,6 @@ const CommandPalette = dynamic(
   () => import("@/components/shared/command-palette").then((m) => m.CommandPalette),
   { ssr: false },
 );
-const SignInModal = dynamic(
-  () => import("@/components/auth/SignInModal").then((m) => m.SignInModal),
-  { ssr: false },
-);
 const ConnectDialog = dynamic(
   () => import("@/components/connect/ConnectDialog").then((m) => m.ConnectDialog),
   { ssr: false },
@@ -89,58 +79,6 @@ const DisclaimerGate = dynamic(
   () => import("@/components/onboarding/DisclaimerGate").then((m) => m.DisclaimerGate),
   { ssr: false },
 );
-
-/**
- * User menu with sign-out. Must only mount when ConvexAuthNextjsProvider exists
- * (i.e., when convexAvailable is true), because useAuthActions requires that context.
- */
-function ConvexUserMenu() {
-  const { signOut } = useAuthActions();
-  const user = useAuthStore((s) => s.user);
-  const t = useTranslations("shell");
-  const tAuth = useTranslations("auth");
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  return (
-    <div className="relative">
-      <Tooltip content={user?.email || t("account")} position="bottom">
-        <button
-          onClick={() => setMenuOpen(!menuOpen)}
-          className="w-6 h-6 rounded-full bg-accent-primary/20 text-accent-primary flex items-center justify-center text-[10px] font-semibold uppercase"
-        >
-          {user?.name?.charAt(0) || user?.email?.charAt(0) || "U"}
-        </button>
-      </Tooltip>
-      {menuOpen && (
-        <div className="absolute right-0 top-8 bg-bg-secondary border border-border-default shadow-lg z-50 w-48 py-1">
-          <div className="px-3 py-2 border-b border-border-default">
-            <p className="text-xs text-text-primary font-medium truncate">{user?.name || user?.email}</p>
-            <p className="text-[10px] text-text-tertiary truncate">{user?.email}</p>
-          </div>
-          <button
-            onClick={() => {
-              setMenuOpen(false);
-              // Give up the broker write grant while the session can still
-              // authorise the revoke. After signOut the mutation has no
-              // identity, so this is the only moment the server-side row can be
-              // closed rather than left to lapse on its own hour-long expiry.
-              // The local credential is dropped either way.
-              // A cached signed-in document embeds the session; drop it first.
-              if (typeof navigator !== "undefined") {
-                navigator.serviceWorker?.controller?.postMessage({ type: "clear-documents" });
-              }
-              if (signOut) void releaseGrant().finally(() => signOut());
-            }}
-            className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary hover:bg-bg-primary transition-colors"
-          >
-            <LogOut size={12} />
-            {tAuth("signOut")}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function CommandShell({ children }: { children: React.ReactNode }) {
   useGcsLocation();
@@ -188,11 +126,8 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   const setDemoMode = useSettingsStore((s) => s.setDemoMode);
   const alertCount = useFleetStore((s) => s.alerts.filter((a) => !a.acknowledged).length);
 
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const convexAvailable = useConvexAvailable();
   const immersiveMode = useUiStore((s) => s.immersiveMode);
   const exitImmersiveMode = useUiStore((s) => s.exitImmersiveMode);
-  const [signInOpen, setSignInOpen] = useState(false);
   const hasHydrated = useSettingsStore((s) => s._hasHydrated);
   const onboarded = useSettingsStore((s) => s.onboarded);
   // Shell modals wait while a cockpit is on screen or a vehicle is armed.
@@ -208,13 +143,6 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
   // selection timer that must outlive the close.
   const [connectMounted, setConnectMounted] = useState(false);
   if ((connectOpen || pairOpen) && !connectMounted) setConnectMounted(true);
-
-  // Listen for sign-in requests from AuthGate and other components
-  useEffect(() => {
-    const handler = () => setSignInOpen(true);
-    window.addEventListener("open-signin", handler);
-    return () => window.removeEventListener("open-signin", handler);
-  }, []);
 
   // Route changes requested by non-component code (the MCP activity row "jump"
   // + the auto-navigate follow bridge) ride a CustomEvent, pushed here where
@@ -246,9 +174,6 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
 
       {/* Disclaimer gate for existing users who haven't accepted yet */}
       {shellModalsAllowed && hasHydrated && onboarded && !disclaimerCurrent && <DisclaimerGate />}
-
-      {/* Changelog "What's New" notification modal */}
-      {shellModalsAllowed && <ChangelogNotificationGate />}
 
       {/* Armed-state parameter write confirmation dialog */}
       <ArmedWriteConfirmDialog />
@@ -318,8 +243,8 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
             </button>
           </Tooltip>
 
-          {/* Community */}
-          <ChangelogBadge />
+          {/* Read-only release notes */}
+          <WhatsNewButton />
 
           {/* Discord */}
           <Tooltip content={t("joinDiscord")} position="bottom">
@@ -383,29 +308,11 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
             </Link>
           </Tooltip>
           </div>
-
-          {/* Auth — sign in or user menu (far right) */}
-          {isAuthenticated && convexAvailable ? (
-            <ConvexUserMenu />
-          ) : (
-            <Tooltip content={t("signInForSync")} position="bottom">
-              <button
-                onClick={() => setSignInOpen(true)}
-                className="flex items-center gap-1 text-[10px] text-text-tertiary hover:text-text-secondary transition-colors"
-              >
-                <CloudOff size={10} />
-                <span className="hidden sm:inline">{t("localOnly")}</span>
-              </button>
-            </Tooltip>
-          )}
         </div>
       </header>}
 
       {/* Local storage warning banner */}
-      {!immersiveMode && <LocalStorageBanner onSignIn={() => setSignInOpen(true)} />}
-
-      {/* Sign-in modal */}
-      {signInOpen && <SignInModal open={signInOpen} onClose={() => setSignInOpen(false)} />}
+      {!immersiveMode && <LocalStorageBanner />}
 
       {/* Connect dialog */}
       {connectMounted && <ConnectDialog />}
@@ -441,7 +348,6 @@ export function CommandShell({ children }: { children: React.ReactNode }) {
           <SlcanModeBanner />
           {!immersiveMode && <AircraftSetupBanner />}
           {!immersiveMode && <DesktopUpdateBanner />}
-          {!immersiveMode && <PluginCrashBanner />}
           {children}
         </div>
         {!immersiveMode && <RightRail />}

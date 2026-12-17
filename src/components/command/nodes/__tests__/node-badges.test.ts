@@ -27,7 +27,6 @@ const LABELS: NodeBadgeLabels = {
 function node(over: Partial<FleetNodeEntry> = {}): FleetNodeEntry {
   return {
     _id: "node:n1",
-    userId: "u",
     deviceId: "n1",
     name: "Node 1",
     apiKey: "",

@@ -165,7 +165,7 @@ export function NodeActionsMenu({
           variant="danger"
           onConfirm={() => {
             setConfirmingUnpair(false);
-            void unpair(node._id, { convexId: node.convexId ?? null, name: node.name });
+            void unpair(node._id, { name: node.name });
           }}
           onCancel={() => setConfirmingUnpair(false)}
         />

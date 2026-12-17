@@ -47,6 +47,8 @@ export const DEMO_MESH_HEALTH: MeshHealth = {
   selected_gateway: "aa:bb:cc:00:11:01",
   partition: false,
   mesh_id: "ados-mesh-01",
+  carrier: "raw",
+  mesh_iface: "adosmesh0",
 };
 
 /** batman-adv neighbours as the agent reports them: `last_seen_ms` is the

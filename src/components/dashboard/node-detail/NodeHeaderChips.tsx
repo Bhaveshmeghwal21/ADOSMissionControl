@@ -9,17 +9,13 @@
  * - `NodeConnectChip` keeps this node's agent connected (`useNodeConnect`) and
  *   shows when the last connect failed. It reads the fleet node list, which is
  *   rebuilt on every registry update (FC telemetry rate).
- * - `NodeAuthorityChip` shows whether this browser may command the node. Its
- *   notice ages on the shared 1 Hz clock.
  * - `NodeSimChip` marks a node whose agent reports it runs against a simulator.
  * @license GPL-3.0-only
  */
 
 import { useTranslations } from "next-intl";
 import { PlugZap } from "lucide-react";
-import { StatusDot } from "@/components/ui/status-dot";
 import { useFleetNodes } from "@/hooks/use-fleet-nodes";
-import { useNodeControlAuthorityNotice } from "@/hooks/use-node-control-authority";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
@@ -47,27 +43,6 @@ export function NodeConnectChip({ focusDeviceId }: { focusDeviceId: string | nul
       >
         {t("retryConnect")}
       </button>
-    </span>
-  );
-}
-
-/**
- * Whether this browser may publish FC frames to THIS node. Surfaced on the
- * header rather than inside one tab, because every tab that writes to the
- * vehicle rides the same lane. Separate from liveness: a node can be online
- * and uncommandable at the same time.
- */
-export function NodeAuthorityChip({ droneId }: { droneId: string }) {
-  const authority = useNodeControlAuthorityNotice(droneId);
-  if (!authority.show) return null;
-  return (
-    <span
-      className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-status-warning/40 bg-status-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-status-warning"
-      title={authority.detail}
-    >
-      <StatusDot status={authority.level} size="xs" label={authority.detail} />
-      {authority.label}
-      <span className="sr-only">{authority.detail}</span>
     </span>
   );
 }

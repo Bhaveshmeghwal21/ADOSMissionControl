@@ -1,9 +1,9 @@
 /**
  * @license GPL-3.0-only
  *
- * A drone-bound plugin install is changed on that drone's agent first; when
- * that agent is not the attached one, nothing is written (the cloud record
- * must not drift from what the drone runs).
+ * The plugin detail page reads and changes the plugin on its node's agent
+ * only: with no reachable agent it says not found, a removal goes to the
+ * agent, and the node's stop reason is shown when it has one.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -11,40 +11,46 @@ import { NextIntlClientProvider } from "next-intl";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 
 import messages from "../../../../../locales/en.json";
+import type { PluginAgentManifestDetail } from "@/lib/agent/plugin-client-types";
 import PluginDetailPage from "../[id]/page";
 
 const toast = vi.fn();
-const removeMutation = vi.fn(async () => undefined);
-const agentRemove = vi.fn(async () => undefined);
-const node = { attached: false };
+const push = vi.fn();
+const agentRemove = vi.fn(async (_id: string) => undefined);
+const node = { attached: true };
+const detail: { current: PluginAgentManifestDetail } = { current: makeDetail(null) };
+
+function makeDetail(failureReason: string | null): PluginAgentManifestDetail {
+  return {
+    install: {
+      plugin_id: "com.example.thermal",
+      version: "1.0.0",
+      source: "registry",
+      source_uri: null,
+      signer_id: null,
+      manifest_hash: "abcdef0123456789abcdef",
+      status: "enabled",
+      revocation_pending: false,
+      failure_reason: failureReason,
+      installed_at: 0,
+      enabled_at: null,
+      permissions: {},
+    },
+    manifest: {
+      id: "com.example.thermal",
+      version: "1.0.0",
+      name: "Thermal",
+      risk: "low",
+      halves: ["agent"],
+      permissions: [],
+    },
+  } as unknown as PluginAgentManifestDetail;
+}
 
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: "install-1" }),
-  useSearchParams: () => new URLSearchParams(),
-  useRouter: () => ({ push: vi.fn() }),
-}));
-vi.mock("convex/react", () => ({ useMutation: () => removeMutation }));
-const installQuery: { state: "ready" | "skipped" | "error" | "loading" } = { state: "ready" };
-const INSTALL = {
-  install: {
-    name: "Thermal",
-    version: "1.0.0",
-    pluginId: "com.example.thermal",
-    droneId: "dev-1",
-    status: "enabled",
-    source: "registry",
-    halves: ["agent"],
-    installedAt: 0,
-    manifestHash: "abcdef0123456789abcdef",
-  },
-  permissions: [],
-};
-vi.mock("@/hooks/use-convex-skip-query", () => ({
-  useConvexSkipQuery: () => undefined,
-  useConvexSkipQueryState: () =>
-    installQuery.state === "ready"
-      ? { data: INSTALL, state: "ready" }
-      : { data: undefined, state: installQuery.state },
+  useParams: () => ({ id: "com.example.thermal" }),
+  useSearchParams: () => new URLSearchParams("device=dev-1"),
+  useRouter: () => ({ push }),
 }));
 vi.mock("@/components/command/settings/use-node-direct-agent", () => ({
   useNodeDirectAgent: () =>
@@ -52,89 +58,62 @@ vi.mock("@/components/command/settings/use-node-direct-agent", () => ({
 }));
 vi.mock("@/lib/agent/plugin-client", () => ({
   PluginAgentClient: class {
+    get = async () => detail.current;
     remove = agentRemove;
   },
 }));
-const lanRows: { current: Array<{ plugin_id: string; failure_reason?: string | null }> | null } = {
-  current: null,
-};
-vi.mock("@/hooks/use-node-plugin-list", () => ({
-  useNodePluginList: (deviceId: string | null) => (deviceId === "dev-1" ? lanRows.current : null),
+vi.mock("@/components/plugins/PluginSettingsSections", () => ({
+  PluginSettingsSections: () => null,
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ toast }) }));
 
-async function removeViaDialog() {
-  render(
-    <NextIntlClientProvider locale="en" messages={messages}>
-      <PluginDetailPage />
-    </NextIntlClientProvider>,
-  );
-  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-  const buttons = screen.getAllByRole("button", { name: "Remove" });
+async function renderPage() {
   await act(async () => {
-    fireEvent.click(buttons[buttons.length - 1]);
+    render(
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PluginDetailPage />
+      </NextIntlClientProvider>,
+    );
   });
 }
 
-describe("PluginDetailPage · remove", () => {
-  beforeEach(() => {
-    toast.mockReset();
-    removeMutation.mockClear();
-    agentRemove.mockClear();
-  });
+beforeEach(() => {
+  toast.mockReset();
+  push.mockReset();
+  agentRemove.mockClear();
+  node.attached = true;
+  detail.current = makeDetail(null);
+});
 
-  it("removes nothing when the install's drone agent is not attached", async () => {
+describe("PluginDetailPage", () => {
+  it("shows not found with the back link when no agent is reachable", async () => {
     node.attached = false;
-    await removeViaDialog();
-    expect(removeMutation).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith(messages.plugins.needsNodeAgent, "error");
-  });
-
-  it("removes on the drone first, then the cloud record", async () => {
-    node.attached = true;
-    await removeViaDialog();
-    expect(agentRemove).toHaveBeenCalledWith("com.example.thermal");
-    expect(removeMutation).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("PluginDetailPage · failure reason", () => {
-  function renderPage() {
-    render(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <PluginDetailPage />
-      </NextIntlClientProvider>,
-    );
-  }
-
-  it("shows the reason the node stopped the plugin", () => {
-    lanRows.current = [
-      { plugin_id: "com.example.other", failure_reason: "signer_revoked" },
-      { plugin_id: "com.example.thermal", failure_reason: "tampered: agent/x.py digest mismatch" },
-    ];
-    renderPage();
-    expect(screen.getByText(messages.plugins.detail.field.failureReason)).toBeTruthy();
-    expect(screen.getByText("tampered: agent/x.py digest mismatch")).toBeTruthy();
-    expect(screen.queryByText("signer_revoked")).toBeNull();
-  });
-
-  it("shows no reason row for a plugin that has not failed", () => {
-    lanRows.current = [{ plugin_id: "com.example.thermal", failure_reason: null }];
-    renderPage();
-    expect(screen.queryByText(messages.plugins.detail.field.failureReason)).toBeNull();
-  });
-});
-
-describe("PluginDetailPage without cloud data", () => {
-  it.each(["skipped", "error"] as const)("a %s query shows not found with the back link, not Loading", (state) => {
-    installQuery.state = state;
-    render(
-      <NextIntlClientProvider locale="en" messages={messages}>
-        <PluginDetailPage />
-      </NextIntlClientProvider>,
-    );
+    await renderPage();
     expect(screen.queryByText(messages.plugins.detail.loading)).toBeNull();
     expect(screen.getByText(messages.plugins.detail.notFound)).toBeTruthy();
-    installQuery.state = "ready";
+  });
+
+  it("removes the plugin on the node's agent", async () => {
+    await renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    const buttons = screen.getAllByRole("button", { name: "Remove" });
+    await act(async () => {
+      fireEvent.click(buttons[buttons.length - 1]);
+    });
+    expect(agentRemove).toHaveBeenCalledWith("com.example.thermal");
+    expect(push).toHaveBeenCalledWith("/config/plugins");
+  });
+
+  it("shows the reason the node stopped the plugin", async () => {
+    detail.current = makeDetail("tampered: agent/x.py digest mismatch");
+    await renderPage();
+    expect(screen.getByText(messages.plugins.detail.field.failureReason)).toBeTruthy();
+    expect(screen.getByText("tampered: agent/x.py digest mismatch")).toBeTruthy();
+  });
+
+  it("shows no reason row for a plugin that has not failed", async () => {
+    await renderPage();
+    expect(screen.getByText("Thermal")).toBeTruthy();
+    expect(screen.queryByText(messages.plugins.detail.field.failureReason)).toBeNull();
   });
 });

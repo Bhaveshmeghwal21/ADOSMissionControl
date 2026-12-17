@@ -138,7 +138,7 @@ export default function CesiumScene({
   buildingsEnabled = false,
   terrainExaggeration = 1,
 }: CesiumSceneProps) {
-  // SimulationViewer already resolves Convex token → env-var fallback before passing in.
+  // SimulationViewer resolves the token from NEXT_PUBLIC_CESIUM_ION_TOKEN before passing it in.
   const effectiveToken = cesiumToken;
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<CesiumViewer | null>(null);

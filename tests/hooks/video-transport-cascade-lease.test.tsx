@@ -20,13 +20,10 @@ import { useAgentConnectionStore } from "@/stores/agent-connection";
 
 const startStream =
   vi.fn<(url: string, signal: AbortSignal | undefined, apiKey: string | null) => Promise<MediaStream>>();
-const startStreamViaMqttSignaling = vi.fn();
 const stopStream = vi.fn(async () => {});
 
 vi.mock("@/lib/video/webrtc-client", () => ({
   startStream: (...args: Parameters<typeof startStream>) => startStream(...args),
-  startStreamViaMqttSignaling: (...args: unknown[]) =>
-    startStreamViaMqttSignaling(...args),
   stopStream: () => stopStream(),
 }));
 
@@ -74,7 +71,6 @@ describe("cascade session holds", () => {
     const { unmount } = renderHook(() =>
       useVideoTransportCascade({
         agentWhepUrl: WHEP,
-        cloudDeviceId: null,
         transportMode: "off",
         videoEl: el,
         retryKey: 0,
@@ -94,7 +90,6 @@ describe("cascade session holds", () => {
     const { unmount } = renderHook(() =>
       useVideoTransportCascade({
         agentWhepUrl: WHEP,
-        cloudDeviceId: null,
         transportMode: "auto",
         videoEl: el,
         retryKey: 0,
@@ -111,7 +106,6 @@ describe("cascade session holds", () => {
     const { unmount } = renderHook(() =>
       useVideoTransportCascade({
         agentWhepUrl: WHEP,
-        cloudDeviceId: null,
         transportMode: "auto",
         videoEl: null,
         retryKey: 0,
@@ -128,7 +122,6 @@ describe("cascade session holds", () => {
     const { result, unmount } = renderHook(() =>
       useVideoTransportCascade({
         agentWhepUrl: WHEP,
-        cloudDeviceId: null,
         transportMode: "lan-whep",
         videoEl: el,
         retryKey: 0,
@@ -150,7 +143,6 @@ describe("cascade session holds", () => {
     const { result, unmount } = renderHook(() =>
       useVideoTransportCascade({
         agentWhepUrl: WHEP,
-        cloudDeviceId: null,
         transportMode: "lan-whep",
         videoEl: el,
         retryKey: 0,
@@ -173,7 +165,6 @@ describe("cascade WHEP credential", () => {
     return renderHook(() =>
       useVideoTransportCascade({
         agentWhepUrl,
-        cloudDeviceId: null,
         transportMode: "lan-whep",
         videoEl: el,
         retryKey: 0,

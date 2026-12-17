@@ -1,14 +1,14 @@
 /**
  * @module video/webrtc-client
  * @description Barrel re-export of the WebRTC video stream client. The
- * per-flow modules (LAN WHEP, MQTT-relayed P2P), the SEI receiver
+ * LAN WHEP flow, the SEI receiver
  * worker plumbing, the stats poller and jitter-buffer control loop, the
  * recording surface, and the shared session registry live under
  * `src/lib/video/webrtc/`.
  *
  * Connects to a mediamtx server via WHEP for low-latency H.264/H.265
  * video. Provides:
- * - Stream acquisition and release (LAN-direct + MQTT-relayed P2P), deduped
+ * - Stream acquisition and release (LAN-direct WHEP), deduped
  *   by stream identity so the surfaces that render the same feed share one
  *   connection instead of closing each other's
  * - MediaRecorder for local capture of the displayed stream
@@ -24,7 +24,6 @@
  */
 
 export { startStream } from "./webrtc/whep-flow";
-export { startStreamViaMqttSignaling } from "./webrtc/mqtt-flow";
 export {
   isStreamActive,
   setVideoElement,
@@ -35,7 +34,6 @@ export { captureScreenshot, startRecording, stopRecording } from "./webrtc/recor
 // Session ownership. `sessionSnapshot` is the diagnostics view of who holds
 // the shared stream and how many negotiations it took.
 export {
-  mqttSessionKey,
   sessionSnapshot,
   whepSessionKey,
   type SessionSnapshot,
@@ -47,12 +45,6 @@ export { currentJitterTargetMs } from "./webrtc/stats-tracker";
 
 // Re-exports of the helpers that the cascade hook + tests pull off the
 // same module today.
-//
-// `detectTransportFromUrl` is gone: it classified a WHEP URL as `lan-whep` or
-// `cloud-whep`, had no caller but this re-export, and `cloud-whep` is no
-// longer a transport. The active transport comes from the cascade mode that
-// dialled, which is authoritative — the hostname heuristic mis-classified a
-// tunnelled LAN URL anyway.
 export {
   abortable,
   checkAborted,

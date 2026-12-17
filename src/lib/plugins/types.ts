@@ -1,6 +1,6 @@
 /**
  * Plugin host types. Shared by the bridge, the iframe host, the slot
- * registry, and Convex client wrappers.
+ * registry, and the agent plugin client wrappers.
  */
 
 import type { GcsCapability } from "./capabilities";
@@ -27,7 +27,7 @@ export type PluginSource =
   | "registry"
   | "builtin"
   // Reported via the agent heartbeat for installs the operator made
-  // directly from the agent webapp at port 8080 with no Convex row
+  // directly from the agent webapp at port 8080 with no GCS record
   // backing them. Surfaces in the per-drone Plugins list with no
   // trust signals (signing context lives on the agent, not the GCS).
   | "agent_webapp";
@@ -184,7 +184,7 @@ export type NodeSurfaceGroup = (typeof NODE_SURFACE_GROUPS)[number];
 
 /**
  * One normalized `gcsContributes` row: the shape both install sources (the
- * Convex install row and the local agent detail) project a manifest's slot
+ * local install record and the node agent detail) project a manifest's slot
  * contributions into, and every per-node reader consumes.
  *
  * `section` / `after` / `setupFor` place a `node.agent.page` in the Agent

@@ -13,10 +13,10 @@
  *
  * So every field here is sourced per node:
  *
- *  - `protocol`  the node's own command sink (LAN or cloud relay).
+ *  - `protocol`  the node's own command sink (LAN, tailnet or radio relay).
  *  - `armState` / `flightMode`  the node's own telemetry, read through the same
- *    merged view the board's display cells consume: the live stream a
- *    cloud-paired node publishes over MQTT first, the heartbeat row's snapshot
+ *    merged view the board's display cells consume: the live telemetry stream
+ *    first, the status row's snapshot
  *    (the LAN poll) as fallback. Reading only one map would blind the gate to
  *    exactly the nodes the other lane serves.
  *  - `availableModes`  the node's own live FC connection's mode table when the
@@ -262,7 +262,7 @@ export function buildSkillContextForNode(
   }
 
   const fleet = useCommandFleetStore.getState();
-  const status = fleet.cloudStatuses[node.deviceId];
+  const status = fleet.nodeStatuses[node.deviceId];
   // A boolean armed flag is the proof that this node's flight-controller state
   // is actually being read — and it only stays proof while the node carries a
   // current FC reading. Both telemetry maps persist a node's last value after

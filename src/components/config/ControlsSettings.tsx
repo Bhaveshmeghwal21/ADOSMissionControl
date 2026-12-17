@@ -50,6 +50,7 @@ import {
 import { useInputStore } from "@/stores/input-store";
 import { CalibrationCard, ClashedSkills, PrefsRow, ReplayTourRow, TestRow } from "./ControlsSettingsCards";
 import { ActionPicker } from "./ActionPicker";
+import { RcTransmitterCard } from "./RcTransmitterCard";
 import { layoutLeaderLabels } from "./leader-labels";
 
 type Art = { viewBox: number[]; stroke_width: number; paths: { id: string; d: string; role: string }[] };
@@ -387,12 +388,12 @@ export function ControlsSettings() {
 
       <ClashedSkills />
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      {pad.rc ? <RcTransmitterCard target="browser" /> : <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <div className="flex-1">
           <ControllerDrawing generic={generic} bindings={draft} conflicts={conflictControls} selected={selected} onSelect={setSelected} />
         </div>
         {selected && <ControlSheet control={selected} draft={draft} setDraft={setDraft} onClose={() => setSelected(null)} />}
-      </div>
+      </div>}
 
       <div className="flex flex-wrap items-center gap-2">
         <button

@@ -233,14 +233,15 @@ describe("pair failure matrix", () => {
     }
   });
 
-  it("names cloud relay only for an off-LAN Mission Control, and last", () => {
+  it("offers the tailnet only for an off-LAN Mission Control, and last", () => {
     const message = copyFor({ status: 0, servedRemotely: true }).message;
     const lower = message.toLowerCase();
-    expect(lower).toContain("cloud relay");
+    expect(lower).toContain("tailscale");
+    expect(lower).not.toContain("cloud relay");
     // Local-first ordering: the same-network options are offered before the
-    // relay, so the LAN stays the advertised path.
+    // tailnet, so the LAN stays the advertised path.
     expect(lower.indexOf("same network")).toBeGreaterThan(-1);
-    expect(lower.indexOf("same network")).toBeLessThan(lower.indexOf("cloud relay"));
+    expect(lower.indexOf("same network")).toBeLessThan(lower.indexOf("tailscale"));
   });
 
   it("carries the agent's own fault sentence on a 5xx", () => {
@@ -256,16 +257,6 @@ describe("pair failure matrix", () => {
     const { message } = copyFor({ status: 500, detail: null });
     expect(message).toContain("no reason given");
     expect(message).not.toMatch(/:\s*\./);
-  });
-
-  it("a code pair that found no LAN agent points at the LAN, not the relay", () => {
-    // Rule: `Invalid pairing code` on a local-mode agent means pair locally.
-    const message = (t as unknown as (
-      key: string,
-      values?: Record<string, string | number>,
-    ) => string)("codeNoLanMatchError", { hint: "" });
-    expect(message.toLowerCase()).not.toContain("cloud relay");
-    expect(message).toContain("hostname or IP");
   });
 
   it("reads a proxy refusal from the response header, not from the body", () => {

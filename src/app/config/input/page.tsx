@@ -15,6 +15,7 @@ import { BluetoothPairModal } from "@/components/hardware/BluetoothPairModal";
 import { ControllersSection } from "@/components/hardware/ControllersSection";
 import { SkillBindingsSection } from "@/components/config/SkillBindingsSection";
 import { ControlsSettings } from "@/components/config/ControlsSettings";
+import { RcTransmitterCard } from "@/components/config/RcTransmitterCard";
 import { PageIntro } from "@/components/hardware/PageIntro";
 import { HintChip } from "@/components/hardware/HintChip";
 import { Button } from "@/components/ui/button";
@@ -184,7 +185,7 @@ export default function InputDevicesPage() {
                               </div>
                             </td>
                             <td className="px-3 py-2 text-text-secondary">
-                              {formatDeviceType(dev.name, dev.type)}
+                              {dev.family === "rc_transmitter" ? ti("rcTransmitter") : formatDeviceType(dev.name, dev.type)}
                             </td>
                             <td className="px-3 py-2 text-text-secondary">{formatType(dev.type)}</td>
                             <td className="px-3 py-2">
@@ -216,6 +217,11 @@ export default function InputDevicesPage() {
                     </tbody>
                   </table>
                   </div>
+                </div>
+              )}
+              {gamepads.devices.some((d) => d.device_id === gamepads.primary_id && d.family === "rc_transmitter") && (
+                <div className="mt-4">
+                  <RcTransmitterCard target="station" />
                 </div>
               )}
             </section>

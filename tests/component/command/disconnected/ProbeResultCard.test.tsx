@@ -34,10 +34,6 @@ const {
   reconcileHostMock: vi.fn(),
 }));
 
-vi.mock("convex/react", () => ({
-  useMutation: () => wipePairMock,
-}));
-
 vi.mock("@/lib/agent/local-pair-client", async () => {
   const actual = await vi.importActual<
     typeof import("@/lib/agent/local-pair-client")
@@ -100,7 +96,6 @@ function probe(overrides: Partial<ProbeResult> = {}): ProbeResult {
     version: "0.25.0",
     board: "Raspberry Pi 4B",
     paired: false,
-    pairingCode: "TEST12",
     mdnsHost: "ados-abc123.local",
     profile: "drone",
     role: null,
@@ -149,7 +144,7 @@ describe("ProbeResultCard", () => {
     );
     fireEvent.click(getByText(/Pair locally/));
     await waitFor(() => {
-      expect(onPaired).toHaveBeenCalledWith("abc123", "connected");
+      expect(onPaired).toHaveBeenCalledWith("abc123");
     });
     expect(addNodeMock).toHaveBeenCalledTimes(1);
     expect(addNodeMock.mock.calls[0][0].apiKey).toBe("ados_k");

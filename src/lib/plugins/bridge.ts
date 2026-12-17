@@ -7,7 +7,7 @@
  * contentWindow. Schema, method, token and capability checks and handler
  * dispatch are the dispatcher's, shared with the inline host.
  *
- * The bridge itself does not call any agent or Convex functions; the
+ * The bridge itself does not call any agent functions; the
  * caller wires handlers per method. Keeping the bridge handler-agnostic
  * makes it trivial to test.
  */
@@ -98,7 +98,7 @@ export interface BridgeOptions {
    *     grant/revoke takes effect without re-mounting the bridge).
    *
    * The function form is preferred when the caller's capability set
-   * is reactive (Convex query, Zustand selector, etc).
+   * is reactive (agent poll, Zustand selector, etc).
    */
   grantedCapabilities:
     | ReadonlySet<string>

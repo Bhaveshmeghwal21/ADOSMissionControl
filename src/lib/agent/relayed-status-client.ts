@@ -5,9 +5,10 @@
  * identity snapshots the ground station has cached from the drones it relays
  * over the WFB auxiliary lane.
  *
- * Local-first: on an HTTPS origin the call routes through Mission
- * Control's own `/api/lan-pair/relayed-status` server proxy to dodge the
- * browser's mixed-content guard; on HTTP / Electron the direct fetch is kept.
+ * Routing follows the target (`viaSameOriginProxy`): an https or loopback
+ * station, a Local Network Access target, or any station from a plain page is
+ * fetched direct; a plain-HTTP station a secure page cannot fetch rides Mission
+ * Control's own `/api/lan-pair/relayed-status` proxy.
  *
  * The agent route recomputes freshness against its own clock and drops a
  * stale peer's status block itself (see `gs_relayed_status.rs`), so this
@@ -21,6 +22,9 @@
  *
  * @license GPL-3.0-only
  */
+
+import { normaliseHost } from "@/lib/agent/local-pair/transport";
+import { nodeFetchInit, viaSameOriginProxy } from "@/lib/nodes/target-reach";
 
 /** One relayed peer's identity and (when fresh) status, as the route emits it. */
 export interface RelayedPeerStatus {
@@ -161,11 +165,9 @@ export async function fetchRelayedStatus(
   host: string,
   apiKey: string | null,
 ): Promise<RelayedStatusResponse> {
-  const isHttps =
-    typeof window !== "undefined" && window.location.protocol === "https:";
-
+  const base = normaliseHost(host);
   try {
-    if (isHttps) {
+    if (viaSameOriginProxy(base)) {
       const res = await fetch("/api/lan-pair/relayed-status", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -176,14 +178,14 @@ export async function fetchRelayedStatus(
       return parseResponse(await res.text());
     }
 
-    const base = host.startsWith("http") ? host : `http://${host}:8080`;
     const headers: Record<string, string> = { Accept: "application/json" };
     if (apiKey) headers["X-ADOS-Key"] = apiKey;
-    const res = await fetch(`${base}/api/v1/ground-station/relayed/status`, {
+    const url = `${base}/api/v1/ground-station/relayed/status`;
+    const res = await fetch(url, nodeFetchInit(url, {
       method: "GET",
       headers,
       signal: AbortSignal.timeout(6000),
-    });
+    }));
     if (!res.ok) return EMPTY;
     return parseResponse(await res.text());
   } catch {

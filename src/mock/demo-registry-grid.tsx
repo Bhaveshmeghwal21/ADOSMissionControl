@@ -2,7 +2,7 @@
 
 /**
  * @module DemoRegistryGrid
- * @description The demo-mode registry catalog. The live grid is Convex-backed
+ * @description The demo-mode registry catalog. The live grid reads the public registry
  * and unreachable under `npm run demo`, so this renders a small fixture of
  * representative extensions and opens the same install / detail pop-up against
  * their parsed manifests — letting the operator explore the full pop-up surface

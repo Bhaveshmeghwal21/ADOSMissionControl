@@ -228,8 +228,8 @@ export interface InstallManifestSummary {
 }
 
 /** Origin of the archive being installed. Drives transport selection
- * inside the dialog: a `file` source uses the multipart endpoint (or
- * Convex storage on failover); a `registry` source hands the canonical
+ * inside the dialog: a `file` source uses the multipart endpoint; a
+ * `registry` source hands the canonical
  * URL + SHA-256 pin to the agent's install-from-URL endpoint. */
 export type InstallSource =
   | { kind: "file"; file: File; manifestHash: string }
@@ -242,13 +242,12 @@ export type InstallSource =
     };
 
 /** Minimal shape the dialog needs from its target. Accepts both
- * `PairedDrone` from the pairing store and `FleetDrone` when the
+ * a local node record and `FleetDrone` when the
  * caller maps one into the other. */
 export interface InstallTargetDrone {
-  /** Convex row id when the drone is paired through the cloud store,
-   * or a stable client-side id when it isn't. */
+  /** Stable client-side id for the drone. */
   _id: string;
-  /** Wire-level device id used by the agent and the cloud relay. */
+  /** Wire-level device id used by the agent. */
   deviceId: string;
   /** Display name shown in the modal chrome. */
   name: string;

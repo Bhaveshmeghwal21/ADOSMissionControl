@@ -8,6 +8,10 @@
  *   cloud deletes survive the restore;
  * - the recordings index merges by `id`, keeping local entries, and only
  *   lists recordings whose telemetry the backup actually carried;
+ * - paired nodes (present only when the backup was made with them) merge by
+ *   `deviceId`: a node not saved here is added; a node already saved here
+ *   keeps its address and key (the newest working pair), taking only the
+ *   tailnet address when it has none;
  * - every other store (settings, operator, registries, working state) is
  *   replaced by the backup's value.
  *
@@ -19,7 +23,8 @@ import type JSZip from "jszip";
 import { get as idbGet, set as idbSet } from "idb-keyval";
 import type { FlightRecord } from "../types";
 import type { TelemetryRecording } from "../telemetry-recorder";
-import { BACKUP_STORE_KEYS } from "./exporter";
+import { BACKUP_STORE_KEYS, LOCAL_NODES_ENTRY } from "./exporter";
+import { useLocalNodesStore, type LocalNode } from "@/stores/local-nodes-store";
 
 /** Archive filenames → IDB keys, the same set the exporter writes. */
 const STORE_MAP: Record<string, string> = Object.fromEntries(
@@ -40,6 +45,7 @@ export interface ImportResult {
   storesRestored: number;
   recordsMerged: number;
   recordingsRestored: number;
+  nodesRestored: number;
   errors: string[];
 }
 
@@ -72,6 +78,7 @@ export async function importBackup(file: File): Promise<ImportResult> {
     storesRestored: 0,
     recordsMerged: 0,
     recordingsRestored: 0,
+    nodesRestored: 0,
     errors: [],
   };
 
@@ -199,5 +206,37 @@ export async function importBackup(file: File): Promise<ImportResult> {
     }
   }
 
+  const nodesEntry = zip.file(`stores/${LOCAL_NODES_ENTRY}`);
+  if (nodesEntry) {
+    try {
+      const data: unknown = JSON.parse(await nodesEntry.async("text"));
+      if (!Array.isArray(data)) throw new Error("not a node list");
+      result.nodesRestored = mergeNodes(data);
+    } catch (err) {
+      result.errors.push(`Failed to restore ${LOCAL_NODES_ENTRY}: ${(err as Error).message}`);
+    }
+  }
+
   return result;
+}
+
+/** Merge backed-up nodes into this browser's nodes by `deviceId` (see the
+ * module comment). Returns how many nodes were added or updated. */
+function mergeNodes(incoming: unknown[]): number {
+  const store = useLocalNodesStore.getState();
+  let changed = 0;
+  for (const raw of incoming) {
+    if (typeof raw !== "object" || raw === null) continue;
+    const node = raw as LocalNode;
+    if (!node.deviceId || !node.hostname || !node.apiKey) continue;
+    const existing = useLocalNodesStore.getState().nodes.find((n) => n.deviceId === node.deviceId);
+    if (!existing) {
+      store.addNode(node);
+      changed++;
+    } else if (!existing.tailnetUrl && node.tailnetUrl) {
+      store.setNodeTailnetUrl(node.deviceId, node.tailnetUrl);
+      changed++;
+    }
+  }
+  return changed;
 }

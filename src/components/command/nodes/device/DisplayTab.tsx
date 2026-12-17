@@ -14,7 +14,7 @@
 import { useTranslations } from "next-intl";
 import { LocalDisplayCard } from "@/components/hardware/LocalDisplayCard";
 import { HdmiKioskCard } from "@/components/hardware/HdmiKioskCard";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { LcdPagePreview } from "@/components/hardware/LcdPagePreview";
 import { LcdRemoteControl } from "@/components/hardware/LcdRemoteControl";
 import { LcdThemeToggle } from "@/components/hardware/LcdThemeToggle";
@@ -38,7 +38,7 @@ export function DisplayTab({ nodeDeviceId }: DisplayTabProps) {
     return (
       <div className="flex flex-col">
         <PageIntro title={t("title")} description={t("description")} />
-        <CloudModeLimitedNotice feature="display" />
+        <LinkUpPlaceholder variant="loading" />
       </div>
     );
   }

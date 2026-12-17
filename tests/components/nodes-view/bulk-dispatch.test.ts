@@ -96,7 +96,7 @@ function seedReachable(nodes: SkillTargetNode[]): void {
   // so each node needs a telemetry snapshot, a fresh heartbeat timestamp and
   // fcConnected to be commandable at all.
   useCommandFleetStore.setState({
-    cloudStatuses: Object.fromEntries(
+    nodeStatuses: Object.fromEntries(
       nodes.map((n) => [
         n.deviceId,
         {
@@ -112,7 +112,7 @@ function seedReachable(nodes: SkillTargetNode[]): void {
 
 beforeEach(() => {
   useLocalNodesStore.setState({ nodes: [] });
-  useCommandFleetStore.setState({ cloudStatuses: {} } as never);
+  useCommandFleetStore.setState({ nodeStatuses: {} } as never);
   useSkillConfirmStore.setState({ pending: null });
 });
 
@@ -149,7 +149,7 @@ describe("dispatchSkillForNodes", () => {
     const nodes = nodesFor("offline");
     useLocalNodesStore.setState({ nodes: nodes.map((n) => lanNode(n.deviceId)) });
     useCommandFleetStore.setState({
-      cloudStatuses: Object.fromEntries(
+      nodeStatuses: Object.fromEntries(
         nodes.map((n) => [
           n.deviceId,
           {

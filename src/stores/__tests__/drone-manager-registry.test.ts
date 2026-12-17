@@ -57,7 +57,7 @@ async function makeDrone(): Promise<{
 /** The projected fleet rows from the current registry state. */
 function projectedRows() {
   const nodes = useNodeRegistryStore.getState().nodes;
-  return selectFleetDrones({ nodes, cloudStatuses: {}, now: Date.now() });
+  return selectFleetDrones({ nodes, nodeStatuses: {}, now: Date.now() });
 }
 
 beforeEach(() => {

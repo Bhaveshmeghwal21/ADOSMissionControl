@@ -34,7 +34,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import { isDemoMode } from "@/lib/utils";
 import {
   configAccessFrom,
@@ -119,7 +118,6 @@ export function useNodeConfig(
   // Subscribed (not read imperatively) so a pair/unpair mid-session
   // re-resolves the transport without a remount.
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,10 +144,7 @@ export function useNodeConfig(
   // arrays: both stores replace their arrays on every presence stamp and every
   // cloud-sync update, and a memo keyed on the arrays re-fetched the whole
   // config (across the aux radio, for a relayed drone) on each one.
-  const proxyTarget = resolveConfigProxyTarget(nodeDeviceId, {
-    localNodes,
-    pairedDrones,
-  });
+  const proxyTarget = resolveConfigProxyTarget(nodeDeviceId, { localNodes });
   const proxyHost = proxyTarget?.host ?? null;
   const proxyApiKey = proxyTarget?.apiKey ?? null;
   const access = useMemo(

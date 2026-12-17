@@ -45,8 +45,7 @@ export interface CommandTelemetrySnapshot {
  * One WFB peer a node reports it is linked to. A ground node can relay more
  * than one drone, so its status carries a `linkedPeers[]` list. The LAN
  * status also carries the freshest peer as the scalar
- * `peerDeviceId`/`peerRssiDbm`, derived from the same list; the cloud
- * heartbeat carries only the list.
+ * `peerDeviceId`/`peerRssiDbm`, derived from the same list.
  */
 export interface LinkedPeer {
   /** The peer's stable agent device id (from the decoded WFB PresenceBeacon). */
@@ -61,7 +60,7 @@ export interface LinkedPeer {
   seenAtUnix?: number | null;
 }
 
-export interface CommandCloudStatus {
+export interface CommandNodeStatus {
   deviceId: string;
   version?: string;
   uptimeSeconds?: number;
@@ -134,24 +133,21 @@ export interface CommandCloudStatus {
     publicUrls?: string[];
   };
   telemetry?: CommandTelemetrySnapshot;
-  // WFB radio snapshot (camelCase). Cloud path: the cmd_droneStatus row
-  // carries it verbatim. LAN path: copied from /api/status/full. Kept as
-  // a loose record so both sources fit without coupling to a strict type;
-  // the fleet hook normalizes it before display.
+  // WFB radio snapshot (camelCase), copied from /api/status/full. Kept as a
+  // loose record so every status source fits without coupling to a strict
+  // type; the fleet hook normalizes it before display.
   radio?: Record<string, unknown> | null;
   /** Air-side camera discovery state ("ready" | "missing" | "error").
-   * Forwarded from the LAN-direct `/api/status/full` (the cloud path
-   * maps cameraState through the capability store). Undefined / null until
+   * Forwarded from the LAN-direct `/api/status/full`. Undefined / null until
    * reported. */
   cameraState?: string | null;
   /** Air-side USB camera recovery state from the LAN-direct status.
    * Undefined until reported. */
   cameraUsbRecovery?: CameraUsbRecovery;
-  // ── Cloud-only display pills ────────────────────────────────────
-  // These are denormalized onto the heartbeat by the cloud bridge and
-  // surfaced as fleet-card badges by the projection selector. They are NOT
+  // ── Display pills ────────────────────────────────────────────────
+  // Surfaced as fleet-card badges by the projection selector. They are NOT
   // FC telemetry, so they live here (keyed by deviceId) rather than in the
-  // node registry's FC sub-state — a cloud tick that carries them can never
+  // node registry's FC sub-state — a status tick that carries them can never
   // overwrite live flight data.
   /** Local panel attached over the 40-pin header ("spi-lcd" | "hdmi" | "none"). */
   attachedDisplayType?: "spi-lcd" | "hdmi" | "none";
@@ -178,17 +174,17 @@ export interface CommandCloudStatus {
 export type StreamedTelemetry = CommandTelemetrySnapshot & { receivedAt: number };
 
 interface CommandFleetState {
-  cloudStatuses: Record<string, CommandCloudStatus>;
+  nodeStatuses: Record<string, CommandNodeStatus>;
   telemetryByDeviceId: Record<string, StreamedTelemetry>;
   /** Replace the whole map. Use when one source owns every row in the
-   * cloudStatuses table (legacy single-bridge contract). */
-  setCloudStatuses: (rows: CommandCloudStatus[]) => void;
+   * nodeStatuses table (legacy single-bridge contract). */
+  setNodeStatuses: (rows: CommandNodeStatus[]) => void;
   /** Merge rows by deviceId. Use when multiple bridges co-own rows
-   * (e.g. the Convex cloud bridge plus the LAN local-node bridge). */
-  upsertCloudStatuses: (rows: CommandCloudStatus[]) => void;
+   * (e.g. the LAN local-node bridge plus the relayed-drone bridge). */
+  upsertNodeStatuses: (rows: CommandNodeStatus[]) => void;
   /** Remove rows by deviceId. Use when a node disappears from a
    * bridge's ownership set (unpaired, fleet refresh dropped it). */
-  removeCloudStatuses: (deviceIds: string[]) => void;
+  removeNodeStatuses: (deviceIds: string[]) => void;
   /** Record a streamed snapshot, stamped with its arrival time. */
   setTelemetry: (deviceId: string, telemetry: CommandTelemetrySnapshot) => void;
   /** Drop streamed telemetry for these devices (their stream closed). */
@@ -207,30 +203,30 @@ function withoutKeys<V>(
 }
 
 export const useCommandFleetStore = create<CommandFleetState>((set) => ({
-  cloudStatuses: {},
+  nodeStatuses: {},
   telemetryByDeviceId: {},
 
-  setCloudStatuses(rows) {
+  setNodeStatuses(rows) {
     set({
-      cloudStatuses: Object.fromEntries(rows.map((row) => [row.deviceId, row])),
+      nodeStatuses: Object.fromEntries(rows.map((row) => [row.deviceId, row])),
     });
   },
 
-  upsertCloudStatuses(rows) {
+  upsertNodeStatuses(rows) {
     if (rows.length === 0) return;
     set((state) => ({
-      cloudStatuses: {
-        ...state.cloudStatuses,
+      nodeStatuses: {
+        ...state.nodeStatuses,
         ...Object.fromEntries(rows.map((row) => [row.deviceId, row])),
       },
     }));
   },
 
-  removeCloudStatuses(deviceIds) {
+  removeNodeStatuses(deviceIds) {
     if (deviceIds.length === 0) return;
     set((state) => {
-      const statuses = withoutKeys(state.cloudStatuses, deviceIds);
-      return statuses ? { cloudStatuses: statuses } : state;
+      const statuses = withoutKeys(state.nodeStatuses, deviceIds);
+      return statuses ? { nodeStatuses: statuses } : state;
     });
   },
 
@@ -251,6 +247,6 @@ export const useCommandFleetStore = create<CommandFleetState>((set) => ({
   },
 
   clear() {
-    set({ cloudStatuses: {}, telemetryByDeviceId: {} });
+    set({ nodeStatuses: {}, telemetryByDeviceId: {} });
   },
 }));

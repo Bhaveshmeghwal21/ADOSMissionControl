@@ -8,9 +8,11 @@ import type {
   DisplayConfig,
   DisplayUpdate,
   GamepadList,
+  GroundInputState,
   PeripheralDetail,
   PeripheralListResponse,
 } from "./types";
+import type { RcSettings } from "@/lib/input/rc-transmitter";
 import { gsRequest, type RequestContext } from "./request";
 
 // --- Display ---
@@ -78,6 +80,24 @@ export function setPrimaryGamepad(
   return gsRequest(ctx, "/api/v1/ground-station/gamepads/primary", {
     method: "PUT",
     body: JSON.stringify({ device_id: deviceId }),
+  });
+}
+
+/** The station's native pad input: its controller, the RC transmitter setup
+ * (`rc`) and why the radio's arm switch is refused (`rc_arm_block`). */
+export function getGroundInput(ctx: RequestContext): Promise<GroundInputState> {
+  return gsRequest<GroundInputState>(ctx, "/api/v1/ground-station/input");
+}
+
+/** Store the station's RC transmitter setup. A setup the station refuses is
+ * a 422 whose `detail.error.message` names the rule it broke. */
+export function setGroundRc(
+  ctx: RequestContext,
+  rc: RcSettings,
+): Promise<{ ok: true; rc: RcSettings }> {
+  return gsRequest(ctx, "/api/v1/ground-station/input/rc", {
+    method: "PUT",
+    body: JSON.stringify(rc),
   });
 }
 

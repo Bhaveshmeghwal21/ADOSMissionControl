@@ -15,10 +15,7 @@ vi.mock("@/lib/utils", async (orig) => ({
   ...(await orig<typeof import("@/lib/utils")>()),
   isDemoMode: () => true,
 }));
-vi.mock("@/hooks/use-convex-skip-query", () => ({ useConvexSkipQuery: () => undefined }));
-vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) => sel({ isAuthenticated: false }),
-}));
+
 vi.mock("@/stores/local-plugin-installs-store", () => ({
   useLocalPluginInstallsStore: (sel: (s: { installs: unknown[] }) => unknown) => sel({ installs: [] }),
 }));

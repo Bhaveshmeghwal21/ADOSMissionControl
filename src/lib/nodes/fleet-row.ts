@@ -25,6 +25,6 @@ export function resolveFleetRowId(node: string): string | null {
   if (fleet.some((d) => d.id === target)) return target;
   const nid = nodeIdForDevice(target);
   if (fleet.some((d) => d.id === nid)) return nid;
-  const match = fleet.find((d) => d.cloudDeviceId === target);
+  const match = fleet.find((d) => d.directDeviceId === target);
   return match ? match.id : null;
 }

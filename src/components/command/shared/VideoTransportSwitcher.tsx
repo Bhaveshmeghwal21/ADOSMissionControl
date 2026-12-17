@@ -6,15 +6,12 @@
  *
  * Replaces the passive transport pill in VideoFeedCard. Lets users:
  *   - See which transport is currently active and at what latency
- *   - Pick "Auto" (cascade LAN → P2P MQTT) or pin to a specific mode
+ *   - Pick "Auto" or pin to a specific mode
  *   - View per-mode health (green = ok, blue = testing, yellow = unknown,
  *     red = failed, gray = unavailable)
  *   - Hover failed modes for diagnostic tooltip with attempt stage + code
  *   - Trigger a retry from the failed state
  *   - Select "Off" to disable video entirely
- *
- * Cloud WHEP and Cloud MSE modes are not in the option list; the dropdown
- * re-introduces them as soon as those paths land.
  *
  * The dropdown renders inside the parent video container (containerRef
  * prop) so it stays inside fullscreen.
@@ -33,7 +30,7 @@ import {
 } from "@/stores/video-store";
 import { useSettingsStore } from "@/stores/settings-store";
 
-type TransportMode = "auto" | "lan-whep" | "p2p-mqtt" | "off";
+type TransportMode = "auto" | "lan-whep" | "off";
 
 interface Props {
   /** Active transport reported by the cascade hook */
@@ -44,8 +41,6 @@ interface Props {
   cascadeError: string | null;
   /** Callback to bump retryKey in the parent (re-run cascade) */
   onRetry: () => void;
-  /** Whether the agent has paired (enables P2P MQTT option) */
-  hasPairedAgent: boolean;
   /** Whether the agent has a reachable LAN WHEP URL (enables LAN option) */
   hasLanWhep: boolean;
   /**
@@ -65,7 +60,6 @@ interface Props {
 
 const TRANSPORT_LABELS: Record<VideoTransport, string> = {
   "lan-whep": "LAN DIRECT",
-  "p2p-mqtt": "P2P MQTT",
   "off": "OFF",
   "unknown": "—",
 };
@@ -102,7 +96,6 @@ function pillDotColor(
   if (state === "failed") return "bg-status-error";
   if (state === "connected") {
     if (transport === "lan-whep") return "bg-status-success";
-    if (transport === "p2p-mqtt") return "bg-status-warning";
     if (transport === "off") return "bg-text-tertiary";
     return "bg-accent-primary";
   }
@@ -110,7 +103,7 @@ function pillDotColor(
 }
 
 // Keyboard nav uses option indices in this fixed order
-const DROPDOWN_OPTIONS: TransportMode[] = ["auto", "lan-whep", "p2p-mqtt", "off"];
+const DROPDOWN_OPTIONS: TransportMode[] = ["auto", "lan-whep", "off"];
 
 export function VideoTransportSwitcher(props: Props) {
   const tq = useTranslations("command.videoTransportSwitcher");
@@ -119,7 +112,6 @@ export function VideoTransportSwitcher(props: Props) {
     cascadeState,
     cascadeError,
     onRetry,
-    hasPairedAgent,
     hasLanWhep,
     agentVideoState,
     retryDelaySec,
@@ -179,18 +171,14 @@ export function VideoTransportSwitcher(props: Props) {
       } else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         const mode = DROPDOWN_OPTIONS[focusedIdx];
-        // Skip unavailable modes (LAN with no URL, P2P with no pairing)
-        const available =
-          mode === "auto" ||
-          mode === "off" ||
-          (mode === "lan-whep" && hasLanWhep) ||
-          (mode === "p2p-mqtt" && hasPairedAgent);
+        // Skip LAN when there is no URL to dial.
+        const available = mode !== "lan-whep" || hasLanWhep;
         if (available) selectMode(mode);
       }
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
-  }, [open, focusedIdx, hasLanWhep, hasPairedAgent, selectMode]);
+  }, [open, focusedIdx, hasLanWhep, selectMode]);
 
   // Reset keyboard focus to current mode when dropdown opens
   useEffect(() => {
@@ -258,7 +246,6 @@ export function VideoTransportSwitcher(props: Props) {
           mode={transportMode}
           activeTransport={activeTransport}
           transportHealth={transportHealth}
-          hasPairedAgent={hasPairedAgent}
           hasLanWhep={hasLanWhep}
           agentVideoStopped={agentVideoStopped}
           focusedIdx={focusedIdx}
@@ -278,7 +265,6 @@ interface DropdownProps {
   mode: TransportMode;
   activeTransport: VideoTransport;
   transportHealth: Record<VideoTransport, TransportHealth>;
-  hasPairedAgent: boolean;
   hasLanWhep: boolean;
   agentVideoStopped: boolean;
   focusedIdx: number;
@@ -293,7 +279,6 @@ function DropdownPanel(props: DropdownProps) {
     mode,
     activeTransport,
     transportHealth,
-    hasPairedAgent,
     hasLanWhep,
     agentVideoStopped,
     focusedIdx,
@@ -317,7 +302,7 @@ function DropdownPanel(props: DropdownProps) {
       role="menu"
     >
       <Option
-        label={tk("autoBestOfLANP2P")}
+        label={tk("auto")}
         selected={mode === "auto"}
         active={mode === "auto"}
         available
@@ -336,21 +321,11 @@ function DropdownPanel(props: DropdownProps) {
         onClick={() => hasLanWhep && onSelect("lan-whep")}
       />
       <Option
-        label="P2P MQTT"
-        selected={mode === "p2p-mqtt"}
-        active={activeTransport === "p2p-mqtt"}
-        available={hasPairedAgent}
-        unavailableReason="Agent not paired"
-        health={transportHealth["p2p-mqtt"]}
-        focused={focusedIdx === 2}
-        onClick={() => hasPairedAgent && onSelect("p2p-mqtt")}
-      />
-      <Option
         label={tk("off")}
         selected={mode === "off"}
         active={mode === "off"}
         available
-        focused={focusedIdx === 3}
+        focused={focusedIdx === 2}
         onClick={() => onSelect("off")}
       />
       {/* Agent video service status footer. Surfaces "agent video service

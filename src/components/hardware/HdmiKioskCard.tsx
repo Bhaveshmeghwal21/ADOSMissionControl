@@ -20,7 +20,6 @@ import { MonitorPlay } from "lucide-react";
 import { useAgentCapabilitiesStore } from "@/stores/agent-capabilities";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import {
   directClientForNode,
   getConfigViaAccess,
@@ -74,7 +73,6 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
   const storeClient = useAgentConnectionStore((s) => s.client);
   const attachedDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
   const t = useTranslations("hardware.hdmiKiosk");
   const { toast } = useToast();
 
@@ -93,11 +91,8 @@ export function HdmiKioskCard({ nodeDeviceId, relayReach }: HdmiKioskCardProps) 
   const reach = useStableRelayReach(relayReach);
   const access = useMemo(
     () =>
-      resolveConfigAccess(nodeClient, nodeDeviceId, reach, {
-        localNodes,
-        pairedDrones,
-      }),
-    [nodeClient, nodeDeviceId, reach, localNodes, pairedDrones],
+      resolveConfigAccess(nodeClient, nodeDeviceId, reach, { localNodes }),
+    [nodeClient, nodeDeviceId, reach, localNodes],
   );
 
   // Kiosk target URL editor state.

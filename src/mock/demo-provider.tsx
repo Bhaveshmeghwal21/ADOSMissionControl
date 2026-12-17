@@ -15,8 +15,9 @@ import { useDroneManager } from "@/stores/drone-manager";
 import { useAgentConnectionStore } from "@/stores/agent-connection";
 import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { usePairingStore } from "@/stores/pairing-store";
+import { useDemoFleetStore } from "@/stores/demo-fleet-store";
 import { clearDemoNodeCommands } from "@/mock/demo-node-commands";
-import { useCommandFleetStore, type CommandCloudStatus } from "@/stores/command-fleet-store";
+import { useCommandFleetStore, type CommandNodeStatus } from "@/stores/command-fleet-store";
 import { useNodeRegistryStore } from "@/stores/node-registry";
 import { useGroundStationStore } from "@/stores/ground-station-store";
 import { setMockAgentOverride } from "@/mock/agent/client";
@@ -116,9 +117,9 @@ export function DemoProvider() {
 
     // Auto-connect the agent store in demo mode
     useAgentConnectionStore.getState().connect("mock://demo");
-    usePairingStore.getState().setPairedDrones(DEMO_AGENTS);
+    useDemoFleetStore.getState().setAgents(DEMO_AGENTS);
     // Delta-04 and Golf-07 are also paired over the LAN, so the Nodes board
-    // shows the local-first `lan` reach kind alongside cloud.
+    // shows the `lan` reach kind.
     seedDemoLanNodes(Date.now());
 
     // Seed the profile-specific stores the ground-station overview reads (the
@@ -131,20 +132,20 @@ export function DemoProvider() {
 
     const updateCommandFleetDemo = () => {
       const now = Date.now();
-      const statuses: CommandCloudStatus[] = DEMO_AGENTS.map((agent, index) =>
+      const statuses: CommandNodeStatus[] = DEMO_AGENTS.map((agent, index) =>
         buildDemoStatus(agent, index, now),
       );
       // Upsert (not replace) so any funneled relayed-drone rows the
       // transitive-enrollment bridge writes into this same store survive
       // each 2s tick rather than being wiped and re-added.
       // The demo roster is fixed, so nothing needs the replace semantics.
-      useCommandFleetStore.getState().upsertCloudStatuses(statuses);
+      useCommandFleetStore.getState().upsertNodeStatuses(statuses);
       for (const status of statuses) {
         if (status.telemetry) {
           useCommandFleetStore.getState().setTelemetry(status.deviceId, status.telemetry);
         }
       }
-      usePairingStore.getState().setPairedDrones(
+      useDemoFleetStore.getState().setAgents(
         DEMO_AGENTS.map((agent) => ({ ...agent, lastSeen: now })),
       );
       // Re-seed the focused node's agent-system status/resources so the
@@ -172,6 +173,7 @@ export function DemoProvider() {
       useDroneManager.getState().clear();
       useFleetStore.getState().clearAlerts();
       usePairingStore.getState().clear();
+      useDemoFleetStore.getState().clear();
       // Surgical: drop only the demo LAN nodes, never a real fleet's.
       clearDemoLanNodes();
       clearDemoNodeCommands();

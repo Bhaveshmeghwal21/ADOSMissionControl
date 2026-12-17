@@ -17,7 +17,7 @@ import {
   safeJson,
   shouldUseProxy,
 } from "./transport";
-import { loopbackInit } from "@/lib/nodes/loopback";
+import { nodeFetchInit } from "@/lib/nodes/target-reach";
 import { pairFailureFromResponse } from "./failure-copy";
 
 /** Hit ``/api/pairing/info`` and return the agent identity.
@@ -33,6 +33,9 @@ import { pairFailureFromResponse } from "./failure-copy";
 export async function probeAgent(
   rawHost: string,
   signal?: AbortSignal,
+  /** A key this browser already holds for the node (a shared node link);
+   * sent as `X-ADOS-Key` so the agent answers for that key. */
+  apiKey?: string,
 ): Promise<ProbeResult> {
   const host = normaliseHost(rawHost);
   if (!host) {
@@ -79,7 +82,7 @@ export async function probeAgent(
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify({ host }),
+        body: JSON.stringify(apiKey ? { host, apiKey } : { host }),
         signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
       });
     } catch (e) {
@@ -101,9 +104,12 @@ export async function probeAgent(
       const url = `${host}/api/pairing/info`;
       resp = await fetch(
         url,
-        loopbackInit(url, {
+        nodeFetchInit(url, {
           method: "GET",
-          headers: { Accept: "application/json" },
+          headers: {
+            Accept: "application/json",
+            ...(apiKey ? { "X-ADOS-Key": apiKey } : {}),
+          },
           signal: withTimeoutSignal(FETCH_TIMEOUT_MS, signal ?? null),
         }),
       );
@@ -140,7 +146,6 @@ export async function probeAgent(
       (body.radio_peer_device_id as string).length > 0
         ? (body.radio_peer_device_id as string)
         : null,
-    pairingCode: (body.pairing_code as string | undefined) ?? undefined,
     ownerId: (body.owner_id as string | undefined) ?? undefined,
     pairedAt: (body.paired_at as number | undefined) ?? undefined,
     mdnsHost: String(body.mdns_host ?? ""),

@@ -36,9 +36,6 @@ export function RadioPanel() {
   const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const hasAgent = Boolean(agentUrl);
 
-  const wfbFailoverState = useAgentCapabilitiesStore(
-    (s) => s.wfbFailoverState,
-  );
   const radioStackState = useAgentCapabilitiesStore(
     (s) => s.radioStackState,
   );
@@ -46,7 +43,10 @@ export function RadioPanel() {
   const { withArmedOverride, armedOverrideDialog } = useArmedOverrideConfirm();
   const [calibrateOpen, setCalibrateOpen] = useState(false);
 
-  const { wfbTxPowerDbm, wfbTxReadbackDbm, pollError } = useLinkHealthPoll(agentUrl, apiKey);
+  const { wfbTxPowerDbm, wfbTxReadbackDbm, radioPath, pollError } = useLinkHealthPoll(
+    agentUrl,
+    apiKey,
+  );
   const {
     hostname,
     receiverName,
@@ -102,11 +102,9 @@ export function RadioPanel() {
     bindSession,
     bindBusy,
     unpairBusy,
-    retryBusy,
     handleRetryPairStatus,
     handleOpenLocalBind,
     handleUnpair,
-    handleRetryLocal,
   } = useRadioPairActions(agentUrl, apiKey, withArmedOverride);
   const { calibrationSweep, calibrationMeasure, calibrationLastGood } = useRadioCalibration(
     agentUrl,
@@ -173,6 +171,8 @@ export function RadioPanel() {
         fecLost={fecLost}
         driver={driver}
         iface={iface}
+        radioBackend={radioPath.backend}
+        radiodVersion={radioPath.radiodVersion}
         snrDb={snrDb}
         noiseDbm={noiseDbm}
         lossPercent={lossPercent}
@@ -220,9 +220,6 @@ export function RadioPanel() {
         unpairBusy={unpairBusy}
         onOpenLocalBind={handleOpenLocalBind}
         onUnpair={handleUnpair}
-        wfbFailoverState={wfbFailoverState}
-        onRetryLocal={handleRetryLocal}
-        retryBusy={retryBusy}
       />
 
       <TxPowerCard

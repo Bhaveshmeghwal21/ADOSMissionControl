@@ -47,4 +47,9 @@ export interface WfbConfig {
   /** TX power measured back from the PHY after the last apply; null when
    *  the radio has not measured it. */
   tx_power_readback_dbm: number | null;
+  /** The radio path: `kernel` (monitor mode) or `userspace` (the radio driver
+   *  daemon); null when the radio has not reported it. */
+  backend?: string | null;
+  /** The radio driver daemon's version when it drives the radio. */
+  radiod_version?: string | null;
 }

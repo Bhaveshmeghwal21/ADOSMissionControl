@@ -19,15 +19,10 @@ import type {
   AggregatePoint,
   HealthzResponse,
   LoggingRow,
-  PushResult,
   SessionRow,
   StatsResponse,
 } from "@/lib/agent/agent-client/logging";
 import type { AgentClient } from "@/lib/agent/client";
-
-/** Lifecycle of an explicit, operator-triggered cloud push. `pending` means
- * the agent accepted the request but the cloud export has not confirmed. */
-export type PushState = "idle" | "pushing" | "pending" | "done" | "error";
 
 /** Filters applied to the log table. `level` is a minimum level. */
 export interface BlackBoxFilters {
@@ -74,11 +69,6 @@ interface BlackBoxState {
   loadingMore: boolean;
   exporting: boolean;
   lastUpdatedAt: number | null;
-  /** State of an explicit cloud push. Local-first: nothing pushes unless the
-   * operator triggers it; a never-pushed agent is correct, not broken. */
-  pushState: PushState;
-  lastPushResult: PushResult | null;
-  pushError: string | null;
 }
 
 interface BlackBoxActions {
@@ -95,10 +85,6 @@ interface BlackBoxActions {
    * a filename + blob the caller hands to the browser, or null when the
    * surface is unavailable. */
   exportWindow: () => Promise<{ filename: string; blob: Blob } | null>;
-  /** Explicitly push the current selection + filters to the paired cloud
-   * account. Operator-only — never called from a filter / selection / refresh
-   * path. Returns the ack on success, null on failure (with `pushError` set). */
-  pushWindow: () => Promise<PushResult | null>;
   /** Point the store at a node's client. A different client resets every
    * field and loads the new node's store; the same client is a no-op. */
   attach: (client: AgentClient | null) => void;
@@ -126,9 +112,6 @@ const initialState: BlackBoxState = {
   loadingMore: false,
   exporting: false,
   lastUpdatedAt: null,
-  pushState: "idle",
-  lastPushResult: null,
-  pushError: null,
 };
 
 export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
@@ -301,34 +284,6 @@ export const useBlackBoxStore = create<BlackBoxStore>((set, get) => ({
       return { filename: `ados-blackbox${label}-${stamp}.${ext}`, blob };
     } catch {
       if (get().client === client) set({ exporting: false });
-      return null;
-    }
-  },
-
-  async pushWindow() {
-    const { client, selectedSessionId } = get();
-    if (!client) {
-      set({ pushState: "error", pushError: "push_unavailable" });
-      return null;
-    }
-    set({ pushState: "pushing", pushError: null });
-    try {
-      // The push route scopes by session only; the table's level, text and
-      // source filters have no push equivalent.
-      const result = await client.logging.pushWindow({
-        session: selectedSessionId ?? undefined,
-      });
-      if (get().client === client) {
-        set({
-          pushState: result.pending ? "pending" : "done",
-          lastPushResult: result,
-          pushError: null,
-        });
-      }
-      return result;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (get().client === client) set({ pushState: "error", pushError: message });
       return null;
     }
   },

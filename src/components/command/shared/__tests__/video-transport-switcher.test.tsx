@@ -18,7 +18,6 @@ function renderWith(agentVideoState: string) {
       cascadeState="connecting"
       cascadeError={null}
       onRetry={vi.fn()}
-      hasPairedAgent
       hasLanWhep
       agentVideoState={agentVideoState}
       retryDelaySec={0}

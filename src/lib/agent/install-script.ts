@@ -21,7 +21,6 @@ export interface AgentInstallOptions {
   /** The installer normalizes the `ground-station` spelling; every other
    * profile passes through as spelled. */
   profile?: KnownNodeProfile;
-  pairCode?: string;
   channel?: "stable" | "edge";
   version?: string;
   upgrade?: boolean;
@@ -33,7 +32,6 @@ export function buildAgentInstallCommand(o: AgentInstallOptions = {}): string {
   if (o.profile) args.push("--profile", o.profile);
   if (o.channel) args.push("--channel", o.channel);
   if (o.version) args.push("--version", o.version);
-  if (o.pairCode) args.push("--pair", o.pairCode);
   const base = `curl -fsSL ${AGENT_INSTALL_SCRIPT_URL} | sudo bash`;
   return args.length > 0 ? `${base} -s -- ${args.join(" ")}` : base;
 }

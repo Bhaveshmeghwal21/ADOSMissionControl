@@ -4,7 +4,7 @@
  * @module nodes/NodeStatusHoverCard
  * @description The profile-aware status card shown when the operator hovers a
  * whole sidebar node row (not just a badge). It reads the honest per-node
- * `CommandCloudStatus` (keyed by deviceId) and renders only what is logical for
+ * `CommandNodeStatus` (keyed by deviceId) and renders only what is logical for
  * the node's profile:
  *   - drone            → flight-controller link + onboard-computer (SBC) status,
  *                        or an "add a companion" hint on an FC-only drone.
@@ -22,7 +22,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   useCommandFleetStore,
-  type CommandCloudStatus,
+  type CommandNodeStatus,
 } from "@/stores/command-fleet-store";
 import type { FleetNodeEntry } from "@/hooks/use-fleet-nodes";
 import type { StatusLevel } from "@/lib/status-level";
@@ -132,7 +132,7 @@ function fcLinkState(status: {
 }
 
 export function NodeStatusHoverCard({ node }: { node: FleetNodeEntry }) {
-  const status = useCommandFleetStore((s) => s.cloudStatuses[node.deviceId]);
+  const status = useCommandFleetStore((s) => s.nodeStatuses[node.deviceId]);
   const profile = agentEffProfile(node.profile);
   const live = droneLiveness(node);
 
@@ -208,7 +208,7 @@ function RelayReachSection({
   status,
 }: {
   node: FleetNodeEntry;
-  status: CommandCloudStatus | undefined;
+  status: CommandNodeStatus | undefined;
 }) {
   const t = useTranslations("nodeConsole");
   const gsName = useReachedViaName(node.reachedVia);
@@ -241,7 +241,7 @@ function DroneBody({
   total,
 }: {
   node: FleetNodeEntry;
-  status: CommandCloudStatus | undefined;
+  status: CommandNodeStatus | undefined;
   running: number;
   total: number;
 }) {
@@ -338,7 +338,7 @@ function GroundStationBody({
   hasHostMetrics,
 }: {
   node: FleetNodeEntry;
-  status: CommandCloudStatus | undefined;
+  status: CommandNodeStatus | undefined;
   running: number;
   total: number;
   hasHostMetrics: boolean;
@@ -401,7 +401,7 @@ function HostBody({
 }: {
   label: string;
   node: FleetNodeEntry;
-  status: CommandCloudStatus | undefined;
+  status: CommandNodeStatus | undefined;
   running: number;
   total: number;
   hasHostMetrics: boolean;

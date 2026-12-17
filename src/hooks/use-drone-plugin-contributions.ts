@@ -3,8 +3,7 @@
 /**
  * @module use-drone-plugin-contributions
  * @description Per-drone plugin tab HEADER hook. Reads the enabled
- * plugin install rows for one drone from
- * `cmdPlugins.listForDeviceWithDetail` and projects each row's
+ * plugin install rows for one drone from its agent and projects each row's
  * `gcsContributes` entries whose `slot === "node.detail.tab"` into a
  * stable sorted array of tab headers.
  *
@@ -19,18 +18,14 @@
  *
  * In demo mode the hook returns a mock contribution set from
  * `src/mock/mock-plugins.ts` so the per-drone Plugins tab and the
- * dynamic plugin tabs render without a Convex backend.
+ * dynamic plugin tabs render without a node.
  *
  * @license GPL-3.0-only
  */
 
 import { useMemo } from "react";
-import { api } from "../../convex/_generated/api";
-import { parseParameterContributions } from "@/lib/plugins/parameters/parse";
 
 import { isDemoMode } from "@/lib/utils";
-import { useConvexSkipQuery } from "@/hooks/use-convex-skip-query";
-import { useAuthStore } from "@/stores/auth-store";
 import { useLocalAgentPlugins } from "@/hooks/use-local-agent-plugins";
 import { useDemoModule } from "@/lib/demo/load";
 import {
@@ -49,7 +44,7 @@ import type { PluginParameter } from "@/lib/plugins/parameters/schema";
  * grants) is composed by `PluginHostProvider` keyed by deviceId.
  */
 export interface DronePluginContribution {
-  /** Install row id from `cmd_pluginInstalls._id`. Stable per drone. */
+  /** Install row id the agent reports. Stable per drone. */
   installId: string;
   /** Reverse-DNS plugin id from the manifest. */
   pluginId: string;
@@ -76,9 +71,7 @@ export interface DronePluginContribution {
 }
 
 /**
- * One live install row, the shape both sources (the cloud
- * `cmdPlugins:listForDeviceWithDetail` query and the local agent detail)
- * are projected into. Every row is a live contribution candidate; its
+ * One live install row, projected from the node's agent detail. Every row is a live contribution candidate; its
  * `gcsContributes` carries the denormalised slot contributions.
  */
 export interface InstallDetailRow {
@@ -91,46 +84,18 @@ export interface InstallDetailRow {
 }
 
 /**
- * The live (enabled / running) plugin install rows for one node, from
- * whichever source is active: the Convex query when signed in, the node's
- * own agent detail when signed out. Null until that source resolves, and
+ * The live (enabled / running) plugin install rows for one node, from the
+ * node's own agent detail. Null until the agent answers, and
  * when `agentId` is falsy. Demo mode is the caller's concern: each reader
  * substitutes its own mock set.
  */
 export function useLiveInstallRows(
   agentId: string | undefined,
 ): InstallDetailRow[] | null {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
-  const installs = useConvexSkipQuery(api.cmdPlugins.listForDeviceWithDetail, {
-    args: agentId ? { deviceId: agentId } : undefined,
-    enabled: isAuthenticated && Boolean(agentId),
-  });
-
-  // Local-first source: when signed out, the agent's own
-  // /plugins detail is the source of truth, exactly as Convex is in cloud
-  // mode. Returns null in cloud/demo mode, so the cloud branch wins there.
   const localDetail = useLocalAgentPlugins(agentId ?? null);
 
   return useMemo(() => {
     if (!agentId) return null;
-    // Both sources land in the same row shape, both already narrowed to
-    // enabled / running installs: the cloud `listForDeviceWithDetail` filters
-    // server-side, the local source reads only the node's live installs. The
-    // cloud row stores parameters as loosely-typed JSON, so it is narrowed
-    // through the manifest parser the local path already went through.
-    if (isAuthenticated) {
-      return installs
-        ? installs.map((r) => ({
-            installId: String(r.installId),
-            pluginId: r.pluginId,
-            version: r.version,
-            name: r.name,
-            gcsContributes: r.gcsContributes,
-            gcsParameters: parseParameterContributions(r.gcsParameters) ?? [],
-          }))
-        : null;
-    }
     return localDetail
       ? localDetail.map((r) => ({
           installId: r.installId,
@@ -141,7 +106,7 @@ export function useLiveInstallRows(
           gcsParameters: r.gcsParameters,
         }))
       : null;
-  }, [agentId, isAuthenticated, installs, localDetail]);
+  }, [agentId, localDetail]);
 }
 
 /** The per-drone tab slot, sourced from the canonical slot list. */
@@ -161,7 +126,7 @@ const NODE_DETAIL_TAB_SLOT: PluginSlotName = "node.detail.tab";
  * strip is unchanged.
  *
  * Empty array when `agentId` is falsy, in demo mode without matching
- * mock data, or before the Convex query resolves.
+ * mock data, or before the agent answers.
  */
 export function useDronePluginContributions(
   agentId: string | undefined,
@@ -176,7 +141,7 @@ export function useDronePluginContributions(
 
     // Demo mode short-circuits to the static mock contribution set so
     // the Plugins tab and the dynamic plugin tabs are observable
-    // without a Convex backend or a real agent.
+    // without a real agent.
     if (demo) {
       return sortContributions(
         (demoPlugins?.getDemoDronePluginContributions(agentId) ?? []).filter((c) =>
@@ -185,8 +150,7 @@ export function useDronePluginContributions(
       );
     }
 
-    // Before either source resolves (Convex query pending, or the agent
-    // fetch in flight) we have no rows yet.
+    // Before the agent answers we have no rows yet.
     if (!rows) return [];
 
     // Project each row's `gcsContributes` entries that target the per-drone

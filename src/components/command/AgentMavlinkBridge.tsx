@@ -9,8 +9,8 @@
  * leaving a node's page releases the focus, yet the planner, the fleet and
  * every route still need the vehicle.
  *
- * Each session is dialled through `dialAgentFc` (ticketed WebSocket, bare
- * WebSocket, then the cloud relay), handed to DroneManager.addDrone() — which
+ * Each session is dialled through `dialAgentFc` (ticketed WebSocket, then
+ * bare WebSocket), handed to DroneManager.addDrone() — which
  * activates telemetry, config panels, mission planning and flight commands —
  * and, whenever it is missing, re-dialled every 3 s with no cap
  * (`agent-fc-supervisor`).
@@ -25,7 +25,6 @@ import { useAgentSystemStore } from "@/stores/agent-system-store";
 import { onUnexpectedDisconnect } from "@/stores/drone-manager";
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
 import { useCommandFleetStore } from "@/stores/command-fleet-store";
-import { useMqttControlGrantStore } from "@/stores/mqtt-control-grant-store";
 import { isDemoMode } from "@/lib/utils";
 import { AgentFcSupervisor } from "./agent-fc-supervisor";
 
@@ -35,11 +34,9 @@ export function AgentMavlinkBridge() {
   const nodeDeviceId = useAgentConnectionStore((s) => s.nodeDeviceId);
   const mavlinkUrl = useAgentConnectionStore((s) => s.mavlinkUrl);
   const agentUrl = useAgentConnectionStore((s) => s.agentUrl);
-  const cloudDeviceId = useAgentConnectionStore((s) => s.cloudDeviceId);
   const status = useAgentSystemStore((s) => s.status);
   const lanNodes = useLocalNodesStore((s) => s.nodes);
-  const lanStatuses = useCommandFleetStore((s) => s.cloudStatuses);
-  const grantEpoch = useMqttControlGrantStore((s) => s.credentialEpoch);
+  const lanStatuses = useCommandFleetStore((s) => s.nodeStatuses);
 
   const supervisorRef = useRef<AgentFcSupervisor | null>(null);
   supervisorRef.current ??= new AgentFcSupervisor();
@@ -56,17 +53,15 @@ export function AgentMavlinkBridge() {
   useEffect(() => {
     // The demo flies its own simulated aircraft; nothing real to dial.
     if (isDemoMode()) return;
-    supervisorRef.current!.reconcile(grantEpoch);
+    supervisorRef.current!.reconcile();
   }, [
     connected,
     nodeDeviceId,
     mavlinkUrl,
     agentUrl,
-    cloudDeviceId,
     status,
     lanNodes,
     lanStatuses,
-    grantEpoch,
   ]);
 
   return null;

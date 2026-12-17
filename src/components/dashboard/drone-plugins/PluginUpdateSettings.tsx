@@ -4,24 +4,26 @@
  * @module PluginUpdateSettings
  * @description Per-plugin update settings drawer. Shown inside the
  * per-drone Plugins tab when the operator clicks an
- * `<UpdateAvailableBadge>` on a plugin card. Shows the auto-update switch,
- * the version pin, and the last registry sweep the agent reported.
+ * `<UpdateAvailableBadge>` on a plugin card. Shows the running and the
+ * newest available version, and turns the agent's registry auto-update for
+ * the plugin on or off through the node's `POST /api/plugins/{id}/auto-update`.
  *
- * Read-only: the agent's auto-update config is edited with the
- * `ados plugin auto-update` CLI on the drone. A value the agent has not
- * reported renders as unknown, never as a default.
+ * The node does not report its current auto-update switch in the plugin
+ * list, so the setting reads as unknown until it is changed here.
  *
  * @license GPL-3.0-only
  */
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { usePluginUpdateStore } from "@/stores/plugin-update-store";
+import { PluginAgentClient } from "@/lib/agent/plugin-client";
+import { resolveLanAgent } from "@/lib/agent/resolve-agent";
 
 interface PluginUpdateSettingsProps {
-  /** Cloud device id of the drone the plugin is installed on. */
+  /** Device id of the drone the plugin is installed on. */
   deviceId: string;
   /** Plugin identifier on the agent. */
   pluginId: string;
@@ -29,13 +31,8 @@ interface PluginUpdateSettingsProps {
   pluginName: string;
   /** Version currently running on the agent. */
   currentVersion: string;
-  /** Whether the agent has auto-update enabled for this plugin; null when the
-   * agent has not reported it. */
-  autoUpdate: boolean | null;
-  /** Whether a version pin holds the plugin; null when not reported. */
-  pinned: boolean | null;
-  /** Epoch ms the agent last ran its registry sweep; null when not reported. */
-  lastUpdateCheckAt: number | null;
+  /** Newer version the agent found, if any. */
+  latestVersion?: string;
   /** Closes the drawer. */
   onClose: () => void;
 }
@@ -45,31 +42,31 @@ export function PluginUpdateSettings({
   pluginId,
   pluginName,
   currentVersion,
-  autoUpdate,
-  pinned,
-  lastUpdateCheckAt,
+  latestVersion,
   onClose,
 }: PluginUpdateSettingsProps) {
   const t = useTranslations("pluginRegistry.autoUpdate.settings");
+  const [autoUpdate, setAutoUpdate] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const lan = resolveLanAgent(deviceId);
 
-  // Surface the pending event for this plugin (if any) so the operator
-  // can confirm which version the badge was pointing at. Reading the
-  // store inline keeps the drawer reactive when a fresh event arrives
-  // mid-session.
-  const pending = usePluginUpdateStore((s) =>
-    s.pendingUpdates.find(
-      (e) => e.deviceId === deviceId && e.pluginId === pluginId,
-    ),
-  );
+  const apply = async (enabled: boolean) => {
+    if (!lan) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const client = new PluginAgentClient(lan.agentUrl, lan.apiKey);
+      setAutoUpdate(await client.setAutoUpdate(pluginId, enabled));
+    } catch (err) {
+      setError(t("setFailed", { error: err instanceof Error ? err.message : String(err) }));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const autoUpdateLabel =
     autoUpdate === null ? t("unknown") : autoUpdate ? t("on") : t("off");
-  const pinnedLabel =
-    pinned === null ? t("unknown") : pinned ? t("pinned") : t("pinnedVersionAuto");
-  const lastCheckedLabel =
-    lastUpdateCheckAt === null
-      ? t("unknown")
-      : new Date(lastUpdateCheckAt).toLocaleString();
 
   return (
     <div
@@ -105,23 +102,38 @@ export function PluginUpdateSettings({
         <dl className="mb-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-xs">
           <dt className="text-text-tertiary">{t("currentVersion")}</dt>
           <dd className="text-text-primary">v{currentVersion}</dd>
-          {pending ? (
+          {latestVersion ? (
             <>
               <dt className="text-text-tertiary">{t("latestAvailable")}</dt>
-              <dd className="text-status-warning">v{pending.latestVersion}</dd>
+              <dd className="text-status-warning">v{latestVersion}</dd>
             </>
           ) : null}
           <dt className="text-text-tertiary">{t("autoUpdateLabel")}</dt>
           <dd className="text-text-primary">{autoUpdateLabel}</dd>
-          <dt className="text-text-tertiary">{t("pinnedVersionLabel")}</dt>
-          <dd className="text-text-primary">{pinnedLabel}</dd>
-          <dt className="text-text-tertiary">{t("lastCheckedLabel")}</dt>
-          <dd className="text-text-primary">{lastCheckedLabel}</dd>
         </dl>
 
-        <p className="mb-3 text-[11px] text-text-tertiary">{t("autoUpdateHint")}</p>
+        <p className="mb-3 text-[11px] text-text-tertiary">
+          {lan ? t("autoUpdateHint") : t("needsDirectLink")}
+        </p>
+        {error ? <p className="mb-3 text-[11px] text-status-error">{error}</p> : null}
 
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!lan || busy || autoUpdate === true}
+            onClick={() => void apply(true)}
+          >
+            {t("turnOn")}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!lan || busy || autoUpdate === false}
+            onClick={() => void apply(false)}
+          >
+            {t("turnOff")}
+          </Button>
           <Button variant="secondary" size="sm" onClick={onClose}>
             {t("close")}
           </Button>

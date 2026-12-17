@@ -22,7 +22,7 @@
 
 import { useEffect, useState } from "react";
 
-import { loopbackInit } from "@/lib/nodes/loopback";
+import { nodeFetchInit } from "@/lib/nodes/target-reach";
 import { useNodeDirectAgent } from "./use-node-direct-agent";
 
 /** The kind of machine an agent is installed on. */
@@ -73,7 +73,7 @@ export function useNodeHost(nodeDeviceId: string | null): NodeHost {
     const url = `${agentUrl.replace(/\/$/, "")}/api/status`;
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (apiKey) headers["X-ADOS-Key"] = apiKey;
-    fetch(url, loopbackInit(url, { headers }))
+    fetch(url, nodeFetchInit(url, { headers }))
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
         if (!cancelled) setRead({ url: agentUrl, host: parseNodeHost(body) });

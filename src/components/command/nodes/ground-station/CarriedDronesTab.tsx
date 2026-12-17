@@ -28,7 +28,7 @@ import { HintChip } from "@/components/hardware/HintChip";
 import { StatusDot } from "@/components/ui/status-dot";
 
 /** Carried-drone rows only resolve a peer to its node id and name. */
-const CARRIED_FLEET_EQUAL = fleetFieldsEqual(["name", "cloudDeviceId"]);
+const CARRIED_FLEET_EQUAL = fleetFieldsEqual(["name", "directDeviceId"]);
 
 /** Beyond this, a peer decode is history rather than a live link. */
 const HEARD_FRESH_MS = 60_000;
@@ -50,7 +50,7 @@ export function CarriedDronesTab({
 }) {
   const t = useTranslations("groundStationOverview.carriedDrones");
   const status = useCommandFleetStore((s) =>
-    nodeDeviceId ? s.cloudStatuses[nodeDeviceId] : undefined,
+    nodeDeviceId ? s.nodeStatuses[nodeDeviceId] : undefined,
   );
   const drones = useFleetDrones(selectFleet, CARRIED_FLEET_EQUAL);
   // Whether the GCS holds this ground node's LAN credentials. That, and only
@@ -77,7 +77,7 @@ export function CarriedDronesTab({
           {peers.map((peer) => {
             const nodeId = nodeIdForDevice(peer.deviceId);
             const row = drones.find(
-              (d) => d.id === nodeId || d.cloudDeviceId === peer.deviceId,
+              (d) => d.id === nodeId || d.directDeviceId === peer.deviceId,
             );
             const seenAt =
               typeof peer.seenAtUnix === "number" && peer.seenAtUnix > 0

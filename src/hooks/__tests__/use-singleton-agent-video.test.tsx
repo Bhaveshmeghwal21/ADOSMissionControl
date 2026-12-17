@@ -36,7 +36,6 @@ function render(agentVideoState: string) {
     ({ state }: { state: string }) =>
       useSingletonAgentVideo({
         whepUrl: "http://192.168.1.50:8889/main/whep",
-        cloudDeviceId: null,
         transportMode: "auto",
         videoEl: null,
         agentVideoState: state,

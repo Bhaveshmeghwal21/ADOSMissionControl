@@ -29,7 +29,6 @@ vi.hoisted(() => {
   });
 });
 
-
 // The vehicle cards read live stores of their own; stand them in so this test
 // pins only where the Overview places them.
 vi.mock("@/components/flight/CompactInfoCards", () => ({
@@ -55,7 +54,7 @@ function seedRelayDrone() {
   const managed = {
     id: NODE_ID,
     name: "Drone A",
-    transport: { type: "mqtt-mavlink", canCommand: true },
+    transport: { type: "websocket", canCommand: true },
   } as unknown as ManagedDrone;
   useDroneManager.setState({
     drones: new Map([[NODE_ID, managed]]),
@@ -92,7 +91,6 @@ function renderOverview(crsfPresent: "present" | "absent") {
     </NextIntlClientProvider>,
   );
 }
-
 
 describe("drone Overview FC band", () => {
   afterEach(() => {

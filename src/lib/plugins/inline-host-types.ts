@@ -8,24 +8,7 @@
  * @license GPL-3.0-only
  */
 
-import type { PluginRecord } from "./handlers/records";
 import type { PairedNodeProfile } from "./types";
-
-/** Which records `PluginRecordsApi.list` returns. */
-export interface PluginRecordListOptions {
-  collection: string;
-  deviceId?: string;
-  limit?: number;
-}
-
-/** The plugin's own cloud records (bridge methods `records.*`, capability
- * `cloud.records`). A refusal rejects with code `refused`. */
-export interface PluginRecordsApi {
-  list(opts: PluginRecordListOptions): Promise<PluginRecord[]>;
-  get(collection: string, key: string): Promise<PluginRecord | null>;
-  put(collection: string, key: string, data: unknown, opts?: { deviceId?: string }): Promise<void>;
-  remove(collection: string, key: string): Promise<void>;
-}
 
 /** The request/event client an inline module's `ctx.client` exposes: the
  * public surface of the SDK `PluginClient`, over an in-memory channel. */
@@ -71,7 +54,6 @@ export interface InlinePluginContext {
     listen<T = unknown>(topic: string, handler: (args: T) => void): Promise<() => void>;
     publish(topic: string, payload: unknown): Promise<unknown>;
   };
-  records: PluginRecordsApi;
   theme: { onChange(handler: (vars: Record<string, string>) => void): () => void };
   i18n: { t(key: string, params?: Record<string, string | number>): string };
 }
@@ -84,7 +66,7 @@ export interface InlineNodeSummary {
   reachable: boolean;
   /** Host of the node's paired LAN agent URL (no scheme or port; an IPv6
    * literal keeps its brackets), or null when it is reachable only through
-   * a relay or the cloud. */
+   * a relay. */
   lanHost: string | null;
 }
 
@@ -111,7 +93,6 @@ export interface InlineHostApi {
   /** The same file's bytes (an object URL cannot be fetched under the app
    * CSP); rejects `asset_unavailable` once the module has unmounted. */
   readAsset(path: string): Promise<Blob>;
-  records: PluginRecordsApi;
   nodes: {
     list(): InlineNodeSummary[];
     /** The plugin's server on another node (or, with `plugin`, a companion

@@ -38,12 +38,9 @@ beforeEach(() => {
   useDroneManager.setState({ drones: new Map(), selectedDroneId: null });
   useAgentConnectionStore.setState({
     connected: false,
-    cloudMode: false,
-    cloudDeviceId: null,
   });
   // local-nodes-store is persisted; its default is already nodes: [] and these
   // tests never add nodes, so leave it untouched (a write trips the test env).
-  usePairingStore.setState({ pairedDrones: [] });
   useCommandFleetStore.getState().clear();
   useAgentCapabilitiesStore.getState().clear();
   setFreshness("unknown");
@@ -100,16 +97,16 @@ describe("useSurfaceGate", () => {
   });
 
   it("fc-on-agent: agent reports FC connected → ok", () => {
-    useAgentConnectionStore.setState({ connected: true, cloudDeviceId: "dev" });
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useAgentConnectionStore.setState({ connected: true, nodeDeviceId: "dev" });
+    useCommandFleetStore.getState().upsertNodeStatuses([
       { deviceId: "dev", fcConnected: true, updatedAt: Date.now() },
     ]);
     expect(gate("fc-on-agent", { deviceId: "dev" }).mode).toBe("ok");
   });
 
   it("fc-on-agent: port advertised but not talking → fc-unverified", () => {
-    useAgentConnectionStore.setState({ connected: true, cloudDeviceId: "dev" });
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useAgentConnectionStore.setState({ connected: true, nodeDeviceId: "dev" });
+    useCommandFleetStore.getState().upsertNodeStatuses([
       { deviceId: "dev", fcConnected: false, fcPort: "/dev/ttyAMA0", fcBaud: 921600, updatedAt: Date.now() },
     ]);
     const r = gate("fc-on-agent", { deviceId: "dev" });
@@ -118,8 +115,8 @@ describe("useSurfaceGate", () => {
   });
 
   it("fc-on-agent: no port at all → no-fc", () => {
-    useAgentConnectionStore.setState({ connected: true, cloudDeviceId: "dev" });
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useAgentConnectionStore.setState({ connected: true, nodeDeviceId: "dev" });
+    useCommandFleetStore.getState().upsertNodeStatuses([
       { deviceId: "dev", fcConnected: false, updatedAt: Date.now() },
     ]);
     expect(gate("fc-on-agent", { deviceId: "dev" }).mode).toBe("no-fc");
@@ -128,8 +125,8 @@ describe("useSurfaceGate", () => {
   it("fc-on-agent: a reachable MSP FC reads ok, not no-fc", () => {
     // Betaflight/iNav never emit the MAVLink heartbeat fcConnected gates on.
     // Reading the raw field made a present, drivable board render as absent.
-    useAgentConnectionStore.setState({ connected: true, cloudDeviceId: "dev" });
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useAgentConnectionStore.setState({ connected: true, nodeDeviceId: "dev" });
+    useCommandFleetStore.getState().upsertNodeStatuses([
       {
         deviceId: "dev",
         fcConnected: false,
@@ -143,8 +140,8 @@ describe("useSurfaceGate", () => {
   });
 
   it("fc-on-agent: the agent's own fcReachable verdict wins", () => {
-    useAgentConnectionStore.setState({ connected: true, cloudDeviceId: "dev" });
-    useCommandFleetStore.getState().upsertCloudStatuses([
+    useAgentConnectionStore.setState({ connected: true, nodeDeviceId: "dev" });
+    useCommandFleetStore.getState().upsertNodeStatuses([
       {
         deviceId: "dev",
         fcConnected: false,
@@ -158,7 +155,7 @@ describe("useSurfaceGate", () => {
   it("fc-on-agent: no status row at all does NOT assert no-fc", () => {
     // Absence of data is not evidence of absent hardware. Falling through to
     // "no flight controller detected" here claimed something never observed.
-    useAgentConnectionStore.setState({ connected: true, cloudDeviceId: "nostatus" });
+    useAgentConnectionStore.setState({ connected: true, nodeDeviceId: "nostatus" });
     expect(gate("fc-on-agent", { deviceId: "nostatus" }).mode).toBe("loading");
   });
 

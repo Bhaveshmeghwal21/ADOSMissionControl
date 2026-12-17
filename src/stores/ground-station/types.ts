@@ -79,18 +79,6 @@ export interface UplinkDataCap {
   cap_mb: number;
 }
 
-/**
- * Cloud-relay forwarding state for a ground station reached over the cloud.
- * Populated from the cloud status heartbeat (the uplink-aware relay bridge);
- * null when the ground station is reached locally or is not relaying.
- */
-export interface UplinkCloudRelay {
-  mqtt_connected: boolean;
-  throttle_state: string;
-  forwarding_video: boolean;
-  forwarding_telemetry: boolean;
-}
-
 export interface UplinkSlice {
   active: string | null;
   priority: string[];
@@ -98,7 +86,6 @@ export interface UplinkSlice {
   health: UplinkHealth | null;
   failover_log: UplinkFailoverEntry[];
   data_cap: UplinkDataCap | null;
-  cloud_relay: UplinkCloudRelay | null;
   /** Whether the uplink router's default route for the active uplink is
    * installed. `false` means the node claims an uplink the kernel does not
    * route through; null when the node has not reported it. */

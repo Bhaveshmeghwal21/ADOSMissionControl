@@ -28,7 +28,7 @@ import {
   type InlinePluginContext,
 } from "./inline-host-types";
 import type { InlineBundle } from "./inline-loader";
-import { isHttpsOrigin, pluginClientForReach, resolveNodeAgentReach } from "./node-agent-reach";
+import { pluginClientForReach, reachNeedsProxy, resolveNodeAgentReach } from "./node-agent-reach";
 import type { PairedNodeProfile } from "./types";
 
 /** Blob types for the asset extensions a module is likely to load; the type
@@ -77,7 +77,7 @@ function pluginAgent(
   unreachable: "no_node_agent" | "node_unreachable",
   track: (socket: WebSocket) => boolean,
 ): InlineAgentApi {
-  const client = () => {
+  const reachOrThrow = () => {
     const reach = deviceId ? resolveNodeAgentReach(deviceId) : null;
     if (!reach) {
       throw new InlineHostError(
@@ -85,19 +85,19 @@ function pluginAgent(
         deviceId ? `node ${deviceId} is not reachable from this browser` : "no node to reach",
       );
     }
-    return pluginClientForReach(reach);
+    return reach;
   };
   return {
-    fetch: async (path, init) => client().pluginHttp(pluginId, path, init),
+    fetch: async (path, init) => pluginClientForReach(reachOrThrow()).pluginHttp(pluginId, path, init),
     websocket: async (path) => {
-      const c = client();
-      if (isHttpsOrigin()) {
+      const reach = reachOrThrow();
+      if (reachNeedsProxy(reach)) {
         throw new InlineHostError(
           "websocket_unavailable_over_https_proxy",
-          "A plugin WebSocket needs Mission Control served over HTTP on the node's network",
+          "A plugin WebSocket needs the desktop app, Mission Control served over HTTP on the node's network, or the node's Tailscale HTTPS address",
         );
       }
-      const socket = await c.openPluginSocket(pluginId, path);
+      const socket = await pluginClientForReach(reach).openPluginSocket(pluginId, path);
       if (!track(socket)) {
         socket.close();
         throw new InlineHostError(unreachable, "unmounted");
@@ -219,7 +219,6 @@ export function createInlineHostSession(input: {
     agentFor: (plugin) => agentOn(deviceId, "no_node_agent", plugin),
     assetUrl,
     readAsset,
-    records: ctx.records,
     nodes: {
       list: (): InlineNodeSummary[] =>
         Object.values(useNodeRegistryStore.getState().nodes)

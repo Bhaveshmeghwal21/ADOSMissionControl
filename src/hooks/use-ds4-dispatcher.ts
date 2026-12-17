@@ -42,6 +42,7 @@ import { effectiveBindings, useControlsStore } from "@/stores/controls-store";
 import { useDroneStore } from "@/stores/drone-store";
 import { useFlyQuickSettingsStore } from "@/stores/fly-quick-settings-store";
 import { useInputStore } from "@/stores/input-store";
+import { usePadStatusStore } from "@/lib/input/pad-status";
 import { useNavStreamStore } from "@/stores/nav-stream-store";
 import { useSkillConfirmStore } from "@/stores/skill-confirm-store";
 import { startRecording, stopRecording } from "@/lib/video/webrtc-client";
@@ -264,6 +265,8 @@ export function useDs4Dispatcher(droneId: string): void {
       b?.control === "l2" ? t[0] : b?.control === "r2" ? t[1] : 0;
     const step = () => {
       const { buttons, triggers } = useInputStore.getState();
+      // A radio's buttons are switch channels: the RC dispatcher owns them.
+      if (usePadStatusStore.getState().rc) return;
       const now = Date.now();
       const pressed = (c: string) => buttons[WEB_BUTTON_INDEX[c] ?? -1] === true;
       const tour = useControlsStore.getState().tourVisible;

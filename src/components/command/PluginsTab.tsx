@@ -46,7 +46,7 @@ export function PluginsTab({ ctx }: { ctx: SurfaceContext }) {
 
   // ctx.drone.id is the canonical `node:<deviceId>` selection id (the same
   // id NodeDetailPanel keys `drones.find` on); every downstream consumer
-  // here — the Convex `deviceId` key, the plugin inventory store — is
+  // here — the agent plugin list, the plugin inventory store — is
   // keyed by the bare device id instead, the same distinction
   // NodeDetailPanel itself draws for `bareDeviceId`. ctx.drone is
   // guaranteed non-null: NodeDetailPanel renders no surface until it
@@ -99,8 +99,8 @@ export function PluginsTab({ ctx }: { ctx: SurfaceContext }) {
           <DronePluginParametersSection agentId={activeDrone.id} />
           <RegistryPluginGrid
             target={{
-              _id: activeDrone.cloudDeviceId ?? activeDrone.id,
-              deviceId: activeDrone.cloudDeviceId ?? activeDrone.id,
+              _id: activeDrone.directDeviceId ?? activeDrone.id,
+              deviceId: activeDrone.directDeviceId ?? activeDrone.id,
               name: activeDrone.name ?? activeDrone.id,
             }}
             preselectPluginId={preselectPluginId}

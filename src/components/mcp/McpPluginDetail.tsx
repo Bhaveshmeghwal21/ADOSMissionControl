@@ -117,9 +117,6 @@ export function McpPluginDetail({ pluginId }: { pluginId: string }) {
                       {tool.half}
                     </span>
                   ) : null}
-                  <span className="rounded bg-bg-tertiary px-1.5 py-0.5 text-[10px] text-text-tertiary">
-                    {t("plugins.agentModeOnly")}
-                  </span>
                 </div>
                 {tool.description ? (
                   <p className="text-xs leading-relaxed text-text-secondary">{tool.description}</p>

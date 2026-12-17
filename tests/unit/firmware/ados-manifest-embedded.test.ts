@@ -74,10 +74,9 @@ describe("buildAgentInstallCommand", () => {
         upgrade: true,
         channel: "edge",
         version: "1.2.3",
-        pairCode: "ABCD-1234",
       }),
     ).toBe(
-      `curl -fsSL ${AGENT_INSTALL_SCRIPT_URL} | sudo bash -s -- --upgrade --profile ground-station --channel edge --version 1.2.3 --pair ABCD-1234`,
+      `curl -fsSL ${AGENT_INSTALL_SCRIPT_URL} | sudo bash -s -- --upgrade --profile ground-station --channel edge --version 1.2.3`,
     );
   });
 });

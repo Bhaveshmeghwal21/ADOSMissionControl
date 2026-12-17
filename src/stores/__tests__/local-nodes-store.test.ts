@@ -51,6 +51,27 @@ beforeEach(() => {
   useLocalNodesStore.setState({ nodes: [] });
 });
 
+describe("schema v6 -> v7", () => {
+  it("migrates a v6 registry unchanged, leaving tailnetUrl undefined", () => {
+    const opts = useLocalNodesStore.persist.getOptions();
+    expect(opts.version).toBe(7);
+    const v6 = { nodes: [node({ deviceId: "a" })] };
+    const out = opts.migrate!(v6, 6) as { nodes: LocalNode[] };
+    expect(out.nodes).toHaveLength(1);
+    expect(out.nodes[0].hostname).toBe("http://192.168.0.5:8080");
+    expect(out.nodes[0].tailnetUrl).toBeUndefined();
+  });
+
+  it("setNodeTailnetUrl stores a normalised base and clears with null", () => {
+    const s = useLocalNodesStore.getState();
+    s.addNode(node({ deviceId: "a" }));
+    s.setNodeTailnetUrl("a", "https://drone-1.example-tailnet.ts.net/");
+    expect(nodes()[0].tailnetUrl).toBe("https://drone-1.example-tailnet.ts.net");
+    s.setNodeTailnetUrl("a", null);
+    expect(nodes()[0].tailnetUrl).toBeUndefined();
+  });
+});
+
 describe("migrateNode", () => {
   it("renames a node's deviceId in place, preserving host/key and applying the patch", () => {
     useLocalNodesStore

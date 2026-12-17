@@ -15,7 +15,6 @@
 import type {
   AgentRole,
   ManualConnectionUrls,
-  WfbFailoverState,
 } from "./types";
 import { parseNodeProfile, type NodeProfile } from "@/lib/nodes/node-profile";
 
@@ -89,16 +88,6 @@ export function deriveVideoRestartAttempts(
   return isCount(raw) ? Math.floor(raw) : undefined;
 }
 
-/** Forward-permissive: undefined keeps prior, null explicitly clears. */
-export function derivePairingCodeExpiresAt(
-  caps: unknown,
-): number | null | undefined {
-  const raw = (caps as { pairingCodeExpiresAt?: unknown }).pairingCodeExpiresAt;
-  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
-  if (raw === null) return null;
-  return undefined;
-}
-
 /**
  * Manual-connection URL block. Forward-permissive: undefined keeps the
  * prior value, a partial block is accepted as-is so the GCS can render
@@ -121,28 +110,9 @@ export function deriveManualConnectionUrls(
   };
 }
 
-export function deriveCloudRelayUrl(caps: unknown): string | null | undefined {
-  const raw = (caps as { cloudRelayUrl?: unknown }).cloudRelayUrl;
-  if (typeof raw === "string" && raw.length > 0) return raw;
-  if (raw === null) return null;
-  return undefined;
-}
-
 export function deriveCloudflareUrl(caps: unknown): string | null | undefined {
   const raw = (caps as { cloudflareUrl?: unknown }).cloudflareUrl;
   if (typeof raw === "string" && raw.length > 0) return raw;
   if (raw === null) return null;
-  return undefined;
-}
-
-/**
- * Undefined keeps prior; a known state sets it. Any other value is not a
- * reading and is ignored rather than mapped to "local".
- */
-export function deriveWfbFailoverState(
-  caps: unknown,
-): WfbFailoverState | undefined {
-  const raw = (caps as { wfbFailoverState?: unknown }).wfbFailoverState;
-  if (raw === "local" || raw === "cloud_relay" || raw === "failed") return raw;
   return undefined;
 }

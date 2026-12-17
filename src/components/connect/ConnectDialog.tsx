@@ -34,7 +34,6 @@ export function ConnectDialog() {
   const closeConnect = useConnectDialogStore((s) => s.closeDialog);
   const pairOpen = usePairDialogStore((s) => s.open);
   const closePair = usePairDialogStore((s) => s.closeDialog);
-  const agentInitialTab = usePairDialogStore((s) => s.initialTab);
   const droneCount = useDroneManager((s) => s.drones.size);
   const { isElectron } = usePlatform();
 
@@ -149,12 +148,7 @@ export function ConnectDialog() {
               </div>
             </header>
             <div className="p-3 space-y-2">
-              <AgentConnectPanel
-                open={open}
-                onClose={close}
-                onPaired={handleAgentPaired}
-                initialTab={agentInitialTab}
-              />
+              <AgentConnectPanel onClose={close} onPaired={handleAgentPaired} />
               <p className="text-[10px] text-text-tertiary leading-relaxed">
                 {t("agentUdpNote")}
               </p>

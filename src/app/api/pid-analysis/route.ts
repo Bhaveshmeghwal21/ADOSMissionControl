@@ -9,11 +9,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { fetchMutation, fetchQuery } from "convex/nextjs";
-import { api } from "../../../../convex/_generated/api";
 import { fetchWithTimeout } from "@/lib/net/fetch-with-timeout";
 import { checkLocalOnlyRoute } from "@/lib/server/local-only-route";
-import { authCookieConfig } from "../auth/cookie-config";
 import type {
   AiAnalysisRequest,
   AiAnalysisResponse,
@@ -27,7 +24,6 @@ const GROQ_MODEL = "openai/gpt-oss-20b";
 const GROQ_TIMEOUT_MS = 30_000;
 /** Analysis metrics plus PID params are a few KB; refuse anything past this. */
 const MAX_BODY_BYTES = 1024 * 1024;
-const FEATURE = "pid_analysis";
 
 const SYSTEM_PROMPT = `You are an expert ArduPilot PID tuning advisor. Given flight log analysis metrics and current PID parameters, provide tuning recommendations.
 
@@ -194,23 +190,12 @@ export async function POST(request: NextRequest) {
     return failure("AI analysis requires GROQ_API_KEY. Set it as an environment variable.", 503);
   }
 
-  // ── Auth gate ────────────────────────────────────────────────
-  // Accounts and the weekly quota live in Convex. A self-hosted install
-  // without a Convex deployment has neither, so there the operator's own
-  // model key serves only callers on the operator's own network.
-  const accountsEnabled = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
-  if (!accountsEnabled) {
-    const refused = checkLocalOnlyRoute(request);
-    if (refused) return refused;
-  }
-  const token = accountsEnabled
-    ? (request.cookies.get(authCookieConfig(request).tokenName)?.value ?? null)
-    : null;
-  if (accountsEnabled && !token) {
-    return failure("auth_required", 401);
-  }
+  // The install's own model key serves only callers on the operator's own
+  // network.
+  const refused = checkLocalOnlyRoute(request);
+  if (refused) return refused;
 
-  // ── Body validation (before any quota or upstream work) ──────
+  // ── Body validation (before any upstream work) ───────────────
   let body: AiAnalysisRequest;
   try {
     const parsedBody = await readCappedJson(request);
@@ -219,21 +204,6 @@ export async function POST(request: NextRequest) {
     body = parsedBody;
   } catch {
     return failure("Invalid request body", 400);
-  }
-
-  // ── Quota check (nothing is spent yet) ───────────────────────
-  if (token) {
-    let quota: { remaining: number; weeklyLimit: number } | null;
-    try {
-      quota = await fetchQuery(api.cmdAiUsage.getRemaining, { feature: FEATURE }, { token });
-    } catch (err) {
-      console.error("AI usage check failed:", err);
-      return failure("Usage check failed. Please try again.", 500);
-    }
-    if (quota === null) return failure("auth_required", 401);
-    if (quota.remaining <= 0) {
-      return failure("weekly_limit_reached", 429, { remaining: 0, weeklyLimit: quota.weeklyLimit });
-    }
   }
 
   let result: Pick<AiAnalysisResponse, "recommendations" | "summary">;
@@ -279,20 +249,5 @@ export async function POST(request: NextRequest) {
     return failure(`AI analysis failed: ${message}`, 502);
   }
 
-  // ── Record usage only for an answer actually delivered ───────
-  let usage: { remaining: number; weeklyLimit: number } | null = null;
-  if (token) {
-    try {
-      const recorded = await fetchMutation(
-        api.cmdAiUsage.record,
-        { feature: FEATURE },
-        { token },
-      );
-      usage = { remaining: recorded.remaining, weeklyLimit: recorded.weeklyLimit };
-    } catch (err) {
-      // The answer is already computed; a failed tally does not withhold it.
-      console.error("AI usage record failed:", err);
-    }
-  }
-  return NextResponse.json({ ...result, ...usage });
+  return NextResponse.json(result);
 }

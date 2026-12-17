@@ -24,7 +24,7 @@ export function agentHomeDistance(droneId: string | null | undefined, now: numbe
   if (!deviceId) return null;
   const fleet = useCommandFleetStore.getState();
   const stream = fleet.telemetryByDeviceId[deviceId];
-  const status = fleet.cloudStatuses[deviceId];
+  const status = fleet.nodeStatuses[deviceId];
   const tel = telemetryValue(stream, status, now);
   if (!tel) return null;
   const at = tel === stream ? stream.receivedAt : (status?.updatedAt ?? 0);

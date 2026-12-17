@@ -74,7 +74,7 @@ export function EmptyFleetState() {
             <Button
               variant="primary"
               icon={<Cpu size={14} />}
-              onClick={() => openPairing("add")}
+              onClick={() => openPairing()}
             >
               {tLink("cta.pairNode")}
             </Button>
@@ -97,7 +97,7 @@ export function EmptyFleetState() {
             onSelect={(agent) => {
               const target = agent.localIp || agent.mdnsHost;
               if (!target) return;
-              openPairing("add", target);
+              openPairing(target);
             }}
           />
         ) : (

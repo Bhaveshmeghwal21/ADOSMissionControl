@@ -23,16 +23,20 @@ import { PageIntro } from "@/components/hardware/PageIntro";
 import { HintChip } from "@/components/hardware/HintChip";
 import { RadioPanel } from "@/components/hardware/radio/RadioPanel";
 import { VideoLinkPanel } from "@/components/hardware/VideoLinkPanel";
-import { CloudModeLimitedNotice } from "@/components/command/shared/CloudModeLimitedNotice";
+import { LinkUpPlaceholder } from "@/components/shared/link-up/LinkUpPlaceholder";
 import { useNodeDirectAgent } from "@/components/command/settings/use-node-direct-agent";
-import { diversitySummary } from "@/lib/api/ground-station-api";
+import {
+  adapterRoleUpdate,
+  diversitySummary,
+  groundStationApiFromAgent,
+} from "@/lib/api/ground-station-api";
 import {
   selectDeviceCapabilities,
   useAgentCapabilitiesStore,
 } from "@/stores/agent-capabilities";
 import { LaneCard } from "./lane-ui";
 import { PhoneReceiversCard } from "./PhoneReceiversCard";
-import { RadioAdaptersView } from "./RadioAdaptersView";
+import { RadioAdaptersView, type SetAdapterRole } from "./RadioAdaptersView";
 import { UplinkHandoverCard } from "./UplinkHandoverCard";
 import { useRadioAdapters } from "./use-radio-adapters";
 
@@ -55,6 +59,15 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
       ? restOwned.adapters
       : (radio?.adapters ?? []);
   const summary = diversitySummary(adapters, restOwned?.diversity ?? null, radio?.lossPercent ?? null);
+  // Roles are written to this node's own connection; none in demo mode.
+  const api = groundStationApiFromAgent(agentUrl, apiKey);
+  const onSetRole: SetAdapterRole | undefined = api
+    ? async (adapter, role) => {
+        const update = adapterRoleUpdate(adapter, role);
+        if (update === null) throw new Error("adapter has no matcher");
+        await api.setAdapterRole(update);
+      }
+    : undefined;
 
   return (
     <div className="flex flex-col gap-3">
@@ -64,7 +77,7 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
         trailing={<HintChip>{t("topology.label")}</HintChip>}
       />
       {direct === null ? (
-        <CloudModeLimitedNotice feature="radio" />
+        <LinkUpPlaceholder variant="loading" />
       ) : (
         <>
           {absent ? (
@@ -73,7 +86,12 @@ export function RadioTab({ nodeDeviceId }: RadioTabProps) {
               <p className="mt-1 text-xs text-text-secondary">{t("adapters.absentBody")}</p>
             </LaneCard>
           ) : adapters.length > 1 ? (
-            <RadioAdaptersView adapters={adapters} summary={summary} historyKey={nodeDeviceId ?? direct.agentUrl} />
+            <RadioAdaptersView
+              adapters={adapters}
+              summary={summary}
+              historyKey={nodeDeviceId ?? direct.agentUrl}
+              onSetRole={onSetRole}
+            />
           ) : null}
           <UplinkHandoverCard agentUrl={direct.agentUrl} apiKey={direct.apiKey} />
           <RadioPanel />

@@ -1,11 +1,6 @@
 /**
  * @module nodes/command-sink.test
  * @description What each command lane may claim about a command it carried.
- * The cloud lane hands the queue row id to `onQueued` the instant a command is
- * accepted, so a surface can watch the vehicle's real answer land — and it does
- * so only on a genuine queue write, never on a failed enqueue. Its synchronous
- * result still reports "queued", not a fabricated ack.
- *
  * A relayed drone is commanded through its ground station's relay-proxy route,
  * so the lane has to address the ground station (not the drone, which has no
  * address here) and name the right cause when it cannot resolve: an unpaired
@@ -21,8 +16,8 @@ import type * as AgentSystem from "@/lib/agent/agent-client/system";
 import { AgentHttpError } from "@/lib/agent/agent-client/transport";
 import type { SkillProtocol } from "@/lib/skills/skill-protocol";
 
-// LAN credentials resolve per device id and default to none, so the cloud cases
-// exercise the cloud lane. A relayed drone's ground station is paired per test;
+// LAN credentials resolve per device id and default to none, so the simulated
+// cases exercise the demo lane. A relayed drone's ground station is paired per test;
 // the drone itself never resolves one — it holds no LAN address of its own.
 const { lanHolder } = vi.hoisted(() => ({
   lanHolder: {
@@ -59,14 +54,10 @@ vi.mock("@/lib/nodes/direct-fc-protocol", () => ({
 }));
 
 import {
-  CLOUD_FLIGHT_COMMAND_TTL_MS,
   resolveNodeCommandReach,
   resolveNodeCommandSink,
 } from "../command-sink";
-import type {
-  CommandTargetNode,
-  NodeQueuedCloudCommand,
-} from "../command-sink";
+import type { CommandTargetNode } from "../command-sink";
 
 /** A minimal live protocol whose nine command methods all resolve accepted. */
 function fakeLiveProtocol() {
@@ -102,67 +93,27 @@ afterEach(() => {
   runCommandMock.mockClear();
 });
 
-const CLOUD_NODE: CommandTargetNode = { deviceId: "dev-1", convexId: "cx-1" };
-
-describe("cloud command sink onQueued", () => {
-  it("hands the queue row id to onQueued on a successful enqueue", async () => {
-    const queued: NodeQueuedCloudCommand[] = [];
-    const enqueue = vi.fn(async () => ({ commandId: "cmd-42" }));
-
-    const reach = resolveNodeCommandReach(CLOUD_NODE, {
-      enqueueCloudCommand: enqueue,
-      onQueued: (q) => queued.push(q),
-    });
-
-    expect(reach.sink?.transport).toBe("cloud");
-    const result = await reach.sink!.arm();
-
-    expect(enqueue).toHaveBeenCalledOnce();
-    expect(queued).toEqual([
-      { deviceId: "dev-1", commandId: "cmd-42", ttlMs: CLOUD_FLIGHT_COMMAND_TTL_MS },
-    ]);
-    // The synchronous answer is still only "queued" — never a fabricated ack.
-    expect(result.success).toBe(true);
-    expect(result.message).toContain("cmd-42");
-  });
-
-  it("does not call onQueued when the enqueue itself fails", async () => {
-    const onQueued = vi.fn();
-    const enqueue = vi.fn(async () => {
-      throw new Error("relay unreachable");
-    });
-
-    const reach = resolveNodeCommandReach(CLOUD_NODE, {
-      enqueueCloudCommand: enqueue,
-      onQueued,
-    });
-
-    const result = await reach.sink!.arm();
-    expect(result.success).toBe(false);
-    expect(onQueued).not.toHaveBeenCalled();
-  });
-});
+/** A node only the demo simulation can reach: the agent lane without a LAN. */
+const SIM_NODE: CommandTargetNode = { deviceId: "dev-1" };
 
 describe("agent-lane mode names", () => {
   it("sends the agent's PX4 name for a GCS mode and refuses one it has no name for", async () => {
-    const enqueue = vi.fn(async (_row: { args: unknown }) => ({
-      commandId: "cmd-7",
-    }));
-    const reach = resolveNodeCommandReach(CLOUD_NODE, {
-      enqueueCloudCommand: enqueue,
+    const simulate = vi.fn(async (_deviceId: string, _cmd: string, _args: unknown[]) => {});
+    const reach = resolveNodeCommandReach(SIM_NODE, {
+      simulate,
       agentFirmware: "px4",
     });
 
     await reach.sink!.setFlightMode("ALT_HOLD");
     await reach.sink!.setFlightMode("POSHOLD");
-    expect(enqueue.mock.calls.map(([row]) => row.args)).toEqual([
+    expect(simulate.mock.calls.map(([, cmd, args]) => ({ cmd, args }))).toEqual([
       { cmd: "mode", args: ["ALTCTL"] },
       { cmd: "mode", args: ["POSCTL"] },
     ]);
 
     const orbit = await reach.sink!.setFlightMode("ORBIT");
     expect(orbit.success).toBe(false);
-    expect(enqueue).toHaveBeenCalledTimes(2);
+    expect(simulate).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -174,10 +125,8 @@ describe("kill / pause / resume are carried, not refused", () => {
   ] as const)(
     "dispatches %s over the agent lane",
     async (method, cmd) => {
-      const enqueue = vi.fn(async () => ({ commandId: "cmd-x" }));
-      const sink = resolveNodeCommandSink(CLOUD_NODE, {
-        enqueueCloudCommand: enqueue,
-      });
+      const simulate = vi.fn(async () => {});
+      const sink = resolveNodeCommandSink(SIM_NODE, { simulate });
 
       // The lane can carry it (mapped to a real agent command, not null).
       expect(sink?.supports(method)).toBe(true);
@@ -186,14 +135,9 @@ describe("kill / pause / resume are carried, not refused", () => {
       // collected; pause/resume take nothing. Calling each with `true` is
       // harmless for the no-arg ones and is what the kill lane requires.
       const result = await sink![method](true);
-      // It reached the queue as the agent-native command name, not a refusal.
-      expect(enqueue).toHaveBeenCalledOnce();
-      expect(enqueue).toHaveBeenCalledWith({
-        deviceId: "dev-1",
-        command: "send_command",
-        args: { cmd, args: [] },
-        ttlMs: CLOUD_FLIGHT_COMMAND_TTL_MS,
-      });
+      // It reached the lane as the agent-native command name, not a refusal.
+      expect(simulate).toHaveBeenCalledOnce();
+      expect(simulate).toHaveBeenCalledWith("dev-1", cmd, []);
       expect(result.success).toBe(true);
       expect(result.message).not.toContain("no equivalent");
     },
@@ -261,7 +205,7 @@ describe("relayed command sink", () => {
     // Once RelayedMavlinkBridge has registered a live protocol under this
     // node's id in the drone manager, a relayed node is driven exactly like a
     // direct FC — the vehicle's own acknowledgement, not a queued relay
-    // command — even though it holds neither LAN credentials nor a cloud row.
+    // command — even though it holds no LAN credentials.
     expect(reach.blockedReason).toBeUndefined();
     expect(reach.sink?.transport).toBe("direct-fc");
     expect(reach.sink?.reportsVehicleAck).toBe(true);

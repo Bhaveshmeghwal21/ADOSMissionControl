@@ -23,7 +23,6 @@ interface ConnState {
   connected: boolean;
   nodeDeviceId: string | null;
   agentUrl: string | null;
-  cloudDeviceId: string | null;
   apiKey: string | null;
   setMavlinkPairRequired: (required: boolean) => void;
 }
@@ -115,7 +114,7 @@ function lanNode(deviceId: string, octet: number, profile: LocalNode["profile"] 
 function reportFc(deviceId: string, fcConnected: boolean) {
   useCommandFleetStore
     .getState()
-    .upsertCloudStatuses([{ deviceId, fcConnected, updatedAt: Date.now() }]);
+    .upsertNodeStatuses([{ deviceId, fcConnected, updatedAt: Date.now() }]);
 }
 
 const UNFOCUSED: ConnState = {
@@ -123,7 +122,6 @@ const UNFOCUSED: ConnState = {
   connected: false,
   nodeDeviceId: null,
   agentUrl: null,
-  cloudDeviceId: null,
   apiKey: null,
   setMavlinkPairRequired: (required) => h.setMavlinkPairRequired(required),
 };
@@ -136,7 +134,7 @@ beforeEach(() => {
   h.conn.current = { ...UNFOCUSED };
   h.sys.status = null;
   useLocalNodesStore.setState({ nodes: [] });
-  useCommandFleetStore.setState({ cloudStatuses: {} });
+  useCommandFleetStore.setState({ nodeStatuses: {} });
 });
 
 afterEach(() => {

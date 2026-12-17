@@ -36,8 +36,6 @@ export function onPeerConnectionClose(pc: RTCPeerConnection, hook: () => void): 
  * routes through this helper):
  *   - whep-flow.ts: pre-start cleanup            -> closePeerConnection(existing)
  *   - whep-flow.ts: error-path teardown          -> closePeerConnection(localPc)
- *   - mqtt-flow.ts: pre-start cleanup            -> closePeerConnection(existing)
- *   - mqtt-flow.ts: error-path teardown          -> closePeerConnection(localPc)
  *   - lifecycle.ts: stopStream() teardown        -> closePeerConnection(current)
  */
 export function closePeerConnection(target: RTCPeerConnection | null): void {

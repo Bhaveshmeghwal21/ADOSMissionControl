@@ -1,11 +1,11 @@
 /**
  * @module LocalNodesStore
- * @description Browser-local registry of nodes paired over the LAN
- * without going through Convex. A node here is any agent (drone,
+ * @description Browser-local registry of paired nodes. A node here is
+ * any agent (drone,
  * ground station, future compute) that the operator paired by
  * pasting a hostname into the Add-a-Node card.
  *
- * Independent of the Convex-backed ``pairing-store`` so the GCS
+ * Stored only in this browser so the GCS
  * works fully offline. Persisted with a version / migrate handler per
  * the project convention, through ``local-nodes-storage``.
  *
@@ -59,7 +59,7 @@ import {
 import type { NodeProfile } from "@/lib/nodes/node-profile";
 
 /** Persisted schema version. */
-const STORE_VERSION = 6;
+const STORE_VERSION = 7;
 
 /** Reduce any host string (full URL, bare host, mDNS name with a trailing
  * dot, IPv4) to its comparable host key so two ways of naming the same box
@@ -156,6 +156,10 @@ export interface LocalNode {
    * Recorded instead of deleting the node so its key survives; cleared when
    * the stored address answers as this node again or the address changes. */
   hostTakenBy?: { deviceId: string; at: number };
+  /** HTTPS base URL the node publishes on the operator's tailnet
+   * (`https://<node>.<tailnet>.ts.net`). Tried when the LAN `hostname` is not
+   * usable: always on an https page, after the LAN probe fails elsewhere. */
+  tailnetUrl?: string;
 }
 
 interface LocalNodesState {
@@ -191,6 +195,8 @@ interface LocalNodesState {
    * stopped resolving can switch the node onto the IP that answered without
    * re-pairing (which would mint a new key and orphan the card). */
   setNodeHostname: (deviceId: string, hostname: string) => void;
+  /** Store (or clear, with null) the node's tailnet HTTPS base URL. */
+  setNodeTailnetUrl: (deviceId: string, url: string | null) => void;
   /** Record that `host` answered as this node, clearing any recorded reach
    * failure and any `hostTakenBy`. Coalesced on the same interval as
    * `touchLastSeen`. */
@@ -227,6 +233,14 @@ const PRESENCE_STAMP_MIN_MS = 20_000;
  * that answers every poll.
  */
 export const useReachOkLiveStore = create<{ at: Record<string, number> }>(() => ({ at: {} }));
+
+/**
+ * The base URL each node's agent connection last came up on (its LAN
+ * `hostname` or its `tailnetUrl`), never persisted. Lets every lane that
+ * resolves the node follow the path the connection actually took, and lets
+ * the reach say "LAN" or "Tailscale" from fact rather than from config.
+ */
+export const useLiveBaseStore = create<{ base: Record<string, string> }>(() => ({ base: {} }));
 
 /** Rewrite one node, or return `nodes` itself when it is absent. */
 function patchNode(
@@ -332,6 +346,13 @@ export const useLocalNodesStore = create<LocalNodesState>()(
               n.hostname === next ? n : { ...n, hostname: next, hostTakenBy: undefined },
             );
           }),
+        setNodeTailnetUrl: (deviceId, url) =>
+          update((nodes) => {
+            const next = url ? normaliseHost(url) || undefined : undefined;
+            return patchNode(nodes, deviceId, (n) =>
+              n.tailnetUrl === next ? n : { ...n, tailnetUrl: next },
+            );
+          }),
         recordReachOk: (deviceId, host) => {
           const now = Date.now();
           useReachOkLiveStore.setState((s) => ({ at: { ...s.at, [deviceId]: now } }));
@@ -412,8 +433,9 @@ export const useLocalNodesStore = create<LocalNodesState>()(
       partialize: (state): PersistedLocalNodes => ({ nodes: state.nodes }),
       // v1→v2 added ipv4; v2→v3 added optional bindState + radio; v3→v4 added
       // optional region; v4→v5 added optional lastReachOk / lastReachError;
-      // v5→v6 added optional keyRejectedAt / hostTakenBy. All optional
-      // additions, so migration is an identity passthrough.
+      // v5→v6 added optional keyRejectedAt / hostTakenBy; v6→v7 added optional
+      // tailnetUrl. All optional additions, so migration is an identity
+      // passthrough (tailnetUrl stays undefined).
       migrate: (persisted, version) => {
         void version;
         return persisted as PersistedLocalNodes;

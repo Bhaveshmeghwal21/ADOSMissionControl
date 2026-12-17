@@ -21,8 +21,8 @@ vi.mock("@/stores/node-registry/use-fleet-drones", () => ({
   selectFleet: (d: unknown) => d,
   useFleetDrones: (sel: (drones: unknown[]) => unknown) =>
     sel([
-      { id: "d-agent", name: "Hangar Quad", cloudDeviceId: "dev-1", reachedVia: null },
-      { id: "d-bare", name: "Bare FC", cloudDeviceId: null, reachedVia: null },
+      { id: "d-agent", name: "Hangar Quad", directDeviceId: "dev-1", reachedVia: null },
+      { id: "d-bare", name: "Bare FC", directDeviceId: null, reachedVia: null },
     ]),
 }));
 const nav = { drone: null as string | null, replace: vi.fn() };

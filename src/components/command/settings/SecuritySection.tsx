@@ -25,7 +25,6 @@ import { useTranslations } from "next-intl";
 import { ShieldCheck } from "lucide-react";
 
 import { useLocalNodesStore } from "@/stores/local-nodes-store";
-import { usePairingStore } from "@/stores/pairing-store";
 import { resolveConfigProxyTarget } from "@/lib/agent/config-access";
 import {
   getDashboardPinStatus,
@@ -76,15 +75,11 @@ export function SecuritySection({
   const t = useTranslations("nodeSettings.security");
   // Subscribed so a pair/unpair mid-session re-resolves the PIN target.
   const localNodes = useLocalNodesStore((s) => s.nodes);
-  const pairedDrones = usePairingStore((s) => s.pairedDrones);
 
   // Keyed on the target's strings: the pairing arrays are replaced on every
   // presence stamp and cloud-sync update, and keying on them re-read the PIN
   // posture each time.
-  const pinTarget = resolveConfigProxyTarget(nodeDeviceId, {
-    localNodes,
-    pairedDrones,
-  });
+  const pinTarget = resolveConfigProxyTarget(nodeDeviceId, { localNodes });
   const pinHost = pinTarget?.host ?? null;
   const pinApiKey = pinTarget?.apiKey ?? "";
 

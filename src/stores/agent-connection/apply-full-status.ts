@@ -145,6 +145,11 @@ export function applyFullStatus(
       .getState()
       .setAgentVideoStatus(full.video.state, whep);
   }
+  // The demo client serves a capability document per demo node, loaded on
+  // connect and re-seeded on selection; inferring capabilities from its
+  // synthetic status here would replace that document on every poll (no
+  // video streams, no NPU). Real agents fall through to the inference.
+  if (agentUrl === "mock://demo") return;
   // Capabilities: the agent declares compute (npuTops / hasAccelerator) and
   // the perception tier at the top level of the consolidated status; cameras
   // come from the peripherals list. Several air-side status fields (camera
