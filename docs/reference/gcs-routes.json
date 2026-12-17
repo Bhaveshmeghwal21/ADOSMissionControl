@@ -6,22 +6,6 @@
       "dynamic": false
     },
     {
-      "path": "/community",
-      "dynamic": false
-    },
-    {
-      "path": "/community/changelog",
-      "dynamic": false
-    },
-    {
-      "path": "/community/changelog/:id",
-      "dynamic": true
-    },
-    {
-      "path": "/community/contact",
-      "dynamic": false
-    },
-    {
       "path": "/config",
       "dynamic": false
     },
