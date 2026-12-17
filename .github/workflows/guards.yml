@@ -19,6 +19,13 @@ on:
 permissions:
   contents: read
 
+# A newer run on the same ref supersedes an in-flight one, but only for pull
+# requests: their trailer scan covers the whole base..head range. A push run
+# scans only before..head, so cancelling one would leave its commits unscanned.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   leak-guard:
     name: Tree and commit hygiene
